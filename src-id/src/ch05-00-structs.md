@@ -1,14 +1,17 @@
-# Using Structs to Structure Related Data
+# Menggunakan Struct untuk Menyusun Data Terkait
 
-A *struct*, or *structure*, is a custom data type that lets you package
-together and name multiple related values that make up a meaningful group. If
-you’re familiar with an object-oriented language, a *struct* is like an
-object’s data attributes. In this chapter, we’ll compare and contrast tuples
-with structs to build on what you already know and demonstrate when structs are
-a better way to group data.
+Sebuah *struct*, atau *structure*, adalah tipe data kustom yang memungkinkan Anda
+mengemas bersama dan memberi nama beberapa nilai terkait yang membentuk sebuah
+kelompok yang bermakna. Jika Anda akrab dengan bahasa berorientasi objek,
+sebuah *struct* mirip seperti atribut data milik sebuah objek. Di bab ini, kita
+akan membandingkan dan membedakan tuple dengan struct untuk membangun pemahaman
+dari apa yang sudah Anda ketahui dan menunjukkan kapan struct menjadi cara yang
+lebih baik untuk mengelompokkan data.
 
-We’ll demonstrate how to define and instantiate structs. We’ll discuss how to
-define associated functions, especially the kind of associated functions called
-*methods*, to specify behavior associated with a struct type. Structs and enums
-(discussed in Chapter 6) are the building blocks for creating new types in your
-program’s domain to take full advantage of Rust’s compile-time type checking.
+Kita akan mendemonstrasikan cara mendefinisikan dan membuat instance struct.
+Kita akan membahas cara mendefinisikan fungsi terkait (_associated
+functions_), khususnya jenis fungsi terkait yang disebut *method*, untuk
+menentukan perilaku yang terkait dengan suatu tipe struct. Struct dan enum
+(yang dibahas di Bab 6) merupakan blok penyusun untuk membuat tipe baru dalam
+domain program Anda agar dapat memanfaatkan sepenuhnya pemeriksaan tipe pada
+waktu kompilasi di Rust.

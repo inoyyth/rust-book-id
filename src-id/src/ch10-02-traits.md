@@ -1,220 +1,235 @@
-## Traits: Defining Shared Behavior
+## Trait: Mendefinisikan Perilaku Bersama
 
-A _trait_ defines functionality a particular type has and can share with other
-types. We can use traits to define shared behavior in an abstract way. We can
-use _trait bounds_ to specify that a generic type can be any type that has
-certain behavior.
+Sebuah _trait_ mendefinisikan fungsionalitas yang dimiliki oleh tipe tertentu
+dan dapat dibagikan dengan tipe lain. Kita dapat menggunakan trait untuk
+mendefinisikan perilaku bersama secara abstrak. Kita dapat menggunakan _trait
+bound_ untuk menentukan bahwa suatu tipe generik dapat berupa tipe apa pun yang
+memiliki perilaku tertentu.
 
-> Note: Traits are similar to a feature often called _interfaces_ in other
-> languages, although with some differences.
+> Catatan: Trait mirip dengan fitur yang sering disebut _interface_ di bahasa
+> lain, meskipun dengan beberapa perbedaan.
 
-### Defining a Trait
+### Mendefinisikan Trait
 
-A type’s behavior consists of the methods we can call on that type. Different
-types share the same behavior if we can call the same methods on all of those
-types. Trait definitions are a way to group method signatures together to
-define a set of behaviors necessary to accomplish some purpose.
+Perilaku sebuah tipe terdiri dari method-method yang dapat kita panggil pada
+tipe tersebut. Tipe-tipe yang berbeda berbagi perilaku yang sama jika kita
+dapat memanggil method yang sama pada semua tipe tersebut. Definisi trait
+adalah cara untuk mengelompokkan signature method bersama-sama guna
+mendefinisikan sekumpulan perilaku yang diperlukan untuk mencapai suatu tujuan.
 
-For example, let’s say we have multiple structs that hold various kinds and
-amounts of text: a `NewsArticle` struct that holds a news story filed in a
-particular location and a `Tweet` that can have at most 280 characters along
-with metadata that indicates whether it was a new tweet, a retweet, or a reply
-to another tweet.
+Sebagai contoh, misalkan kita memiliki beberapa struct yang menyimpan berbagai
+jenis dan jumlah teks: struct `NewsArticle` yang menyimpan berita yang ditulis
+di lokasi tertentu, dan `Tweet` yang dapat memiliki paling banyak 280 karakter
+beserta metadata yang menunjukkan apakah itu tweet baru, retweet, atau balasan
+ke tweet lain.
 
-We want to make a media aggregator library crate named `aggregator` that can
-display summaries of data that might be stored in a `NewsArticle` or `Tweet`
-instance. To do this, we need a summary from each type, and we’ll request
-that summary by calling a `summarize` method on an instance. Listing 10-12
-shows the definition of a public `Summary` trait that expresses this behavior.
+Kita ingin membuat crate pustaka agregator media bernama `aggregator` yang dapat
+menampilkan ringkasan data yang mungkin tersimpan dalam instance `NewsArticle`
+atau `Tweet`. Untuk melakukan ini, kita memerlukan ringkasan dari setiap tipe,
+dan kita akan meminta ringkasan tersebut dengan memanggil method `summarize`
+pada sebuah instance. Daftar 10-12 menunjukkan definisi trait publik `Summary`
+yang mengekspresikan perilaku ini.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-12/src/lib.rs}}
 ```
 
-<span class="caption">Listing 10-12: A `Summary` trait that consists of the
-behavior provided by a `summarize` method</span>
+<span class="caption">Daftar 10-12: Trait `Summary` yang terdiri dari perilaku
+yang disediakan oleh method `summarize`</span>
 
-Here, we declare a trait using the `trait` keyword and then the trait’s name,
-which is `Summary` in this case. We’ve also declared the trait as `pub` so that
-crates depending on this crate can make use of this trait too, as we’ll see in
-a few examples. Inside the curly brackets, we declare the method signatures
-that describe the behaviors of the types that implement this trait, which in
-this case is `fn summarize(&self) -> String`.
+Di sini, kita mendeklarasikan trait menggunakan kata kunci `trait` lalu diikuti
+nama trait tersebut, yang dalam kasus ini adalah `Summary`. Kita juga telah
+mendeklarasikan trait ini sebagai `pub` agar crate yang bergantung pada crate
+ini dapat memanfaatkan trait ini juga, seperti yang akan kita lihat dalam
+beberapa contoh. Di dalam tanda kurung kurawal, kita mendeklarasikan signature
+method yang menggambarkan perilaku dari tipe-tipe yang mengimplementasikan
+trait ini, yang dalam kasus ini adalah `fn summarize(&self) -> String`.
 
-After the method signature, instead of providing an implementation within curly
-brackets, we use a semicolon. Each type implementing this trait must provide
-its own custom behavior for the body of the method. The compiler will enforce
-that any type that has the `Summary` trait will have the method `summarize`
-defined with this signature exactly.
+Setelah signature method, alih-alih menyediakan implementasi di dalam tanda
+kurung kurawal, kita menggunakan titik koma. Setiap tipe yang mengimplementasikan
+trait ini harus menyediakan perilaku kustomnya sendiri untuk badan method
+tersebut. Kompiler akan memastikan bahwa setiap tipe yang memiliki trait
+`Summary` akan memiliki method `summarize` yang didefinisikan dengan signature
+ini secara persis.
 
-A trait can have multiple methods in its body: the method signatures are listed
-one per line and each line ends in a semicolon.
+Sebuah trait dapat memiliki beberapa method dalam badannya: signature method
+dituliskan satu per baris dan setiap baris diakhiri dengan titik koma.
 
-### Implementing a Trait on a Type
+### Mengimplementasikan Trait pada Suatu Tipe
 
-Now that we’ve defined the desired signatures of the `Summary` trait’s methods,
-we can implement it on the types in our media aggregator. Listing 10-13 shows
-an implementation of the `Summary` trait on the `NewsArticle` struct that uses
-the headline, the author, and the location to create the return value of
-`summarize`. For the `Tweet` struct, we define `summarize` as the username
-followed by the entire text of the tweet, assuming that tweet content is
-already limited to 280 characters.
+Sekarang setelah kita mendefinisikan signature yang diinginkan dari method
+trait `Summary`, kita dapat mengimplementasikannya pada tipe-tipe di agregator
+media kita. Daftar 10-13 menunjukkan implementasi trait `Summary` pada struct
+`NewsArticle` yang menggunakan judul berita, penulis, dan lokasi untuk membuat
+nilai kembalian `summarize`. Untuk struct `Tweet`, kita mendefinisikan
+`summarize` sebagai nama pengguna diikuti seluruh teks tweet, dengan asumsi
+bahwa konten tweet sudah dibatasi hingga 280 karakter.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-13/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 10-13: Implementing the `Summary` trait on the
-`NewsArticle` and `Tweet` types</span>
+<span class="caption">Daftar 10-13: Mengimplementasikan trait `Summary` pada
+tipe `NewsArticle` dan `Tweet`</span>
 
-Implementing a trait on a type is similar to implementing regular methods. The
-difference is that after `impl`, we put the trait name we want to implement,
-then use the `for` keyword, and then specify the name of the type we want to
-implement the trait for. Within the `impl` block, we put the method signatures
-that the trait definition has defined. Instead of adding a semicolon after each
-signature, we use curly brackets and fill in the method body with the specific
-behavior that we want the methods of the trait to have for the particular type.
+Mengimplementasikan trait pada suatu tipe mirip dengan mengimplementasikan
+method biasa. Perbedaannya adalah setelah `impl`, kita menaruh nama trait yang
+ingin diimplementasikan, lalu menggunakan kata kunci `for`, dan kemudian
+menentukan nama tipe yang ingin kita beri implementasi trait tersebut. Di dalam
+blok `impl`, kita meletakkan signature method yang telah ditetapkan oleh
+definisi trait. Alih-alih menambahkan titik koma setelah setiap signature, kita
+menggunakan kurung kurawal dan mengisi badan method dengan perilaku spesifik
+yang kita inginkan agar dimiliki oleh method trait tersebut untuk tipe tertentu.
 
-Now that the library has implemented the `Summary` trait on `NewsArticle` and
-`Tweet`, users of the crate can call the trait methods on instances of
-`NewsArticle` and `Tweet` in the same way we call regular methods. The only
-difference is that the user must bring the trait into scope as well as the
-types. Here’s an example of how a binary crate could use our `aggregator`
-library crate:
+Sekarang setelah pustaka mengimplementasikan trait `Summary` pada `NewsArticle`
+dan `Tweet`, pengguna crate dapat memanggil method trait pada instance
+`NewsArticle` dan `Tweet` dengan cara yang sama seperti kita memanggil method
+biasa. Satu-satunya perbedaan adalah pengguna harus membawa trait tersebut ke
+dalam cakupan bersama dengan tipe-tipenya. Berikut adalah contoh bagaimana crate
+biner dapat menggunakan crate pustaka `aggregator` kita:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-01-calling-trait-method/src/main.rs}}
 ```
 
-This code prints `1 new tweet: horse_ebooks: of course, as you probably already
+Kode ini mencetak `1 new tweet: horse_ebooks: of course, as you probably already
 know, people`.
 
-Other crates that depend on the `aggregator` crate can also bring the `Summary`
-trait into scope to implement `Summary` on their own types. One restriction to
-note is that we can implement a trait on a type only if at least one of the
-trait or the type is local to our crate. For example, we can implement standard
-library traits like `Display` on a custom type like `Tweet` as part of our
-`aggregator` crate functionality, because the type `Tweet` is local to our
-`aggregator` crate. We can also implement `Summary` on `Vec<T>` in our
-`aggregator` crate, because the trait `Summary` is local to our `aggregator`
-crate.
+Crate lain yang bergantung pada crate `aggregator` juga dapat membawa trait
+`Summary` ke dalam cakupan untuk mengimplementasikan `Summary` pada tipe mereka
+sendiri. Satu batasan yang perlu diperhatikan adalah kita dapat
+mengimplementasikan trait pada suatu tipe hanya jika setidaknya salah satu dari
+trait atau tipe tersebut bersifat lokal terhadap crate kita. Sebagai contoh,
+kita dapat mengimplementasikan trait pustaka standar seperti `Display` pada tipe
+kustom seperti `Tweet` sebagai bagian dari fungsionalitas crate `aggregator`
+kita, karena tipe `Tweet` bersifat lokal terhadap crate `aggregator` kita. Kita
+juga dapat mengimplementasikan `Summary` pada `Vec<T>` di dalam crate
+`aggregator` kita, karena trait `Summary` bersifat lokal terhadap crate
+`aggregator` kita.
 
-But we can’t implement external traits on external types. For example, we can’t
-implement the `Display` trait on `Vec<T>` within our `aggregator` crate,
-because `Display` and `Vec<T>` are both defined in the standard library and
-aren’t local to our `aggregator` crate. This restriction is part of a property
-called _coherence_, and more specifically the _orphan rule_, so named because
-the parent type is not present. This rule ensures that other people’s code
-can’t break your code and vice versa. Without the rule, two crates could
-implement the same trait for the same type, and Rust wouldn’t know which
-implementation to use.
+Namun kita tidak dapat mengimplementasikan trait eksternal pada tipe eksternal.
+Misalnya, kita tidak dapat mengimplementasikan trait `Display` pada `Vec<T>` di
+dalam crate `aggregator` kita, karena `Display` dan `Vec<T>` keduanya
+didefinisikan di pustaka standar dan tidak bersifat lokal terhadap crate
+`aggregator` kita. Batasan ini merupakan bagian dari properti yang disebut
+_coherence_ (koherensi), dan lebih spesifiknya _orphan rule_ (aturan yatim),
+yang dinamai demikian karena tipe induknya tidak ada. Aturan ini memastikan
+bahwa kode orang lain tidak dapat merusak kode Anda dan begitu pula sebaliknya.
+Tanpa aturan ini, dua crate dapat mengimplementasikan trait yang sama untuk tipe
+yang sama, dan Rust tidak akan tahu implementasi mana yang harus digunakan.
 
-### Default Implementations
+### Implementasi Default
 
-Sometimes it’s useful to have default behavior for some or all of the methods
-in a trait instead of requiring implementations for all methods on every type.
-Then, as we implement the trait on a particular type, we can keep or override
-each method’s default behavior.
+Terkadang berguna untuk memiliki perilaku default bagi sebagian atau semua
+method dalam suatu trait alih-alih mewajibkan implementasi untuk semua method
+pada setiap tipe. Lalu, saat kita mengimplementasikan trait pada tipe tertentu,
+kita dapat mempertahankan atau menimpa (_override_) perilaku default setiap
+method.
 
-In Listing 10-14 we specify a default string for the `summarize` method of the
-`Summary` trait instead of only defining the method signature, as we did in
-Listing 10-12.
+Pada Daftar 10-14 kita menentukan string default untuk method `summarize` dari
+trait `Summary` alih-alih hanya mendefinisikan signature method, seperti yang
+kita lakukan pada Daftar 10-12.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-14/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 10-14: Defining a `Summary` trait with a default
-implementation of the `summarize` method</span>
+<span class="caption">Daftar 10-14: Mendefinisikan trait `Summary` dengan
+implementasi default untuk method `summarize`</span>
 
-To use a default implementation to summarize instances of `NewsArticle`, we
-specify an empty `impl` block with `impl Summary for NewsArticle {}`.
+Untuk menggunakan implementasi default guna meringkas instance `NewsArticle`,
+kita menentukan blok `impl` kosong dengan `impl Summary for NewsArticle {}`.
 
-Even though we’re no longer defining the `summarize` method on `NewsArticle`
-directly, we’ve provided a default implementation and specified that
-`NewsArticle` implements the `Summary` trait. As a result, we can still call
-the `summarize` method on an instance of `NewsArticle`, like this:
+Meskipun kita tidak lagi mendefinisikan method `summarize` pada `NewsArticle`
+secara langsung, kita telah menyediakan implementasi default dan menetapkan
+bahwa `NewsArticle` mengimplementasikan trait `Summary`. Hasilnya, kita tetap
+dapat memanggil method `summarize` pada instance `NewsArticle`, seperti ini:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-02-calling-default-impl/src/main.rs:here}}
 ```
 
-This code prints `New article available! (Read more...)`.
+Kode ini mencetak `New article available! (Read more...)`.
 
-Creating a default implementation doesn’t require us to change anything about
-the implementation of `Summary` on `Tweet` in Listing 10-13. The reason is that
-the syntax for overriding a default implementation is the same as the syntax
-for implementing a trait method that doesn’t have a default implementation.
+Membuat implementasi default tidak mengharuskan kita mengubah apa pun tentang
+implementasi `Summary` pada `Tweet` di Daftar 10-13. Alasannya adalah sintaks
+untuk menimpa implementasi default sama dengan sintaks untuk
+mengimplementasikan method trait yang tidak memiliki implementasi default.
 
-Default implementations can call other methods in the same trait, even if those
-other methods don’t have a default implementation. In this way, a trait can
-provide a lot of useful functionality and only require implementors to specify
-a small part of it. For example, we could define the `Summary` trait to have a
-`summarize_author` method whose implementation is required, and then define a
-`summarize` method that has a default implementation that calls the
-`summarize_author` method:
+Implementasi default dapat memanggil method lain dalam trait yang sama, bahkan
+jika method lain tersebut tidak memiliki implementasi default. Dengan cara ini,
+sebuah trait dapat menyediakan banyak fungsionalitas yang berguna dan hanya
+mewajibkan pengimplementasi untuk menentukan sebagian kecil darinya. Misalnya,
+kita dapat mendefinisikan trait `Summary` agar memiliki method
+`summarize_author` yang implementasinya wajib, lalu mendefinisikan method
+`summarize` yang memiliki implementasi default yang memanggil method
+`summarize_author`:
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-03-default-impl-calls-other-methods/src/lib.rs:here}}
 ```
 
-To use this version of `Summary`, we only need to define `summarize_author`
-when we implement the trait on a type:
+Untuk menggunakan versi `Summary` ini, kita hanya perlu mendefinisikan
+`summarize_author` saat mengimplementasikan trait pada suatu tipe:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-03-default-impl-calls-other-methods/src/lib.rs:impl}}
 ```
 
-After we define `summarize_author`, we can call `summarize` on instances of the
-`Tweet` struct, and the default implementation of `summarize` will call the
-definition of `summarize_author` that we’ve provided. Because we’ve implemented
-`summarize_author`, the `Summary` trait has given us the behavior of the
-`summarize` method without requiring us to write any more code.
+Setelah kita mendefinisikan `summarize_author`, kita dapat memanggil `summarize`
+pada instance struct `Tweet`, dan implementasi default dari `summarize` akan
+memanggil definisi `summarize_author` yang telah kita sediakan. Karena kita
+telah mengimplementasikan `summarize_author`, trait `Summary` telah memberi
+kita perilaku method `summarize` tanpa mengharuskan kita menulis kode lagi.
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-03-default-impl-calls-other-methods/src/main.rs:here}}
 ```
 
-This code prints `1 new tweet: (Read more from @horse_ebooks...)`.
+Kode ini mencetak `1 new tweet: (Read more from @horse_ebooks...)`.
 
-Note that it isn’t possible to call the default implementation from an
-overriding implementation of that same method.
+Perhatikan bahwa tidak mungkin memanggil implementasi default dari dalam
+implementasi penimpa (_overriding implementation_) untuk method yang sama.
 
-### Traits as Parameters
+### Trait sebagai Parameter
 
-Now that you know how to define and implement traits, we can explore how to use
-traits to define functions that accept many different types. We'll use the
-`Summary` trait we implemented on the `NewsArticle` and `Tweet` types in
-Listing 10-13 to define a `notify` function that calls the `summarize` method
-on its `item` parameter, which is of some type that implements the `Summary`
-trait. To do this, we use the `impl Trait` syntax, like this:
+Sekarang setelah Anda mengetahui cara mendefinisikan dan mengimplementasikan
+trait, kita dapat mengeksplorasi cara menggunakan trait untuk mendefinisikan
+fungsi yang menerima banyak tipe berbeda. Kita akan menggunakan trait `Summary`
+yang telah kita implementasikan pada tipe `NewsArticle` dan `Tweet` di Daftar
+10-13 untuk mendefinisikan fungsi `notify` yang memanggil method `summarize`
+pada parameter `item`-nya, yang merupakan suatu tipe yang mengimplementasikan
+trait `Summary`. Untuk melakukannya, kita menggunakan sintaks `impl Trait`,
+seperti ini:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-04-traits-as-parameters/src/lib.rs:here}}
 ```
 
-Instead of a concrete type for the `item` parameter, we specify the `impl`
-keyword and the trait name. This parameter accepts any type that implements the
-specified trait. In the body of `notify`, we can call any methods on `item`
-that come from the `Summary` trait, such as `summarize`. We can call `notify`
-and pass in any instance of `NewsArticle` or `Tweet`. Code that calls the
-function with any other type, such as a `String` or an `i32`, won’t compile
-because those types don’t implement `Summary`.
+Alih-alih tipe konkret untuk parameter `item`, kita menentukan kata kunci `impl`
+dan nama trait-nya. Parameter ini menerima tipe apa pun yang mengimplementasikan
+trait yang ditentukan. Di dalam badan `notify`, kita dapat memanggil method apa
+pun pada `item` yang berasal dari trait `Summary`, seperti `summarize`. Kita
+dapat memanggil `notify` dan memberikan instance `NewsArticle` atau `Tweet`
+apa pun. Kode yang memanggil fungsi tersebut dengan tipe lain, seperti `String`
+atau `i32`, tidak akan dikompilasi karena tipe-tipe tersebut tidak
+mengimplementasikan `Summary`.
 
 <!-- Old headings. Do not remove or links may break. -->
 
 <a id="fixing-the-largest-function-with-trait-bounds"></a>
 
-#### Trait Bound Syntax
+#### Sintaks Trait Bound
 
-The `impl Trait` syntax works for straightforward cases but is actually syntax
-sugar for a longer form known as a _trait bound_; it looks like this:
+Sintaks `impl Trait` berfungsi untuk kasus-kasus sederhana, tetapi sebenarnya
+merupakan _syntax sugar_ untuk bentuk yang lebih panjang yang dikenal sebagai
+_trait bound_; bentuknya terlihat seperti ini:
 
 ```rust,ignore
 pub fn notify<T: Summary>(item: &T) {
@@ -222,138 +237,145 @@ pub fn notify<T: Summary>(item: &T) {
 }
 ```
 
-This longer form is equivalent to the example in the previous section but is
-more verbose. We place trait bounds with the declaration of the generic type
-parameter after a colon and inside angle brackets.
+Bentuk yang lebih panjang ini setara dengan contoh di bagian sebelumnya tetapi
+lebih rinci (_verbose_). Kita menempatkan trait bound bersama deklarasi
+parameter tipe generik setelah titik dua dan di dalam tanda kurung siku.
 
-The `impl Trait` syntax is convenient and makes for more concise code in simple
-cases, while the fuller trait bound syntax can express more complexity in other
-cases. For example, we can have two parameters that implement `Summary`. Doing
-so with the `impl Trait` syntax looks like this:
+Sintaks `impl Trait` praktis dan membuat kode lebih ringkas dalam kasus-kasus
+sederhana, sedangkan sintaks trait bound yang lebih lengkap dapat
+mengekspresikan kompleksitas yang lebih tinggi dalam kasus lain. Misalnya, kita
+dapat memiliki dua parameter yang mengimplementasikan `Summary`. Melakukannya
+dengan sintaks `impl Trait` terlihat seperti ini:
 
 ```rust,ignore
 pub fn notify(item1: &impl Summary, item2: &impl Summary) {
 ```
 
-Using `impl Trait` is appropriate if we want this function to allow `item1` and
-`item2` to have different types (as long as both types implement `Summary`). If
-we want to force both parameters to have the same type, however, we must use a
-trait bound, like this:
+Menggunakan `impl Trait` tepat dilakukan jika kita ingin fungsi ini mengizinkan
+`item1` dan `item2` memiliki tipe yang berbeda (selama kedua tipe tersebut
+mengimplementasikan `Summary`). Namun, jika kita ingin memaksa kedua parameter
+memiliki tipe yang sama, kita harus menggunakan trait bound, seperti ini:
 
 ```rust,ignore
 pub fn notify<T: Summary>(item1: &T, item2: &T) {
 ```
 
-The generic type `T` specified as the type of the `item1` and `item2`
-parameters constrains the function such that the concrete type of the value
-passed as an argument for `item1` and `item2` must be the same.
+Tipe generik `T` yang ditentukan sebagai tipe dari parameter `item1` dan `item2`
+membatasi fungsi sedemikian rupa sehingga tipe konkret dari nilai yang diberikan
+sebagai argumen untuk `item1` dan `item2` harus sama.
 
-#### Specifying Multiple Trait Bounds with the `+` Syntax
+#### Menentukan Beberapa Trait Bound dengan Sintaks `+`
 
-We can also specify more than one trait bound. Say we wanted `notify` to use
-display formatting as well as `summarize` on `item`: we specify in the `notify`
-definition that `item` must implement both `Display` and `Summary`. We can do
-so using the `+` syntax:
+Kita juga dapat menentukan lebih dari satu trait bound. Katakanlah kita ingin
+`notify` menggunakan pemformatan tampilan (_display formatting_) sekaligus
+`summarize` pada `item`: kita menentukan dalam definisi `notify` bahwa `item`
+harus mengimplementasikan baik `Display` maupun `Summary`. Kita dapat
+melakukannya menggunakan sintaks `+`:
 
 ```rust,ignore
 pub fn notify(item: &(impl Summary + Display)) {
 ```
 
-The `+` syntax is also valid with trait bounds on generic types:
+Sintaks `+` juga valid dengan trait bound pada tipe generik:
 
 ```rust,ignore
 pub fn notify<T: Summary + Display>(item: &T) {
 ```
 
-With the two trait bounds specified, the body of `notify` can call `summarize`
-and use `{}` to format `item`.
+Dengan kedua trait bound yang ditentukan, badan `notify` dapat memanggil
+`summarize` dan menggunakan `{}` untuk memformat `item`.
 
-#### Clearer Trait Bounds with `where` Clauses
+#### Trait Bound yang Lebih Jelas dengan Klausa `where`
 
-Using too many trait bounds has its downsides. Each generic has its own trait
-bounds, so functions with multiple generic type parameters can contain lots of
-trait bound information between the function’s name and its parameter list,
-making the function signature hard to read. For this reason, Rust has alternate
-syntax for specifying trait bounds inside a `where` clause after the function
-signature. So instead of writing this:
+Menggunakan terlalu banyak trait bound memiliki kekurangannya sendiri. Setiap
+generik memiliki trait bound-nya masing-masing, sehingga fungsi dengan beberapa
+parameter tipe generik dapat memuat banyak informasi trait bound di antara nama
+fungsi dan daftar parameternya, yang membuat signature fungsi sulit dibaca.
+Oleh karena itu, Rust memiliki sintaks alternatif untuk menentukan trait bound
+di dalam klausa `where` setelah signature fungsi. Jadi alih-alih menulis ini:
 
 ```rust,ignore
 fn some_function<T: Display + Clone, U: Clone + Debug>(t: &T, u: &U) -> i32 {
 ```
 
-we can use a `where` clause, like this:
+kita dapat menggunakan klausa `where`, seperti ini:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-07-where-clause/src/lib.rs:here}}
 ```
 
-This function’s signature is less cluttered: the function name, parameter list,
-and return type are close together, similar to a function without lots of trait
-bounds.
+Signature fungsi ini menjadi tidak terlalu padat: nama fungsi, daftar
+parameter, dan tipe kembaliannya berdekatan, mirip dengan fungsi tanpa banyak
+trait bound.
 
-### Returning Types that Implement Traits
+### Mengembalikan Tipe yang Mengimplementasikan Trait
 
-We can also use the `impl Trait` syntax in the return position to return a
-value of some type that implements a trait, as shown here:
+Kita juga dapat menggunakan sintaks `impl Trait` pada posisi kembalian untuk
+mengembalikan nilai dari suatu tipe yang mengimplementasikan trait, seperti yang
+ditunjukkan di sini:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-05-returning-impl-trait/src/lib.rs:here}}
 ```
 
-By using `impl Summary` for the return type, we specify that the
-`returns_summarizable` function returns some type that implements the `Summary`
-trait without naming the concrete type. In this case, `returns_summarizable`
-returns a `Tweet`, but the code calling this function doesn’t need to know that.
+Dengan menggunakan `impl Summary` untuk tipe kembalian, kita menentukan bahwa
+fungsi `returns_summarizable` mengembalikan suatu tipe yang mengimplementasikan
+trait `Summary` tanpa menyebutkan tipe konkretnya. Dalam kasus ini,
+`returns_summarizable` mengembalikan sebuah `Tweet`, tetapi kode yang memanggil
+fungsi ini tidak perlu mengetahui hal tersebut.
 
-The ability to specify a return type only by the trait it implements is
-especially useful in the context of closures and iterators, which we cover in
-Chapter 13. Closures and iterators create types that only the compiler knows or
-types that are very long to specify. The `impl Trait` syntax lets you concisely
-specify that a function returns some type that implements the `Iterator` trait
-without needing to write out a very long type.
+Kemampuan untuk menentukan tipe kembalian hanya berdasarkan trait yang
+diimplementasikannya sangat berguna dalam konteks closure dan iterator, yang
+kita bahas di Bab 13. Closure dan iterator membuat tipe yang hanya diketahui
+oleh kompiler atau tipe yang sangat panjang untuk dituliskan. Sintaks `impl
+Trait` memungkinkan Anda menentukan secara ringkas bahwa suatu fungsi
+mengembalikan tipe tertentu yang mengimplementasikan trait `Iterator` tanpa
+perlu menuliskan tipe yang sangat panjang.
 
-However, you can only use `impl Trait` if you’re returning a single type. For
-example, this code that returns either a `NewsArticle` or a `Tweet` with the
-return type specified as `impl Summary` wouldn’t work:
+Namun, Anda hanya dapat menggunakan `impl Trait` jika Anda mengembalikan satu
+tipe tunggal. Sebagai contoh, kode berikut yang mengembalikan baik `NewsArticle`
+maupun `Tweet` dengan tipe kembalian yang ditentukan sebagai `impl Summary`
+tidak akan berfungsi:
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/no-listing-06-impl-trait-returns-one-type/src/lib.rs:here}}
 ```
 
-Returning either a `NewsArticle` or a `Tweet` isn’t allowed due to restrictions
-around how the `impl Trait` syntax is implemented in the compiler. We’ll cover
-how to write a function with this behavior in the [“Using Trait Objects That
-Allow for Values of Different
-Types”][using-trait-objects-that-allow-for-values-of-different-types]<!--
-ignore --> section of Chapter 17.
+Mengembalikan baik `NewsArticle` maupun `Tweet` tidak diizinkan karena adanya
+batasan mengenai cara sintaks `impl Trait` diimplementasikan di dalam kompiler.
+Kita akan membahas cara menulis fungsi dengan perilaku ini di bagian
+[“Menggunakan Objek Trait yang Memungkinkan Nilai dari Berbagai
+Tipe”][using-trait-objects-that-allow-for-values-of-different-types]<!--
+ignore --> pada Bab 17.
 
-### Using Trait Bounds to Conditionally Implement Methods
+### Menggunakan Trait Bound untuk Mengimplementasikan Method secara Kondisional
 
-By using a trait bound with an `impl` block that uses generic type parameters,
-we can implement methods conditionally for types that implement the specified
-traits. For example, the type `Pair<T>` in Listing 10-15 always implements the
-`new` function to return a new instance of `Pair<T>` (recall from the
-[“Defining Methods”][methods]<!-- ignore --> section of Chapter 5 that `Self`
-is a type alias for the type of the `impl` block, which in this case is
-`Pair<T>`). But in the next `impl` block, `Pair<T>` only implements the
-`cmp_display` method if its inner type `T` implements the `PartialOrd` trait
-that enables comparison _and_ the `Display` trait that enables printing.
+Dengan menggunakan trait bound bersama blok `impl` yang memakai parameter tipe
+generik, kita dapat mengimplementasikan method secara kondisional untuk tipe
+yang mengimplementasikan trait yang ditentukan. Misalnya, tipe `Pair<T>` pada
+Daftar 10-15 selalu mengimplementasikan fungsi `new` untuk mengembalikan
+instance baru dari `Pair<T>` (ingat kembali dari bagian [“Mendefinisikan
+Method”][methods]<!-- ignore --> di Bab 5 bahwa `Self` adalah alias tipe untuk
+tipe dari blok `impl`, yang dalam kasus ini adalah `Pair<T>`). Namun pada blok
+`impl` berikutnya, `Pair<T>` hanya mengimplementasikan method `cmp_display` jika
+tipe dalamnya `T` mengimplementasikan trait `PartialOrd` yang memungkinkan
+perbandingan _dan_ trait `Display` yang memungkinkan pencetakan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-15/src/lib.rs}}
 ```
 
-<span class="caption">Listing 10-15: Conditionally implementing methods on a
-generic type depending on trait bounds</span>
+<span class="caption">Daftar 10-15: Mengimplementasikan method secara
+kondisional pada tipe generik bergantung pada trait bound</span>
 
-We can also conditionally implement a trait for any type that implements
-another trait. Implementations of a trait on any type that satisfies the trait
-bounds are called _blanket implementations_ and are extensively used in the
-Rust standard library. For example, the standard library implements the
-`ToString` trait on any type that implements the `Display` trait. The `impl`
-block in the standard library looks similar to this code:
+Kita juga dapat mengimplementasikan trait secara kondisional untuk tipe apa pun
+yang mengimplementasikan trait lain. Implementasi suatu trait pada tipe apa pun
+yang memenuhi trait bound disebut _blanket implementation_ dan digunakan
+secara luas di pustaka standar Rust. Sebagai contoh, pustaka standar
+mengimplementasikan trait `ToString` pada tipe apa pun yang mengimplementasikan
+trait `Display`. Blok `impl` di pustaka standar terlihat mirip dengan kode ini:
 
 ```rust,ignore
 impl<T: Display> ToString for T {
@@ -361,29 +383,31 @@ impl<T: Display> ToString for T {
 }
 ```
 
-Because the standard library has this blanket implementation, we can call the
-`to_string` method defined by the `ToString` trait on any type that implements
-the `Display` trait. For example, we can turn integers into their corresponding
-`String` values like this because integers implement `Display`:
+Karena pustaka standar memiliki blanket implementation ini, kita dapat memanggil
+method `to_string` yang didefinisikan oleh trait `ToString` pada tipe apa pun
+yang mengimplementasikan trait `Display`. Misalnya, kita dapat mengubah bilangan
+bulat menjadi nilai `String` yang sesuai seperti ini karena bilangan bulat
+mengimplementasikan `Display`:
 
 ```rust
 let s = 3.to_string();
 ```
 
-Blanket implementations appear in the documentation for the trait in the
-“Implementors” section.
+Blanket implementation muncul di dokumentasi trait pada bagian “Implementors”.
 
-Traits and trait bounds let us write code that uses generic type parameters to
-reduce duplication but also specify to the compiler that we want the generic
-type to have particular behavior. The compiler can then use the trait bound
-information to check that all the concrete types used with our code provide the
-correct behavior. In dynamically typed languages, we would get an error at
-runtime if we called a method on a type which didn’t define the method. But Rust
-moves these errors to compile time so we’re forced to fix the problems before
-our code is even able to run. Additionally, we don’t have to write code that
-checks for behavior at runtime because we’ve already checked at compile time.
-Doing so improves performance without having to give up the flexibility of
-generics.
+Trait dan trait bound memungkinkan kita menulis kode yang menggunakan parameter
+tipe generik untuk mengurangi duplikasi sekaligus memberi tahu kompiler bahwa
+kita menginginkan tipe generik tersebut memiliki perilaku tertentu. Kompiler
+kemudian dapat menggunakan informasi trait bound untuk memeriksa bahwa semua
+tipe konkret yang digunakan dengan kode kita menyediakan perilaku yang tepat.
+Dalam bahasa yang bertipe dinamis (_dynamically typed_), kita akan mendapatkan
+kesalahan saat runtime jika kita memanggil method pada tipe yang tidak
+mendefinisikan method tersebut. Namun Rust memindahkan kesalahan-kesalahan ini
+ke waktu kompilasi sehingga kita dipaksa memperbaiki masalah sebelum kode kita
+bahkan dapat dijalankan. Selain itu, kita tidak perlu menulis kode yang
+memeriksa perilaku saat runtime karena kita sudah memeriksanya pada waktu
+kompilasi. Melakukan hal tersebut meningkatkan performa tanpa harus mengorbankan
+fleksibilitas generik.
 
-[using-trait-objects-that-allow-for-values-of-different-types]: ch17-02-trait-objects.html#using-trait-objects-that-allow-for-values-of-different-types
-[methods]: ch05-03-method-syntax.html#defining-methods
+[using-trait-objects-that-allow-for-values-of-different-types]: ch17-02-trait-objects.html#menggunakan-objek-trait-yang-memungkinkan-nilai-dari-berbagai-tipe
+[methods]: ch05-03-method-syntax.html#mendefinisikan-method

@@ -1,88 +1,93 @@
-## Publishing a Crate to Crates.io
+## Menerbitkan Crate ke Crates.io
 
-We’ve used packages from [crates.io](https://crates.io/)<!-- ignore --> as
-dependencies of our project, but you can also share your code with other people
-by publishing your own packages. The crate registry at
-[crates.io](https://crates.io/)<!-- ignore --> distributes the source code of
-your packages, so it primarily hosts code that is open source.
+Kita telah menggunakan package dari [crates.io](https://crates.io/)<!-- ignore
+--> sebagai dependensi proyek kita, tetapi Anda juga dapat membagikan kode Anda
+kepada orang lain dengan menerbitkan package Anda sendiri. Registri crate di
+[crates.io](https://crates.io/)<!-- ignore --> mendistribusikan kode sumber
+package Anda, sehingga registri ini utamanya menampung kode yang bersifat open
+source.
 
-Rust and Cargo have features that make your published package easier for people
-to find and use. We’ll talk about some of these features next and then explain
-how to publish a package.
+Rust dan Cargo memiliki fitur-fitur yang membuat package yang Anda terbitkan
+lebih mudah ditemukan dan digunakan orang lain. Selanjutnya kita akan membahas
+beberapa fitur tersebut dan kemudian menjelaskan cara menerbitkan package.
 
-### Making Useful Documentation Comments
+### Membuat Komentar Dokumentasi yang Berguna
 
-Accurately documenting your packages will help other users know how and when to
-use them, so it’s worth investing the time to write documentation. In Chapter
-3, we discussed how to comment Rust code using two slashes, `//`. Rust also has
-a particular kind of comment for documentation, known conveniently as a
-_documentation comment_, that will generate HTML documentation. The HTML
-displays the contents of documentation comments for public API items intended
-for programmers interested in knowing how to _use_ your crate as opposed to how
-your crate is _implemented_.
+Mendokumentasikan package Anda secara akurat akan membantu pengguna lain
+mengetahui bagaimana dan kapan menggunakannya, jadi meluangkan waktu untuk
+menulis dokumentasi sangatlah sepadan. Di Bab 3, kita telah membahas cara memberi
+komentar pada kode Rust menggunakan dua garis miring, `//`. Rust juga memiliki
+jenis komentar khusus untuk dokumentasi, yang biasa dikenal sebagai _komentar
+dokumentasi_ (_documentation comment_), yang akan menghasilkan dokumentasi
+HTML. HTML tersebut menampilkan isi komentar dokumentasi untuk item API publik
+yang ditujukan bagi pemrogram yang tertarik mengetahui cara _menggunakan_ crate
+Anda, bukan cara crate Anda _diimplementasikan_.
 
-Documentation comments use three slashes, `///`, instead of two and support
-Markdown notation for formatting the text. Place documentation comments just
-before the item they’re documenting. Listing 14-1 shows documentation comments
-for an `add_one` function in a crate named `my_crate`.
+Komentar dokumentasi menggunakan tiga garis miring, `///`, alih-alih dua, dan
+mendukung notasi Markdown untuk memformat teks. Tempatkan komentar dokumentasi
+tepat sebelum item yang didokumentasikan. Daftar 14-1 menunjukkan komentar
+dokumentasi untuk fungsi `add_one` dalam crate bernama `my_crate`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-01/src/lib.rs}}
 ```
 
-<span class="caption">Listing 14-1: A documentation comment for a
-function</span>
+<span class="caption">Daftar 14-1: Komentar dokumentasi untuk sebuah
+fungsi</span>
 
-Here, we give a description of what the `add_one` function does, start a
-section with the heading `Examples`, and then provide code that demonstrates
-how to use the `add_one` function. We can generate the HTML documentation from
-this documentation comment by running `cargo doc`. This command runs the
-`rustdoc` tool distributed with Rust and puts the generated HTML documentation
-in the _target/doc_ directory.
+Di sini, kita memberikan deskripsi tentang apa yang dilakukan fungsi `add_one`,
+memulai bagian dengan judul `Examples`, lalu menyediakan kode yang
+mendemonstrasikan cara menggunakan fungsi `add_one`. Kita dapat menghasilkan
+dokumentasi HTML dari komentar dokumentasi ini dengan menjalankan `cargo doc`.
+Perintah ini menjalankan alat `rustdoc` yang didistribusikan bersama Rust dan
+meletakkan dokumentasi HTML yang dihasilkan di direktori _target/doc_.
 
-For convenience, running `cargo doc --open` will build the HTML for your
-current crate’s documentation (as well as the documentation for all of your
-crate’s dependencies) and open the result in a web browser. Navigate to the
-`add_one` function and you’ll see how the text in the documentation comments is
-rendered, as shown in Figure 14-1:
+Untuk kemudahan, menjalankan `cargo doc --open` akan membangun HTML untuk
+dokumentasi crate Anda saat ini (serta dokumentasi untuk semua dependensi crate
+Anda) dan membuka hasilnya di peramban web. Arahkan ke fungsi `add_one` dan
+Anda akan melihat bagaimana teks di dalam komentar dokumentasi dirender,
+seperti yang ditunjukkan pada Gambar 14-1:
 
-<img alt="Rendered HTML documentation for the `add_one` function of `my_crate`" src="img/trpl14-01.png" class="center" />
+<img alt="Dokumentasi HTML yang dirender untuk fungsi `add_one` dari `my_crate`" src="img/trpl14-01.png" class="center" />
 
-<span class="caption">Figure 14-1: HTML documentation for the `add_one`
-function</span>
+<span class="caption">Gambar 14-1: Dokumentasi HTML untuk fungsi
+`add_one`</span>
 
-#### Commonly Used Sections
+#### Bagian yang Umum Digunakan
 
-We used the `# Examples` Markdown heading in Listing 14-1 to create a section
-in the HTML with the title “Examples.” Here are some other sections that crate
-authors commonly use in their documentation:
+Kita menggunakan heading Markdown `# Examples` pada Daftar 14-1 untuk membuat
+bagian di dalam HTML berjudul “Examples.” Berikut adalah beberapa bagian lain
+yang umum digunakan oleh penulis crate dalam dokumentasi mereka:
 
-- **Panics**: The scenarios in which the function being documented could
-  panic. Callers of the function who don’t want their programs to panic should
-  make sure they don’t call the function in these situations.
-- **Errors**: If the function returns a `Result`, describing the kinds of
-  errors that might occur and what conditions might cause those errors to be
-  returned can be helpful to callers so they can write code to handle the
-  different kinds of errors in different ways.
-- **Safety**: If the function is `unsafe` to call (we discuss unsafety in
-  Chapter 19), there should be a section explaining why the function is unsafe
-  and covering the invariants that the function expects callers to uphold.
+- **Panics**: Skenario di mana fungsi yang didokumentasikan dapat mengalami
+  panik. Pemanggil fungsi yang tidak ingin program mereka mengalami panik harus
+  memastikan mereka tidak memanggil fungsi tersebut dalam situasi ini.
+- **Errors**: Jika fungsi mengembalikan `Result`, menjelaskan jenis-jenis
+  kesalahan yang mungkin terjadi dan kondisi apa yang dapat menyebabkan
+  kesalahan tersebut dikembalikan dapat membantu pemanggil sehingga mereka
+  dapat menulis kode untuk menangani berbagai jenis kesalahan dengan cara yang
+  berbeda.
+- **Safety**: Jika fungsi tersebut `unsafe` untuk dipanggil (kita membahas
+  unsafety di Bab 19), harus ada bagian yang menjelaskan mengapa fungsi
+  tersebut tidak aman dan mencakup invarian yang diharapkan fungsi agar
+  dijaga oleh pemanggil.
 
-Most documentation comments don’t need all of these sections, but this is a
-good checklist to remind you of the aspects of your code users will be
-interested in knowing about.
+Sebagian besar komentar dokumentasi tidak memerlukan semua bagian ini, tetapi
+ini adalah daftar periksa yang baik untuk mengingatkan Anda tentang aspek kode
+Anda yang ingin diketahui oleh pengguna.
 
-#### Documentation Comments as Tests
+#### Komentar Dokumentasi sebagai Tes
 
-Adding example code blocks in your documentation comments can help demonstrate
-how to use your library, and doing so has an additional bonus: running `cargo
-test` will run the code examples in your documentation as tests! Nothing is
-better than documentation with examples. But nothing is worse than examples
-that don’t work because the code has changed since the documentation was
-written. If we run `cargo test` with the documentation for the `add_one`
-function from Listing 14-1, we will see a section in the test results like this:
+Menambahkan blok kode contoh di komentar dokumentasi Anda dapat membantu
+mendemonstrasikan cara menggunakan library Anda, dan melakukannya memiliki
+bonus tambahan: menjalankan `cargo test` akan menjalankan contoh kode di
+dokumentasi Anda sebagai tes! Tidak ada yang lebih baik daripada dokumentasi
+yang disertai contoh. Namun tidak ada yang lebih buruk daripada contoh yang
+tidak berfungsi karena kode telah berubah sejak dokumentasi ditulis. Jika kita
+menjalankan `cargo test` dengan dokumentasi untuk fungsi `add_one` dari Daftar
+14-1, kita akan melihat bagian di dalam hasil tes seperti ini:
 
 <!-- manual-regeneration
 cd listings/ch14-more-about-cargo/listing-14-01/
@@ -99,216 +104,228 @@ test src/lib.rs - add_one (line 5) ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 ```
 
-Now if we change either the function or the example so the `assert_eq!` in the
-example panics and run `cargo test` again, we’ll see that the doc tests catch
-that the example and the code are out of sync with each other!
+Sekarang jika kita mengubah fungsi ataupun contohnya sehingga `assert_eq!` di
+dalam contoh mengalami panik lalu menjalankan `cargo test` lagi, kita akan
+melihat bahwa doc test menangkap bahwa contoh dan kode sudah tidak sinkron
+satu sama lain!
 
-#### Commenting Contained Items
+#### Mengomentari Item Penampung
 
-The style of doc comment `//!` adds documentation to the item that contains the
-comments rather than to the items following the comments. We typically use
-these doc comments inside the crate root file (_src/lib.rs_ by convention) or
-inside a module to document the crate or the module as a whole.
+Gaya komentar dok `//!` menambahkan dokumentasi ke item yang memuat komentar
+tersebut, bukan ke item yang mengikuti komentar. Kita biasanya menggunakan
+komentar dok ini di dalam file root crate (_src/lib.rs_ menurut konvensi) atau
+di dalam modul untuk mendokumentasikan crate atau modul secara keseluruhan.
 
-For example, to add documentation that describes the purpose of the `my_crate`
-crate that contains the `add_one` function, we add documentation comments that
-start with `//!` to the beginning of the _src/lib.rs_ file, as shown in Listing
-14-2:
+Sebagai contoh, untuk menambahkan dokumentasi yang menjelaskan tujuan dari
+crate `my_crate` yang berisi fungsi `add_one`, kita menambahkan komentar
+dokumentasi yang dimulai dengan `//!` di awal file _src/lib.rs_, seperti yang
+ditunjukkan pada Daftar 14-2:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-02/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 14-2: Documentation for the `my_crate` crate as a
-whole</span>
+<span class="caption">Daftar 14-2: Dokumentasi untuk crate `my_crate` secara
+keseluruhan</span>
 
-Notice there isn’t any code after the last line that begins with `//!`. Because
-we started the comments with `//!` instead of `///`, we’re documenting the item
-that contains this comment rather than an item that follows this comment. In
-this case, that item is the _src/lib.rs_ file, which is the crate root. These
-comments describe the entire crate.
+Perhatikan bahwa tidak ada kode apa pun setelah baris terakhir yang diawali
+dengan `//!`. Karena kita memulai komentar dengan `//!` alih-alih `///`, kita
+sedang mendokumentasikan item yang memuat komentar ini, bukan item yang
+mengikuti komentar ini. Dalam hal ini, item tersebut adalah file _src/lib.rs_,
+yang merupakan root crate. Komentar-komentar ini mendeskripsikan keseluruhan
+crate.
 
-When we run `cargo doc --open`, these comments will display on the front
-page of the documentation for `my_crate` above the list of public items in the
-crate, as shown in Figure 14-2:
+Saat kita menjalankan `cargo doc --open`, komentar ini akan ditampilkan di
+halaman depan dokumentasi untuk `my_crate` di atas daftar item publik dalam
+crate tersebut, seperti yang ditunjukkan pada Gambar 14-2:
 
-<img alt="Rendered HTML documentation with a comment for the crate as a whole" src="img/trpl14-02.png" class="center" />
+<img alt="Dokumentasi HTML yang dirender dengan komentar untuk crate secara keseluruhan" src="img/trpl14-02.png" class="center" />
 
-<span class="caption">Figure 14-2: Rendered documentation for `my_crate`,
-including the comment describing the crate as a whole</span>
+<span class="caption">Gambar 14-2: Dokumentasi yang dirender untuk `my_crate`,
+termasuk komentar yang mendeskripsikan crate secara keseluruhan</span>
 
-Documentation comments within items are useful for describing crates and
-modules especially. Use them to explain the overall purpose of the container to
-help your users understand the crate’s organization.
+Komentar dokumentasi di dalam item sangat berguna khususnya untuk
+mendeskripsikan crate dan modul. Gunakan komentar ini untuk menjelaskan tujuan
+keseluruhan dari wadah tersebut guna membantu pengguna Anda memahami
+organisasi crate.
 
-### Exporting a Convenient Public API with `pub use`
+### Mengekspor API Publik yang Nyaman dengan `pub use`
 
-The structure of your public API is a major consideration when publishing a
-crate. People who use your crate are less familiar with the structure than you
-are and might have difficulty finding the pieces they want to use if your crate
-has a large module hierarchy.
+Struktur API publik Anda adalah pertimbangan utama saat menerbitkan sebuah
+crate. Orang yang menggunakan crate Anda tidak seakrab Anda dengan strukturnya
+dan mungkin kesulitan menemukan bagian yang ingin mereka gunakan jika crate
+Anda memiliki hierarki modul yang besar.
 
-In Chapter 7, we covered how to make items public using the `pub` keyword, and
-bring items into a scope with the `use` keyword. However, the structure that
-makes sense to you while you’re developing a crate might not be very convenient
-for your users. You might want to organize your structs in a hierarchy
-containing multiple levels, but then people who want to use a type you’ve
-defined deep in the hierarchy might have trouble finding out that type exists.
-They might also be annoyed at having to enter `use`
-`my_crate::some_module::another_module::UsefulType;` rather than `use`
+Di Bab 7, kita membahas cara menjadikan item publik menggunakan kata kunci
+`pub`, dan membawa item ke dalam cakupan dengan kata kunci `use`. Namun,
+struktur yang masuk akal bagi Anda saat mengembangkan crate mungkin tidak
+terlalu nyaman bagi pengguna Anda. Anda mungkin ingin menyusun struct Anda
+dalam hierarki yang berisi banyak tingkat, tetapi orang-orang yang ingin
+menggunakan tipe yang Anda definisikan jauh di dalam hierarki mungkin kesulitan
+mengetahui bahwa tipe tersebut ada. Mereka juga mungkin merasa terganggu
+karena harus menuliskan `use`
+`my_crate::some_module::another_module::UsefulType;` alih-alih `use`
 `my_crate::UsefulType;`.
 
-The good news is that if the structure _isn’t_ convenient for others to use
-from another library, you don’t have to rearrange your internal organization:
-instead, you can re-export items to make a public structure that’s different
-from your private structure by using `pub use`. Re-exporting takes a public
-item in one location and makes it public in another location, as if it were
-defined in the other location instead.
+Kabar baiknya adalah jika strukturnya _tidak_ nyaman digunakan orang lain dari
+library lain, Anda tidak perlu menata ulang organisasi internal Anda: sebagai
+gantinya, Anda dapat mengekspor ulang (_re-export_) item untuk membuat struktur
+publik yang berbeda dari struktur privat Anda dengan menggunakan `pub use`.
+Mengekspor ulang mengambil item publik di satu lokasi dan menjadikannya publik
+di lokasi lain, seolah-olah item tersebut didefinisikan di lokasi lain itu.
 
-For example, say we made a library named `art` for modeling artistic concepts.
-Within this library are two modules: a `kinds` module containing two enums
-named `PrimaryColor` and `SecondaryColor` and a `utils` module containing a
-function named `mix`, as shown in Listing 14-3:
+Sebagai contoh, misalkan kita membuat library bernama `art` untuk memodelkan
+konsep artistik. Di dalam library ini terdapat dua modul: modul `kinds` yang
+berisi dua enum bernama `PrimaryColor` dan `SecondaryColor`, serta modul
+`utils` yang berisi fungsi bernama `mix`, seperti yang ditunjukkan pada Daftar
+14-3:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,test_harness
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-03/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 14-3: An `art` library with items organized into
-`kinds` and `utils` modules</span>
+<span class="caption">Daftar 14-3: Library `art` dengan item yang disusun ke
+dalam modul `kinds` dan `utils`</span>
 
-Figure 14-3 shows what the front page of the documentation for this crate
-generated by `cargo doc` would look like:
+Gambar 14-3 menunjukkan seperti apa tampilan halaman depan dokumentasi untuk
+crate ini yang dihasilkan oleh `cargo doc`:
 
-<img alt="Rendered documentation for the `art` crate that lists the `kinds` and `utils` modules" src="img/trpl14-03.png" class="center" />
+<img alt="Dokumentasi yang dirender untuk crate `art` yang mencantumkan modul `kinds` dan `utils`" src="img/trpl14-03.png" class="center" />
 
-<span class="caption">Figure 14-3: Front page of the documentation for `art`
-that lists the `kinds` and `utils` modules</span>
+<span class="caption">Gambar 14-3: Halaman depan dokumentasi untuk `art` yang
+mencantumkan modul `kinds` dan `utils`</span>
 
-Note that the `PrimaryColor` and `SecondaryColor` types aren’t listed on the
-front page, nor is the `mix` function. We have to click `kinds` and `utils` to
-see them.
+Perhatikan bahwa tipe `PrimaryColor` dan `SecondaryColor` tidak tercantum di
+halaman depan, begitu pula fungsi `mix`. Kita harus mengklik `kinds` dan
+`utils` untuk melihatnya.
 
-Another crate that depends on this library would need `use` statements that
-bring the items from `art` into scope, specifying the module structure that’s
-currently defined. Listing 14-4 shows an example of a crate that uses the
-`PrimaryColor` and `mix` items from the `art` crate:
+Crate lain yang bergantung pada library ini akan memerlukan pernyataan `use`
+yang membawa item dari `art` ke dalam cakupan, dengan menyebutkan struktur
+modul yang saat ini didefinisikan. Daftar 14-4 menunjukkan contoh crate yang
+menggunakan item `PrimaryColor` dan `mix` dari crate `art`:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-04/src/main.rs}}
 ```
 
-<span class="caption">Listing 14-4: A crate using the `art` crate’s items with
-its internal structure exported</span>
+<span class="caption">Daftar 14-4: Crate yang menggunakan item dari crate `art`
+dengan struktur internalnya yang diekspor</span>
 
-The author of the code in Listing 14-4, which uses the `art` crate, had to
-figure out that `PrimaryColor` is in the `kinds` module and `mix` is in the
-`utils` module. The module structure of the `art` crate is more relevant to
-developers working on the `art` crate than to those using it. The internal
-structure doesn’t contain any useful information for someone trying to
-understand how to use the `art` crate, but rather causes confusion because
-developers who use it have to figure out where to look, and must specify the
-module names in the `use` statements.
+Penulis kode pada Daftar 14-4, yang menggunakan crate `art`, harus mencari tahu
+bahwa `PrimaryColor` ada di modul `kinds` dan `mix` ada di modul `utils`.
+Struktur modul dari crate `art` lebih relevan bagi pengembang yang mengerjakan
+crate `art` daripada bagi mereka yang menggunakannya. Struktur internal tidak
+mengandung informasi berguna apa pun bagi seseorang yang mencoba memahami cara
+menggunakan crate `art`, melainkan menimbulkan kebingungan karena pengembang
+yang menggunakannya harus mencari tahu di mana harus mencarinya, dan harus
+menyebutkan nama modul dalam pernyataan `use`.
 
-To remove the internal organization from the public API, we can modify the
-`art` crate code in Listing 14-3 to add `pub use` statements to re-export the
-items at the top level, as shown in Listing 14-5:
+Untuk menghapus organisasi internal dari API publik, kita dapat memodifikasi
+kode crate `art` di Daftar 14-3 untuk menambahkan pernyataan `pub use` guna
+mengekspor ulang item di tingkat atas, seperti yang ditunjukkan pada Daftar
+14-5:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-05/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 14-5: Adding `pub use` statements to re-export
-items</span>
+<span class="caption">Daftar 14-5: Menambahkan pernyataan `pub use` untuk
+mengekspor ulang item</span>
 
-The API documentation that `cargo doc` generates for this crate will now list
-and link re-exports on the front page, as shown in Figure 14-4, making the
-`PrimaryColor` and `SecondaryColor` types and the `mix` function easier to find.
+Dokumentasi API yang dihasilkan `cargo doc` untuk crate ini sekarang akan
+mencantumkan dan menautkan hasil ekspor ulang di halaman depan, seperti yang
+ditunjukkan pada Gambar 14-4, sehingga tipe `PrimaryColor` dan `SecondaryColor`
+serta fungsi `mix` menjadi lebih mudah ditemukan.
 
-<img alt="Rendered documentation for the `art` crate with the re-exports on the front page" src="img/trpl14-04.png" class="center" />
+<img alt="Dokumentasi yang dirender untuk crate `art` dengan hasil ekspor ulang di halaman depan" src="img/trpl14-04.png" class="center" />
 
-<span class="caption">Figure 14-4: The front page of the documentation for `art`
-that lists the re-exports</span>
+<span class="caption">Gambar 14-4: Halaman depan dokumentasi untuk `art` yang
+mencantumkan hasil ekspor ulang</span>
 
-The `art` crate users can still see and use the internal structure from Listing
-14-3 as demonstrated in Listing 14-4, or they can use the more convenient
-structure in Listing 14-5, as shown in Listing 14-6:
+Pengguna crate `art` masih dapat melihat dan menggunakan struktur internal dari
+Daftar 14-3 seperti yang didemonstrasikan pada Daftar 14-4, atau mereka dapat
+menggunakan struktur yang lebih nyaman pada Daftar 14-5, seperti yang
+ditunjukkan pada Daftar 14-6:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch14-more-about-cargo/listing-14-06/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 14-6: A program using the re-exported items from
-the `art` crate</span>
+<span class="caption">Daftar 14-6: Program yang menggunakan item yang diekspor
+ulang dari crate `art`</span>
 
-In cases where there are many nested modules, re-exporting the types at the top
-level with `pub use` can make a significant difference in the experience of
-people who use the crate. Another common use of `pub use` is to re-export
-definitions of a dependency in the current crate to make that crate's
-definitions part of your crate’s public API.
+Dalam kasus di mana terdapat banyak modul bersarang, mengekspor ulang tipe di
+tingkat atas dengan `pub use` dapat membuat perbedaan signifikan dalam
+pengalaman orang-orang yang menggunakan crate tersebut. Penggunaan umum lainnya
+dari `pub use` adalah untuk mengekspor ulang definisi dari suatu dependensi di
+crate saat ini agar definisi crate tersebut menjadi bagian dari API publik
+crate Anda.
 
-Creating a useful public API structure is more of an art than a science, and
-you can iterate to find the API that works best for your users. Choosing `pub
-use` gives you flexibility in how you structure your crate internally and
-decouples that internal structure from what you present to your users. Look at
-some of the code of crates you’ve installed to see if their internal structure
-differs from their public API.
+Membuat struktur API publik yang berguna lebih merupakan seni daripada ilmu
+pasti, dan Anda dapat melakukan iterasi untuk menemukan API yang paling sesuai
+bagi pengguna Anda. Memilih `pub use` memberi Anda fleksibilitas dalam cara
+menyusun crate Anda secara internal dan memisahkan struktur internal tersebut
+dari apa yang Anda sajikan kepada pengguna Anda. Lihatlah beberapa kode dari
+crate yang telah Anda instal untuk melihat apakah struktur internalnya berbeda
+dari API publiknya.
 
-### Setting Up a Crates.io Account
+### Menyiapkan Akun Crates.io
 
-Before you can publish any crates, you need to create an account on
-[crates.io](https://crates.io/)<!-- ignore --> and get an API token. To do so,
-visit the home page at [crates.io](https://crates.io/)<!-- ignore --> and log
-in via a GitHub account. (The GitHub account is currently a requirement, but
-the site might support other ways of creating an account in the future.) Once
-you’re logged in, visit your account settings at
-[https://crates.io/me/](https://crates.io/me/)<!-- ignore --> and retrieve your
-API key. Then run the `cargo login` command with your API key, like this:
+Sebelum Anda dapat menerbitkan crate apa pun, Anda perlu membuat akun di
+[crates.io](https://crates.io/)<!-- ignore --> dan mendapatkan token API. Untuk
+melakukannya, kunjungi halaman beranda di [crates.io](https://crates.io/)<!--
+ignore --> dan masuk melalui akun GitHub. (Akun GitHub saat ini merupakan
+persyaratan, tetapi situs tersebut mungkin mendukung cara lain untuk membuat
+akun di masa mendatang.) Setelah masuk, kunjungi pengaturan akun Anda di
+[https://crates.io/me/](https://crates.io/me/)<!-- ignore --> dan ambil kunci API
+Anda. Kemudian jalankan perintah `cargo login` dengan kunci API Anda, seperti
+ini:
 
 ```console
 $ cargo login abcdefghijklmnopqrstuvwxyz012345
 ```
 
-This command will inform Cargo of your API token and store it locally in
-_~/.cargo/credentials_. Note that this token is a _secret_: do not share it
-with anyone else. If you do share it with anyone for any reason, you should
-revoke it and generate a new token on [crates.io](https://crates.io/)<!-- ignore
--->.
+Perintah ini akan memberi tahu Cargo mengenai token API Anda dan menyimpannya
+secara lokal di _~/.cargo/credentials_. Perhatikan bahwa token ini adalah
+_rahasia_: jangan bagikan kepada siapa pun. Jika Anda membagikannya kepada
+siapa pun karena alasan apa pun, Anda harus mencabutnya dan membuat token baru
+di [crates.io](https://crates.io/)<!-- ignore -->.
 
-### Adding Metadata to a New Crate
+### Menambahkan Metadata ke Crate Baru
 
-Let’s say you have a crate you want to publish. Before publishing, you’ll need
-to add some metadata in the `[package]` section of the crate’s _Cargo.toml_
-file.
+Misalkan Anda memiliki crate yang ingin Anda terbitkan. Sebelum menerbitkan,
+Anda perlu menambahkan beberapa metadata di bagian `[package]` pada file
+_Cargo.toml_ milik crate tersebut.
 
-Your crate will need a unique name. While you’re working on a crate locally,
-you can name a crate whatever you’d like. However, crate names on
-[crates.io](https://crates.io/)<!-- ignore --> are allocated on a first-come,
-first-served basis. Once a crate name is taken, no one else can publish a crate
-with that name. Before attempting to publish a crate, search for the name you
-want to use. If the name has been used, you will need to find another name and
-edit the `name` field in the _Cargo.toml_ file under the `[package]` section to
-use the new name for publishing, like so:
+Crate Anda akan membutuhkan nama yang unik. Saat mengerjakan crate secara
+lokal, Anda dapat menamai crate sesuka Anda. Namun, nama crate di
+[crates.io](https://crates.io/)<!-- ignore --> dialokasikan berdasarkan siapa
+cepat dia dapat. Begitu nama crate diambil, tidak ada orang lain yang dapat
+menerbitkan crate dengan nama tersebut. Sebelum mencoba menerbitkan crate, cari
+nama yang ingin Anda gunakan. Jika nama tersebut sudah digunakan, Anda perlu
+mencari nama lain dan mengedit kolom `name` di file _Cargo.toml_ di bawah bagian
+`[package]` untuk menggunakan nama baru tersebut saat menerbitkan, seperti ini:
 
-<span class="filename">Filename: Cargo.toml</span>
+<span class="filename">Nama file: Cargo.toml</span>
 
 ```toml
 [package]
 name = "guessing_game"
 ```
 
-Even if you’ve chosen a unique name, when you run `cargo publish` to publish
-the crate at this point, you’ll get a warning and then an error:
+Meskipun Anda telah memilih nama yang unik, saat Anda menjalankan `cargo
+publish` untuk menerbitkan crate pada titik ini, Anda akan mendapatkan
+peringatan dan kemudian kesalahan:
 
 <!-- manual-regeneration
 cd listings/ch14-more-about-cargo/listing-14-01/
@@ -328,16 +345,18 @@ Caused by:
   the remote server responded with an error: missing or empty metadata fields: description, license. Please see https://doc.rust-lang.org/cargo/reference/manifest.html for how to upload metadata
 ```
 
-This errors because you’re missing some crucial information: a description and
-license are required so people will know what your crate does and under what
-terms they can use it. In _Cargo.toml_, add a description that's just a
-sentence or two, because it will appear with your crate in search results. For
-the `license` field, you need to give a _license identifier value_. The [Linux
-Foundation’s Software Package Data Exchange (SPDX)][spdx] lists the identifiers
-you can use for this value. For example, to specify that you’ve licensed your
-crate using the MIT License, add the `MIT` identifier:
+Ini menghasilkan kesalahan karena Anda kekurangan beberapa informasi penting:
+deskripsi dan lisensi diperlukan agar orang-orang tahu apa yang dilakukan crate
+Anda dan berdasarkan ketentuan apa mereka dapat menggunakannya. Di _Cargo.toml_,
+tambahkan deskripsi yang hanya berupa satu atau dua kalimat, karena deskripsi
+tersebut akan muncul bersama crate Anda di hasil pencarian. Untuk kolom
+`license`, Anda harus memberikan _nilai pengenal lisensi_ (_license identifier
+value_). [Software Package Data Exchange (SPDX) dari Linux Foundation][spdx]
+mencantumkan pengenal yang dapat Anda gunakan untuk nilai ini. Sebagai contoh,
+untuk menentukan bahwa Anda melisensikan crate menggunakan Lisensi MIT,
+tambahkan pengenal `MIT`:
 
-<span class="filename">Filename: Cargo.toml</span>
+<span class="filename">Nama file: Cargo.toml</span>
 
 ```toml
 [package]
@@ -345,21 +364,23 @@ name = "guessing_game"
 license = "MIT"
 ```
 
-If you want to use a license that doesn’t appear in the SPDX, you need to place
-the text of that license in a file, include the file in your project, and then
-use `license-file` to specify the name of that file instead of using the
-`license` key.
+Jika Anda ingin menggunakan lisensi yang tidak muncul di SPDX, Anda perlu
+menempatkan teks lisensi tersebut di dalam sebuah file, menyertakan file
+tersebut di proyek Anda, lalu menggunakan `license-file` untuk menentukan nama
+file tersebut alih-alih menggunakan kunci `license`.
 
-Guidance on which license is appropriate for your project is beyond the scope
-of this book. Many people in the Rust community license their projects in the
-same way as Rust by using a dual license of `MIT OR Apache-2.0`. This practice
-demonstrates that you can also specify multiple license identifiers separated
-by `OR` to have multiple licenses for your project.
+Panduan mengenai lisensi mana yang sesuai untuk proyek Anda berada di luar
+cakupan buku ini. Banyak orang di komunitas Rust melisensikan proyek mereka
+dengan cara yang sama seperti Rust, yaitu menggunakan lisensi ganda `MIT OR
+Apache-2.0`. Praktik ini menunjukkan bahwa Anda juga dapat menentukan beberapa
+pengenal lisensi yang dipisahkan oleh `OR` untuk memiliki beberapa lisensi bagi
+proyek Anda.
 
-With a unique name, the version, your description, and a license added, the
-_Cargo.toml_ file for a project that is ready to publish might look like this:
+Dengan nama yang unik, versi, deskripsi Anda, dan lisensi yang ditambahkan,
+file _Cargo.toml_ untuk proyek yang siap diterbitkan mungkin terlihat seperti
+ini:
 
-<span class="filename">Filename: Cargo.toml</span>
+<span class="filename">Nama file: Cargo.toml</span>
 
 ```toml
 [package]
@@ -372,26 +393,27 @@ license = "MIT OR Apache-2.0"
 [dependencies]
 ```
 
-[Cargo’s documentation](https://doc.rust-lang.org/cargo/) describes other
-metadata you can specify to ensure others can discover and use your crate more
-easily.
+[Dokumentasi Cargo](https://doc.rust-lang.org/cargo/) menjelaskan metadata lain
+yang dapat Anda tentukan untuk memastikan orang lain dapat menemukan dan
+menggunakan crate Anda dengan lebih mudah.
 
-### Publishing to Crates.io
+### Menerbitkan ke Crates.io
 
-Now that you’ve created an account, saved your API token, chosen a name for
-your crate, and specified the required metadata, you’re ready to publish!
-Publishing a crate uploads a specific version to
-[crates.io](https://crates.io/)<!-- ignore --> for others to use.
+Sekarang setelah Anda membuat akun, menyimpan token API Anda, memilih nama
+untuk crate Anda, dan menentukan metadata yang diperlukan, Anda siap untuk
+menerbitkan! Menerbitkan sebuah crate mengunggah versi tertentu ke
+[crates.io](https://crates.io/)<!-- ignore --> untuk digunakan orang lain.
 
-Be careful, because a publish is _permanent_. The version can never be
-overwritten, and the code cannot be deleted. One major goal of
-[crates.io](https://crates.io/)<!-- ignore --> is to act as a permanent archive
-of code so that builds of all projects that depend on crates from
-[crates.io](https://crates.io/)<!-- ignore --> will continue to work. Allowing
-version deletions would make fulfilling that goal impossible. However, there is
-no limit to the number of crate versions you can publish.
+Berhati-hatilah, karena penerbitan bersifat _permanen_. Versinya tidak akan
+pernah bisa ditimpa, dan kodenya tidak dapat dihapus. Salah satu tujuan utama
+[crates.io](https://crates.io/)<!-- ignore --> adalah bertindak sebagai arsip
+kode permanen sehingga build dari semua proyek yang bergantung pada crate dari
+[crates.io](https://crates.io/)<!-- ignore --> akan terus berfungsi. Mengizinkan
+penghapusan versi akan membuat pencapaian tujuan tersebut menjadi mustahil.
+Namun, tidak ada batasan jumlah versi crate yang dapat Anda terbitkan.
 
-Run the `cargo publish` command again. It should succeed now:
+Jalankan perintah `cargo publish` lagi. Sekarang perintah tersebut seharusnya
+berhasil:
 
 <!-- manual-regeneration
 go to some valid crate, publish a new version
@@ -410,38 +432,41 @@ $ cargo publish
    Uploading guessing_game v0.1.0 (file:///projects/guessing_game)
 ```
 
-Congratulations! You’ve now shared your code with the Rust community, and
-anyone can easily add your crate as a dependency of their project.
+Selamat! Anda sekarang telah membagikan kode Anda kepada komunitas Rust, dan
+siapa saja dapat dengan mudah menambahkan crate Anda sebagai dependensi proyek
+mereka.
 
-### Publishing a New Version of an Existing Crate
+### Menerbitkan Versi Baru dari Crate yang Sudah Ada
 
-When you’ve made changes to your crate and are ready to release a new version,
-you change the `version` value specified in your _Cargo.toml_ file and
-republish. Use the [Semantic Versioning rules][semver] to decide what an
-appropriate next version number is based on the kinds of changes you’ve made.
-Then run `cargo publish` to upload the new version.
+Ketika Anda telah membuat perubahan pada crate Anda dan siap merilis versi baru,
+Anda mengubah nilai `version` yang ditentukan dalam file _Cargo.toml_ Anda lalu
+menerbitkannya kembali. Gunakan [aturan Semantic Versioning][semver] untuk
+memutuskan nomor versi berikutnya yang tepat berdasarkan jenis perubahan yang
+telah Anda buat. Kemudian jalankan `cargo publish` untuk mengunggah versi baru
+tersebut.
 
 <!-- Old link, do not remove -->
 
 <a id="removing-versions-from-cratesio-with-cargo-yank"></a>
 
-### Deprecating Versions from Crates.io with `cargo yank`
+### Menghentikan Penggunaan Versi dari Crates.io dengan `cargo yank`
 
-Although you can’t remove previous versions of a crate, you can prevent any
-future projects from adding them as a new dependency. This is useful when a
-crate version is broken for one reason or another. In such situations, Cargo
-supports _yanking_ a crate version.
+Meskipun Anda tidak dapat menghapus versi crate sebelumnya, Anda dapat mencegah
+proyek di masa mendatang untuk menambahkannya sebagai dependensi baru. Ini
+berguna ketika suatu versi crate rusak karena satu atau lain hal. Dalam
+situasi seperti itu, Cargo mendukung _yanking_ (menarik) suatu versi crate.
 
-Yanking a version prevents new projects from depending on that version while
-allowing all existing projects that depend on it to continue. Essentially, a
-yank means that all projects with a _Cargo.lock_ will not break, and any future
-_Cargo.lock_ files generated will not use the yanked version.
+Menarik sebuah versi mencegah proyek baru bergantung pada versi tersebut sambil
+tetap membiarkan semua proyek yang sudah ada dan bergantung padanya untuk terus
+berjalan. Pada dasarnya, yank berarti semua proyek dengan _Cargo.lock_ tidak
+akan rusak, dan file _Cargo.lock_ apa pun yang dihasilkan di masa mendatang
+tidak akan menggunakan versi yang di-yank tersebut.
 
-To yank a version of a crate, in the directory of the crate that you’ve
-previously published, run `cargo yank` and specify which version you want to
-yank. For example, if we've published a crate named `guessing_game` version
-1.0.1 and we want to yank it, in the project directory for `guessing_game` we'd
-run:
+Untuk menarik versi suatu crate, di dalam direktori crate yang sebelumnya telah
+Anda terbitkan, jalankan `cargo yank` dan tentukan versi mana yang ingin Anda
+tarik. Sebagai contoh, jika kita telah menerbitkan crate bernama
+`guessing_game` versi 1.0.1 dan kita ingin menariknya, di direktori proyek
+untuk `guessing_game` kita akan menjalankan:
 
 <!-- manual-regeneration:
 cargo yank carol-test --version 2.1.0
@@ -454,8 +479,8 @@ $ cargo yank --vers 1.0.1
         Yank guessing_game@1.0.1
 ```
 
-By adding `--undo` to the command, you can also undo a yank and allow projects
-to start depending on a version again:
+Dengan menambahkan `--undo` ke perintah tersebut, Anda juga dapat membatalkan
+penarikan dan mengizinkan proyek untuk mulai bergantung pada suatu versi lagi:
 
 ```console
 $ cargo yank --vers 1.0.1 --undo
@@ -463,8 +488,9 @@ $ cargo yank --vers 1.0.1 --undo
       Unyank guessing_game@1.0.1
 ```
 
-A yank _does not_ delete any code. It cannot, for example, delete accidentally
-uploaded secrets. If that happens, you must reset those secrets immediately.
+Sebuah yank _tidak_ menghapus kode apa pun. Perintah ini, misalnya, tidak dapat
+menghapus rahasia yang tidak sengaja terunggah. Jika hal itu terjadi, Anda
+harus segera mengatur ulang rahasia tersebut.
 
 [spdx]: http://spdx.org/licenses/
 [semver]: http://semver.org/

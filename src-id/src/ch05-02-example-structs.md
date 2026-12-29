@@ -1,246 +1,267 @@
-## An Example Program Using Structs
+## Contoh Program Menggunakan Struct
 
-To understand when we might want to use structs, let’s write a program that
-calculates the area of a rectangle. We’ll start by using single variables, and
-then refactor the program until we’re using structs instead.
+Untuk memahami kapan kita mungkin ingin menggunakan struct, mari kita tulis
+sebuah program yang menghitung luas sebuah persegi panjang. Kita akan mulai
+dengan menggunakan variabel tunggal, lalu melakukan refactoring pada program
+tersebut hingga kita menggunakan struct sebagai gantinya.
 
-Let’s make a new binary project with Cargo called _rectangles_ that will take
-the width and height of a rectangle specified in pixels and calculate the area
-of the rectangle. Listing 5-8 shows a short program with one way of doing
-exactly that in our project’s _src/main.rs_.
+Mari kita buat proyek biner baru dengan Cargo bernama _rectangles_ yang akan
+menerima lebar (`width`) dan tinggi (`height`) persegi panjang dalam satuan
+piksel dan menghitung luas persegi panjang tersebut. Daftar 5-8 menunjukkan
+program singkat dengan salah satu cara untuk melakukan hal tersebut di file
+_src/main.rs_ proyek kita.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-08/src/main.rs:all}}
 ```
 
-<span class="caption">Listing 5-8: Calculating the area of a rectangle
-specified by separate width and height variables</span>
+<span class="caption">Daftar 5-8: Menghitung luas persegi panjang yang
+ditentukan oleh variabel lebar dan tinggi secara terpisah</span>
 
-Now, run this program using `cargo run`:
+Sekarang, jalankan program ini menggunakan `cargo run`:
 
 ```console
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-08/output.txt}}
 ```
 
-This code succeeds in figuring out the area of the rectangle by calling the
-`area` function with each dimension, but we can do more to make this code clear
-and readable.
+Kode ini berhasil mencari tahu luas persegi panjang dengan memanggil fungsi
+`area` menggunakan masing-masing dimensi, tetapi kita bisa berbuat lebih banyak
+untuk membuat kode ini jelas dan mudah dibaca.
 
-The issue with this code is evident in the signature of `area`:
+Masalah dengan kode ini terlihat jelas pada signature `area`:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-08/src/main.rs:here}}
 ```
 
-The `area` function is supposed to calculate the area of one rectangle, but the
-function we wrote has two parameters, and it’s not clear anywhere in our
-program that the parameters are related. It would be more readable and more
-manageable to group width and height together. We’ve already discussed one way
-we might do that in [“The Tuple Type”][the-tuple-type]<!-- ignore --> section
-of Chapter 3: by using tuples.
+Fungsi `area` seharusnya menghitung luas dari satu persegi panjang, tetapi
+fungsi yang kita tulis memiliki dua parameter, dan tidak jelas di mana pun
+dalam program kita bahwa kedua parameter tersebut saling terkait. Akan lebih
+mudah dibaca dan lebih mudah dikelola jika lebar dan tinggi dikelompokkan
+bersama. Kita sudah membahas salah satu cara yang dapat kita lakukan di bagian
+[“Tipe Tuple”][the-tuple-type]<!-- ignore --> di Bab 3: yaitu dengan menggunakan
+tuple.
 
-### Refactoring with Tuples
+### Melakukan Refactoring dengan Tuple
 
-Listing 5-9 shows another version of our program that uses tuples.
+Daftar 5-9 menunjukkan versi lain dari program kita yang menggunakan tuple.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-09/src/main.rs}}
 ```
 
-<span class="caption">Listing 5-9: Specifying the width and height of the
-rectangle with a tuple</span>
+<span class="caption">Daftar 5-9: Menentukan lebar dan tinggi persegi panjang
+dengan sebuah tuple</span>
 
-In one way, this program is better. Tuples let us add a bit of structure, and
-we’re now passing just one argument. But in another way, this version is less
-clear: tuples don’t name their elements, so we have to index into the parts of
-the tuple, making our calculation less obvious.
+Di satu sisi, program ini lebih baik. Tuple memungkinkan kita menambahkan
+sedikit struktur, dan sekarang kita hanya meneruskan satu argumen. Namun di
+sisi lain, versi ini kurang jelas: tuple tidak menamai elemen-elemennya, sehingga
+kita harus mengindeks bagian-bagian dari tuple tersebut, yang membuat
+perhitungan kita menjadi kurang eksplisit.
 
-Mixing up the width and height wouldn’t matter for the area calculation, but if
-we want to draw the rectangle on the screen, it would matter! We would have to
-keep in mind that `width` is the tuple index `0` and `height` is the tuple
-index `1`. This would be even harder for someone else to figure out and keep in
-mind if they were to use our code. Because we haven’t conveyed the meaning of
-our data in our code, it’s now easier to introduce errors.
+Tertukarnya lebar dan tinggi tidak akan menjadi masalah untuk perhitungan luas,
+tetapi jika kita ingin menggambar persegi panjang tersebut di layar, hal itu
+akan menjadi masalah! Kita harus selalu mengingat bahwa `width` berada di
+indeks tuple `0` dan `height` berada di indeks tuple `1`. Ini akan jauh lebih
+sulit dipahami dan diingat oleh orang lain jika mereka menggunakan kode kita.
+Karena kita tidak menyampaikan makna data kita di dalam kode, sekarang menjadi
+lebih mudah untuk menimbulkan kesalahan.
 
-### Refactoring with Structs: Adding More Meaning
+### Melakukan Refactoring dengan Struct: Menambahkan Lebih Banyak Makna
 
-We use structs to add meaning by labeling the data. We can transform the tuple
-we’re using into a struct with a name for the whole as well as names for the
-parts, as shown in Listing 5-10.
+Kita menggunakan struct untuk menambahkan makna dengan memberi label pada data.
+Kita dapat mengubah tuple yang kita gunakan menjadi sebuah struct dengan nama
+untuk keseluruhannya serta nama untuk bagian-bagiannya, seperti yang
+ditunjukkan pada Daftar 5-10.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-10/src/main.rs}}
 ```
 
-<span class="caption">Listing 5-10: Defining a `Rectangle` struct</span>
+<span class="caption">Daftar 5-10: Mendefinisikan struct `Rectangle`</span>
 
-Here we’ve defined a struct and named it `Rectangle`. Inside the curly
-brackets, we defined the fields as `width` and `height`, both of which have
-type `u32`. Then, in `main`, we created a particular instance of `Rectangle`
-that has a width of `30` and a height of `50`.
+Di sini kita telah mendefinisikan sebuah struct dan menamainya `Rectangle`. Di
+dalam tanda kurung kurawal, kita mendefinisikan field-field sebagai `width` dan
+`height`, yang keduanya bertipe `u32`. Kemudian, di dalam `main`, kita membuat
+sebuah instance `Rectangle` tertentu yang memiliki lebar `30` dan tinggi `50`.
 
-Our `area` function is now defined with one parameter, which we’ve named
-`rectangle`, whose type is an immutable borrow of a struct `Rectangle`
-instance. As mentioned in Chapter 4, we want to borrow the struct rather than
-take ownership of it. This way, `main` retains its ownership and can continue
-using `rect1`, which is the reason we use the `&` in the function signature and
-where we call the function.
+Fungsi `area` kita sekarang didefinisikan dengan satu parameter, yang kita beri
+nama `rectangle`, yang tipenya adalah pinjaman tidak dapat diubah (_immutable
+borrow_) dari sebuah instance struct `Rectangle`. Seperti yang disebutkan di Bab
+4, kita ingin meminjam struct tersebut alih-alih mengambil ownership-nya. Dengan
+cara ini, `main` mempertahankan ownership-nya dan dapat terus menggunakan
+`rect1`, yang merupakan alasan mengapa kita menggunakan `&` pada signature fungsi
+dan di tempat kita memanggil fungsi tersebut.
 
-The `area` function accesses the `width` and `height` fields of the `Rectangle`
-instance (note that accessing fields of a borrowed struct instance does not
-move the field values, which is why you often see borrows of structs). Our
-function signature for `area` now says exactly what we mean: calculate the area
-of `Rectangle`, using its `width` and `height` fields. This conveys that the
-width and height are related to each other, and it gives descriptive names to
-the values rather than using the tuple index values of `0` and `1`. This is a
-win for clarity.
+Fungsi `area` mengakses field `width` dan `height` dari instance `Rectangle`
+(perhatikan bahwa mengakses field dari instance struct yang dipinjam tidak
+memindahkan nilai field tersebut, itulah sebabnya Anda sering melihat
+peminjaman struct). Signature fungsi kita untuk `area` sekarang menyatakan dengan
+tepat apa yang kita maksud: hitung luas `Rectangle`, menggunakan field `width`
+dan `height`-nya. Ini menyampaikan bahwa lebar dan tinggi saling berkaitan satu
+sama lain, dan memberikan nama deskriptif pada nilai-nilai tersebut alih-alih
+menggunakan nilai indeks tuple `0` dan `1`. Ini merupakan kemenangan besar bagi
+kejelasan kode.
 
-### Adding Useful Functionality with Derived Traits
+### Menambahkan Fungsionalitas Berguna dengan Derived Traits
 
-It’d be useful to be able to print an instance of `Rectangle` while we’re
-debugging our program and see the values for all its fields. Listing 5-11 tries
-using the [`println!` macro][println]<!-- ignore --> as we have used in
-previous chapters. This won’t work, however.
+Akan sangat berguna jika kita dapat mencetak instance `Rectangle` saat kita
+sedang melakukan debugging program dan melihat nilai dari semua field-nya.
+Daftar 5-11 mencoba menggunakan [makro `println!`][println]<!-- ignore -->
+seperti yang telah kita gunakan di bab-bab sebelumnya. Namun, hal ini tidak
+akan berhasil.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-11/src/main.rs}}
 ```
 
-<span class="caption">Listing 5-11: Attempting to print a `Rectangle`
-instance</span>
+<span class="caption">Daftar 5-11: Mencoba mencetak instance
+`Rectangle`</span>
 
-When we compile this code, we get an error with this core message:
+Saat kita mengkompilasi kode ini, kita mendapatkan kesalahan dengan pesan utama
+berikut:
 
 ```text
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-11/output.txt:3}}
 ```
 
-The `println!` macro can do many kinds of formatting, and by default, the curly
-brackets tell `println!` to use formatting known as `Display`: output intended
-for direct end user consumption. The primitive types we’ve seen so far
-implement `Display` by default because there’s only one way you’d want to show
-a `1` or any other primitive type to a user. But with structs, the way
-`println!` should format the output is less clear because there are more
-display possibilities: Do you want commas or not? Do you want to print the
-curly brackets? Should all the fields be shown? Due to this ambiguity, Rust
-doesn’t try to guess what we want, and structs don’t have a provided
-implementation of `Display` to use with `println!` and the `{}` placeholder.
+Makro `println!` dapat melakukan berbagai jenis pemformatan, dan secara default,
+tanda kurung kurawal memberi tahu `println!` untuk menggunakan pemformatan yang
+dikenal sebagai `Display`: keluaran yang ditujukan untuk dikonsumsi langsung
+oleh pengguna akhir. Tipe-tipe primitif yang telah kita lihat sejauh ini
+mengimplementasikan `Display` secara default karena hanya ada satu cara Anda
+ingin menampilkan angka `1` atau tipe primitif lainnya kepada pengguna. Namun
+dengan struct, cara `println!` harus memformat keluaran menjadi kurang jelas
+karena ada lebih banyak kemungkinan tampilan: Apakah Anda ingin memakai koma
+atau tidak? Apakah Anda ingin mencetak tanda kurung kurawal? Haruskah semua
+field ditampilkan? Karena ambiguitas ini, Rust tidak mencoba menebak apa yang
+kita inginkan, dan struct tidak memiliki implementasi `Display` bawaan untuk
+digunakan bersama `println!` dan placeholder `{}`.
 
-If we continue reading the errors, we’ll find this helpful note:
+Jika kita terus membaca pesan kesalahan tersebut, kita akan menemukan catatan
+yang berguna ini:
 
 ```text
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-11/output.txt:9:10}}
 ```
 
-Let’s try it! The `println!` macro call will now look like `println!("rect1 is
-{:?}", rect1);`. Putting the specifier `:?` inside the curly brackets tells
-`println!` we want to use an output format called `Debug`. The `Debug` trait
-enables us to print our struct in a way that is useful for developers so we can
-see its value while we’re debugging our code.
+Mari kita coba! Pemanggilan makro `println!` sekarang akan terlihat seperti
+`println!("rect1 is {:?}", rect1);`. Menempatkan penentu `:?` di dalam tanda
+kurung kurawal memberi tahu `println!` bahwa kita ingin menggunakan format
+keluaran yang disebut `Debug`. Trait `Debug` memungkinkan kita mencetak struct
+dengan cara yang berguna bagi pengembang sehingga kita dapat melihat nilainya
+saat sedang melakukan debugging kode.
 
-Compile the code with this change. Drat! We still get an error:
+Kompilasi kode dengan perubahan ini. Waduh! Kita masih mendapatkan kesalahan:
 
 ```text
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/output-only-01-debug/output.txt:3}}
 ```
 
-But again, the compiler gives us a helpful note:
+Namun sekali lagi, kompiler memberi kita catatan yang berguna:
 
 ```text
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/output-only-01-debug/output.txt:9:10}}
 ```
 
-Rust _does_ include functionality to print out debugging information, but we
-have to explicitly opt in to make that functionality available for our struct.
-To do that, we add the outer attribute `#[derive(Debug)]` just before the
-struct definition, as shown in Listing 5-12.
+Rust _memang_ menyertakan fungsionalitas untuk mencetak informasi debugging,
+tetapi kita harus memilih masuk (_opt in_) secara eksplisit agar fungsionalitas
+tersebut tersedia bagi struct kita. Untuk melakukannya, kita menambahkan atribut
+luar `#[derive(Debug)]` tepat sebelum definisi struct, seperti yang ditunjukkan
+pada Daftar 5-12.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-12/src/main.rs}}
 ```
 
-<span class="caption">Listing 5-12: Adding the attribute to derive the `Debug`
-trait and printing the `Rectangle` instance using debug formatting</span>
+<span class="caption">Daftar 5-12: Menambahkan atribut untuk menurunkan
+(_derive_) trait `Debug` dan mencetak instance `Rectangle` menggunakan
+pemformatan debug</span>
 
-Now when we run the program, we won’t get any errors, and we’ll see the
-following output:
+Sekarang saat kita menjalankan program, kita tidak akan mendapatkan kesalahan
+apa pun, dan kita akan melihat keluaran berikut:
 
 ```console
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/listing-05-12/output.txt}}
 ```
 
-Nice! It’s not the prettiest output, but it shows the values of all the fields
-for this instance, which would definitely help during debugging. When we have
-larger structs, it’s useful to have output that’s a bit easier to read; in
-those cases, we can use `{:#?}` instead of `{:?}` in the `println!` string. In
-this example, using the `{:#?}` style will output the following:
+Bagus! Ini bukan keluaran yang paling cantik, tetapi menunjukkan nilai semua
+field untuk instance ini, yang pasti akan membantu selama debugging. Ketika
+kita memiliki struct yang lebih besar, akan berguna untuk memiliki keluaran
+yang sedikit lebih mudah dibaca; dalam kasus tersebut, kita dapat menggunakan
+`{:#?}` alih-alih `{:?}` di dalam string `println!`. Dalam contoh ini,
+menggunakan gaya `{:#?}` akan menghasilkan keluaran berikut:
 
 ```console
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/output-only-02-pretty-debug/output.txt}}
 ```
 
-Another way to print out a value using the `Debug` format is to use the [`dbg!`
-macro][dbg]<!-- ignore -->, which takes ownership of an expression (as opposed
-to `println!`, which takes a reference), prints the file and line number of
-where that `dbg!` macro call occurs in your code along with the resultant value
-of that expression, and returns ownership of the value.
+Cara lain untuk mencetak nilai menggunakan format `Debug` adalah dengan
+menggunakan [makro `dbg!`][dbg]<!-- ignore -->, yang mengambil ownership dari
+sebuah ekspresi (berbeda dengan `println!`, yang mengambil reference), mencetak
+nama file dan nomor baris tempat pemanggilan makro `dbg!` tersebut terjadi di
+kode Anda beserta nilai hasil dari ekspresi tersebut, dan mengembalikan ownership
+dari nilai tersebut.
 
-> Note: Calling the `dbg!` macro prints to the standard error console stream
-> (`stderr`), as opposed to `println!`, which prints to the standard output
-> console stream (`stdout`). We’ll talk more about `stderr` and `stdout` in the
-> [“Writing Error Messages to Standard Error Instead of Standard Output”
-> section in Chapter 12][err]<!-- ignore -->.
+> Catatan: Memanggil makro `dbg!` mencetak ke aliran konsol standard error
+> (`stderr`), berbeda dengan `println!`, yang mencetak ke aliran konsol
+> standard output (`stdout`). Kita akan membahas lebih lanjut tentang `stderr`
+> dan `stdout` di [bagian “Menulis Pesan Kesalahan ke Standard Error Alih-alih
+> Standard Output” di Bab 12][err]<!-- ignore -->.
 
-Here’s an example where we’re interested in the value that gets assigned to the
-`width` field, as well as the value of the whole struct in `rect1`:
+Berikut adalah contoh di mana kita tertarik pada nilai yang diberikan ke field
+`width`, serta nilai seluruh struct di `rect1`:
 
 ```rust
 {{#rustdoc_include ../../listings/ch05-using-structs-to-structure-related-data/no-listing-05-dbg-macro/src/main.rs}}
 ```
 
-We can put `dbg!` around the expression `30 * scale` and, because `dbg!`
-returns ownership of the expression’s value, the `width` field will get the
-same value as if we didn’t have the `dbg!` call there. We don’t want `dbg!` to
-take ownership of `rect1`, so we use a reference to `rect1` in the next call.
-Here’s what the output of this example looks like:
+Kita dapat meletakkan `dbg!` di sekitar ekspresi `30 * scale` dan, karena
+`dbg!` mengembalikan ownership dari nilai ekspresi tersebut, field `width` akan
+mendapatkan nilai yang sama seolah-olah kita tidak menaruh pemanggilan `dbg!` di
+sana. Kita tidak ingin `dbg!` mengambil ownership `rect1`, jadi kita menggunakan
+reference ke `rect1` pada pemanggilan berikutnya. Begini tampilan keluaran dari
+contoh ini:
 
 ```console
 {{#include ../../listings/ch05-using-structs-to-structure-related-data/no-listing-05-dbg-macro/output.txt}}
 ```
 
-We can see the first bit of output came from _src/main.rs_ line 10 where we’re
-debugging the expression `30 * scale`, and its resultant value is `60` (the
-`Debug` formatting implemented for integers is to print only their value). The
-`dbg!` call on line 14 of _src/main.rs_ outputs the value of `&rect1`, which is
-the `Rectangle` struct. This output uses the pretty `Debug` formatting of the
-`Rectangle` type. The `dbg!` macro can be really helpful when you’re trying to
-figure out what your code is doing!
+Kita dapat melihat bagian pertama keluaran berasal dari _src/main.rs_ baris 10
+tempat kita melakukan debugging ekspresi `30 * scale`, dan nilai hasilnya
+adalah `60` (pemformatan `Debug` yang diimplementasikan untuk integer hanya
+mencetak nilainya saja). Pemanggilan `dbg!` pada baris 14 di _src/main.rs_
+menghasilkan nilai `&rect1`, yang merupakan struct `Rectangle`. Keluaran ini
+menggunakan pemformatan `Debug` yang rapi untuk tipe `Rectangle`. Makro `dbg!`
+dapat sangat membantu saat Anda mencoba mencari tahu apa yang sedang dilakukan
+kode Anda!
 
-In addition to the `Debug` trait, Rust has provided a number of traits for us
-to use with the `derive` attribute that can add useful behavior to our custom
-types. Those traits and their behaviors are listed in [Appendix C][app-c]<!--
-ignore -->. We’ll cover how to implement these traits with custom behavior as
-well as how to create your own traits in Chapter 10. There are also many
-attributes other than `derive`; for more information, see [the “Attributes”
-section of the Rust Reference][attributes].
+Selain trait `Debug`, Rust telah menyediakan sejumlah trait untuk kita gunakan
+dengan atribut `derive` yang dapat menambahkan perilaku berguna pada tipe
+kustom kita. Trait-trait tersebut beserta perilakunya tercantum dalam [Lampiran
+C][app-c]<!-- ignore -->. Kita akan membahas cara mengimplementasikan
+trait-trait ini dengan perilaku kustom serta cara membuat trait Anda sendiri di
+Bab 10. Ada juga banyak atribut selain `derive`; untuk informasi lebih lanjut,
+lihat [bagian “Attributes” di Referensi Rust][attributes].
 
-Our `area` function is very specific: it only computes the area of rectangles.
-It would be helpful to tie this behavior more closely to our `Rectangle` struct
-because it won’t work with any other type. Let’s look at how we can continue to
-refactor this code by turning the `area` function into an `area` _method_
-defined on our `Rectangle` type.
+Fungsi `area` kita sangat spesifik: fungsi ini hanya menghitung luas persegi
+panjang. Akan sangat membantu jika kita mengikat perilaku ini lebih dekat ke
+struct `Rectangle` kita karena fungsi ini tidak akan berfungsi dengan tipe lain
+mana pun. Mari kita lihat bagaimana kita dapat terus melakukan refactoring kode
+ini dengan mengubah fungsi `area` menjadi sebuah _method_ `area` yang
+didefinisikan pada tipe `Rectangle`.
 
-[the-tuple-type]: ch03-02-data-types.html#the-tuple-type
+[the-tuple-type]: ch03-02-data-types.html#tipe-tuple
 [app-c]: appendix-03-derivable-traits.md
 [println]: ../std/macro.println.html
 [dbg]: ../std/macro.dbg.html

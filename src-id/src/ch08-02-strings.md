@@ -1,329 +1,350 @@
-## Storing UTF-8 Encoded Text with Strings
+## Menyimpan Teks UTF-8 Encoded dengan String
 
-We talked about strings in Chapter 4, but we’ll look at them in more depth now.
-New Rustaceans commonly get stuck on strings for a combination of three
-reasons: Rust’s propensity for exposing possible errors, strings being a more
-complicated data structure than many programmers give them credit for, and
-UTF-8. These factors combine in a way that can seem difficult when you’re
-coming from other programming languages.
+Kita telah membicarakan tentang string di Bab 4, tetapi sekarang kita akan
+melihatnya lebih mendalam. Para Rustacean baru umumnya sering tersendat pada
+string karena kombinasi tiga alasan: kecenderungan Rust untuk mengekspos
+kemungkinan kesalahan, string yang merupakan struktur data lebih rumit daripada
+yang disadari banyak programmer, dan UTF-8. Faktor-faktor ini bergabung dengan
+cara yang mungkin tampak sulit ketika Anda berasal dari bahasa pemrograman lain.
 
-We discuss strings in the context of collections because strings are
-implemented as a collection of bytes, plus some methods to provide useful
-functionality when those bytes are interpreted as text. In this section, we’ll
-talk about the operations on `String` that every collection type has, such as
-creating, updating, and reading. We’ll also discuss the ways in which `String`
-is different from the other collections, namely how indexing into a `String` is
-complicated by the differences between how people and computers interpret
-`String` data.
+Kita membahas string dalam konteks koleksi karena string diimplementasikan
+sebagai kumpulan byte, ditambah beberapa method untuk menyediakan fungsionalitas
+yang berguna ketika byte-byte tersebut ditafsirkan sebagai teks. Di bagian ini,
+kita akan membicarakan operasi pada `String` yang dimiliki setiap tipe koleksi,
+seperti membuat, memperbarui, dan membaca. Kita juga akan membahas cara `String`
+berbeda dari koleksi lainnya, yakni bagaimana pengindeksan ke dalam `String`
+menjadi rumit karena perbedaan antara cara manusia dan komputer menafsirkan
+data `String`.
 
-### What Is a String?
+### Apa Itu String?
 
-We’ll first define what we mean by the term _string_. Rust has only one string
-type in the core language, which is the string slice `str` that is usually seen
-in its borrowed form `&str`. In Chapter 4, we talked about _string slices_,
-which are references to some UTF-8 encoded string data stored elsewhere. String
-literals, for example, are stored in the program’s binary and are therefore
-string slices.
+Pertama-tama kita akan mendefinisikan apa yang kita maksud dengan istilah
+_string_. Rust hanya memiliki satu tipe string di dalam bahasa intinya, yaitu
+*string slice* `str` yang biasanya terlihat dalam bentuk pinjamannya (*borrowed*)
+`&str`. Di Bab 4, kita membahas tentang _string slice_, yang merupakan reference
+ke beberapa data string berenkode UTF-8 yang disimpan di tempat lain. *String
+literal*, misalnya, disimpan di dalam biner program sehingga merupakan string
+slice.
 
-The `String` type, which is provided by Rust’s standard library rather than
-coded into the core language, is a growable, mutable, owned, UTF-8 encoded
-string type. When Rustaceans refer to “strings” in Rust, they might be
-referring to either the `String` or the string slice `&str` types, not just one
-of those types. Although this section is largely about `String`, both types are
-used heavily in Rust’s standard library, and both `String` and string slices
-are UTF-8 encoded.
+Tipe `String`, yang disediakan oleh pustaka standar Rust alih-alih dikodekan ke
+dalam bahasa inti, adalah tipe string berenkode UTF-8 yang dapat bertumbuh,
+dapat diubah (*mutable*), dan dimiliki (*owned*). Ketika para Rustacean merujuk
+pada “string” di Rust, mereka mungkin merujuk pada tipe `String` atau tipe
+string slice `&str`, bukan hanya salah satu dari tipe tersebut. Meskipun bagian
+ini sebagian besar membahas `String`, kedua tipe tersebut digunakan secara luas
+di pustaka standar Rust, dan baik `String` maupun string slice sama-sama
+berenkode UTF-8.
 
-### Creating a New String
+### Membuat String Baru
 
-Many of the same operations available with `Vec<T>` are available with `String`
-as well, because `String` is actually implemented as a wrapper around a vector
-of bytes with some extra guarantees, restrictions, and capabilities. An example
-of a function that works the same way with `Vec<T>` and `String` is the `new`
-function to create an instance, shown in Listing 8-11.
+Banyak operasi yang tersedia pada `Vec<T>` juga tersedia pada `String`, karena
+`String` sebenarnya diimplementasikan sebagai pembungkus (*wrapper*) di sekitar
+vector byte dengan beberapa jaminan, batasan, dan kemampuan tambahan. Contoh
+fungsi yang bekerja dengan cara yang sama pada `Vec<T>` dan `String` adalah
+fungsi `new` untuk membuat instans, seperti yang ditunjukkan pada Daftar 8-11.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-11/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-11: Creating a new, empty `String`</span>
+<span class="caption">Daftar 8-11: Membuat `String` baru yang kosong</span>
 
-This line creates a new empty string called `s`, which we can then load data
-into. Often, we’ll have some initial data that we want to start the string
-with. For that, we use the `to_string` method, which is available on any type
-that implements the `Display` trait, as string literals do. Listing 8-12 shows
-two examples.
+Baris ini membuat string kosong baru bernama `s`, yang kemudian dapat kita isi
+dengan data. Sering kali, kita sudah memiliki beberapa data awal yang ingin
+kita jadikan isi awal string tersebut. Untuk itu, kita menggunakan method
+`to_string`, yang tersedia pada tipe apa pun yang mengimplementasikan trait
+`Display`, sebagaimana halnya string literal. Daftar 8-12 menunjukkan dua contoh.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-12/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-12: Using the `to_string` method to create a
-`String` from a string literal</span>
+<span class="caption">Daftar 8-12: Menggunakan method `to_string` untuk membuat
+`String` dari sebuah string literal</span>
 
-This code creates a string containing `initial contents`.
+Kode ini membuat string yang berisi `initial contents`.
 
-We can also use the function `String::from` to create a `String` from a string
-literal. The code in Listing 8-13 is equivalent to the code from Listing 8-12
-that uses `to_string`.
+Kita juga dapat menggunakan fungsi `String::from` untuk membuat `String` dari
+string literal. Kode pada Daftar 8-13 setara dengan kode dari Daftar 8-12 yang
+menggunakan `to_string`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-13/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-13: Using the `String::from` function to create
-a `String` from a string literal</span>
+<span class="caption">Daftar 8-13: Menggunakan fungsi `String::from` untuk
+membuat `String` dari sebuah string literal</span>
 
-Because strings are used for so many things, we can use many different generic
-APIs for strings, providing us with a lot of options. Some of them can seem
-redundant, but they all have their place! In this case, `String::from` and
-`to_string` do the same thing, so which you choose is a matter of style and
-readability.
+Karena string digunakan untuk begitu banyak hal, kita dapat menggunakan banyak
+API generik yang berbeda untuk string, yang memberi kita banyak pilihan.
+Beberapa di antaranya mungkin tampak berlebihan (*redundant*), tetapi semuanya
+memiliki tempatnya masing-masing! Dalam kasus ini, `String::from` dan
+`to_string` melakukan hal yang sama, jadi mana yang Anda pilih adalah soal gaya
+dan keterbacaan.
 
-Remember that strings are UTF-8 encoded, so we can include any properly encoded
-data in them, as shown in Listing 8-14.
+Ingatlah bahwa string berenkode UTF-8, sehingga kita dapat menyertakan data apa
+pun yang dienkode dengan benar di dalamnya, seperti yang ditunjukkan pada
+Daftar 8-14.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-14/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-14: Storing greetings in different languages in
-strings</span>
+<span class="caption">Daftar 8-14: Menyimpan salam dalam berbagai bahasa ke
+dalam string</span>
 
-All of these are valid `String` values.
+Semua ini adalah nilai `String` yang valid.
 
-### Updating a String
+### Memperbarui String
 
-A `String` can grow in size and its contents can change, just like the contents
-of a `Vec<T>`, if you push more data into it. In addition, you can conveniently
-use the `+` operator or the `format!` macro to concatenate `String` values.
+`String` dapat bertambah ukurannya dan isinya dapat berubah, persis seperti isi
+`Vec<T>`, jika Anda mendorong lebih banyak data ke dalamnya. Selain itu, Anda
+dapat dengan mudah menggunakan operator `+` atau makro `format!` untuk
+menggabungkan nilai `String`.
 
-#### Appending to a String with `push_str` and `push`
+#### Menambahkan ke String dengan `push_str` dan `push`
 
-We can grow a `String` by using the `push_str` method to append a string slice,
-as shown in Listing 8-15.
+Kita dapat memperbesar `String` dengan menggunakan method `push_str` untuk
+menambahkan string slice, seperti yang ditunjukkan pada Daftar 8-15.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-15/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-15: Appending a string slice to a `String`
-using the `push_str` method</span>
+<span class="caption">Daftar 8-15: Menambahkan string slice ke `String`
+menggunakan method `push_str`</span>
 
-After these two lines, `s` will contain `foobar`. The `push_str` method takes a
-string slice because we don’t necessarily want to take ownership of the
-parameter. For example, in the code in Listing 8-16, we want to be able to use
-`s2` after appending its contents to `s1`.
+Setelah dua baris ini, `s` akan berisi `foobar`. Method `push_str` menerima
+string slice karena kita tidak selalu ingin mengambil ownership atas
+parameternya. Misalnya, pada kode di Daftar 8-16, kita ingin tetap dapat
+menggunakan `s2` setelah menambahkan isinya ke `s1`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-16/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-16: Using a string slice after appending its
-contents to a `String`</span>
+<span class="caption">Daftar 8-16: Menggunakan string slice setelah menambahkan
+isinya ke sebuah `String`</span>
 
-If the `push_str` method took ownership of `s2`, we wouldn’t be able to print
-its value on the last line. However, this code works as we’d expect!
+Jika method `push_str` mengambil ownership dari `s2`, kita tidak akan dapat
+mencetak nilainya pada baris terakhir. Namun, kode ini bekerja sesuai harapan
+kita!
 
-The `push` method takes a single character as a parameter and adds it to the
-`String`. Listing 8-17 adds the letter “l” to a `String` using the `push`
-method.
+Method `push` menerima satu karakter tunggal sebagai parameter dan
+menambahkannya ke `String`. Daftar 8-17 menambahkan huruf “l” ke sebuah `String`
+menggunakan method `push`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-17/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-17: Adding one character to a `String` value
-using `push`</span>
+<span class="caption">Daftar 8-17: Menambahkan satu karakter ke nilai `String`
+menggunakan `push`</span>
 
-As a result, `s` will contain `lol`.
+Hasilnya, `s` akan berisi `lol`.
 
-#### Concatenation with the `+` Operator or the `format!` Macro
+#### Penggabungan dengan Operator `+` atau Makro `format!`
 
-Often, you’ll want to combine two existing strings. One way to do so is to use
-the `+` operator, as shown in Listing 8-18.
+Sering kali, Anda ingin menggabungkan dua string yang sudah ada. Salah satu
+caranya adalah dengan menggunakan operator `+`, seperti yang ditunjukkan pada
+Daftar 8-18.
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-18/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-18: Using the `+` operator to combine two
-`String` values into a new `String` value</span>
+<span class="caption">Daftar 8-18: Menggunakan operator `+` untuk menggabungkan
+dua nilai `String` menjadi nilai `String` baru</span>
 
-The string `s3` will contain `Hello, world!`. The reason `s1` is no longer
-valid after the addition, and the reason we used a reference to `s2`, has to do
-with the signature of the method that’s called when we use the `+` operator.
-The `+` operator uses the `add` method, whose signature looks something like
-this:
+String `s3` akan berisi `Hello, world!`. Alasan `s1` tidak lagi valid setelah
+penambahan tersebut, dan alasan kita menggunakan reference ke `s2`, berkaitan
+dengan tanda tangan (*signature*) method yang dipanggil saat kita menggunakan
+operator `+`. Operator `+` menggunakan method `add`, yang tanda tangannya
+terlihat seperti ini:
 
 ```rust,ignore
 fn add(self, s: &str) -> String {
 ```
 
-In the standard library, you'll see `add` defined using generics and associated
-types. Here, we’ve substituted in concrete types, which is what happens when we
-call this method with `String` values. We’ll discuss generics in Chapter 10.
-This signature gives us the clues we need to understand the tricky bits of the
-`+` operator.
+Di pustaka standar, Anda akan melihat `add` didefinisikan menggunakan generik
+dan tipe terkait (*associated types*). Di sini, kita telah menggantinya dengan
+tipe konkret, yang merupakan hal yang terjadi saat kita memanggil method ini
+dengan nilai `String`. Kita akan membahas generik di Bab 10. Tanda tangan ini
+memberi kita petunjuk yang kita perlukan untuk memahami bagian-bagian rumit dari
+operator `+`.
 
-First, `s2` has an `&`, meaning that we’re adding a _reference_ of the second
-string to the first string. This is because of the `s` parameter in the `add`
-function: we can only add a `&str` to a `String`; we can’t add two `String`
-values together. But wait—the type of `&s2` is `&String`, not `&str`, as
-specified in the second parameter to `add`. So why does Listing 8-18 compile?
+Pertama, `s2` memiliki `&`, yang berarti kita menambahkan _reference_ dari
+string kedua ke string pertama. Ini karena parameter `s` dalam fungsi `add`:
+kita hanya dapat menambahkan `&str` ke `String`; kita tidak dapat menambahkan
+dua nilai `String` secara bersamaan. Namun tunggu—tipe dari `&s2` adalah
+`&String`, bukan `&str`, seperti yang ditentukan pada parameter kedua `add`.
+Jadi mengapa Daftar 8-18 dapat dikompilasi?
 
-The reason we’re able to use `&s2` in the call to `add` is that the compiler
-can _coerce_ the `&String` argument into a `&str`. When we call the `add`
-method, Rust uses a _deref coercion_, which here turns `&s2` into `&s2[..]`.
-We’ll discuss deref coercion in more depth in Chapter 15. Because `add` does
-not take ownership of the `s` parameter, `s2` will still be a valid `String`
-after this operation.
+Alasan kita dapat menggunakan `&s2` dalam pemanggilan `add` adalah karena
+kompiler dapat memaksa (_coerce_) argumen `&String` menjadi `&str`. Saat kita
+memanggil method `add`, Rust menggunakan _deref coercion_, yang di sini mengubah
+`&s2` menjadi `&s2[..]`. Kita akan membahas *deref coercion* lebih mendalam di
+Bab 15. Karena `add` tidak mengambil ownership dari parameter `s`, `s2` akan
+tetap menjadi `String` yang valid setelah operasi ini.
 
-Second, we can see in the signature that `add` takes ownership of `self`,
-because `self` does _not_ have an `&`. This means `s1` in Listing 8-18 will be
-moved into the `add` call and will no longer be valid after that. So although
-`let s3 = s1 + &s2;` looks like it will copy both strings and create a new one,
-this statement actually takes ownership of `s1`, appends a copy of the contents
-of `s2`, and then returns ownership of the result. In other words, it looks
-like it’s making a lot of copies but isn’t; the implementation is more
-efficient than copying.
+Kedua, kita dapat melihat pada tanda tangannya bahwa `add` mengambil ownership
+dari `self`, karena `self` _tidak_ memiliki `&`. Ini berarti `s1` pada Daftar
+8-18 akan dipindahkan (*moved*) ke dalam pemanggilan `add` dan tidak lagi
+valid setelah itu. Jadi meskipun `let s3 = s1 + &s2;` terlihat seolah-olah akan
+menyalin kedua string dan membuat yang baru, pernyataan ini sebenarnya
+mengambil ownership dari `s1`, menambahkan salinan isi `s2`, lalu mengembalikan
+ownership hasilnya. Dengan kata lain, ekspresi tersebut tampak membuat banyak
+salinan padahal tidak; implementasinya lebih efisien daripada menyalin.
 
-If we need to concatenate multiple strings, the behavior of the `+` operator
-gets unwieldy:
+Jika kita perlu menggabungkan beberapa string, perilaku operator `+` menjadi
+kurang praktis:
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/no-listing-01-concat-multiple-strings/src/main.rs:here}}
 ```
 
-At this point, `s` will be `tic-tac-toe`. With all of the `+` and `"`
-characters, it’s difficult to see what’s going on. For more complicated string
-combining, we can instead use the `format!` macro:
+Pada titik ini, `s` akan bernilai `tic-tac-toe`. Dengan semua karakter `+` dan
+`"`, sulit untuk melihat apa yang sedang terjadi. Untuk penggabungan string yang
+lebih rumit, kita dapat menggunakan makro `format!` sebagai gantinya:
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/no-listing-02-format/src/main.rs:here}}
 ```
 
-This code also sets `s` to `tic-tac-toe`. The `format!` macro works like
-`println!`, but instead of printing the output to the screen, it returns a
-`String` with the contents. The version of the code using `format!` is much
-easier to read, and the code generated by the `format!` macro uses references
-so that this call doesn’t take ownership of any of its parameters.
+Kode ini juga menetapkan `s` menjadi `tic-tac-toe`. Makro `format!` bekerja
+seperti `println!`, tetapi alih-alih mencetak keluaran ke layar, makro ini
+mengembalikan `String` dengan isi tersebut. Versi kode yang menggunakan
+`format!` jauh lebih mudah dibaca, dan kode yang dihasilkan oleh makro `format!`
+menggunakan reference sehingga pemanggilan ini tidak mengambil ownership dari
+parameter mana pun.
 
-### Indexing into Strings
+### Melakukan Pengindeksan pada String
 
-In many other programming languages, accessing individual characters in a
-string by referencing them by index is a valid and common operation. However,
-if you try to access parts of a `String` using indexing syntax in Rust, you’ll
-get an error. Consider the invalid code in Listing 8-19.
+Dalam banyak bahasa pemrograman lain, mengakses karakter individual dalam
+string dengan merujuknya berdasarkan indeks adalah operasi yang valid dan umum.
+Namun, jika Anda mencoba mengakses bagian dari `String` menggunakan sintaks
+pengindeksan di Rust, Anda akan mendapatkan kesalahan. Perhatikan kode tidak
+valid pada Daftar 8-19.
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-19/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 8-19: Attempting to use indexing syntax with a
+<span class="caption">Daftar 8-19: Mencoba menggunakan sintaks pengindeksan pada
 String</span>
 
-This code will result in the following error:
+Kode ini akan menghasilkan kesalahan berikut:
 
 ```console
 {{#include ../../listings/ch08-common-collections/listing-08-19/output.txt}}
 ```
 
-The error and the note tell the story: Rust strings don’t support indexing. But
-why not? To answer that question, we need to discuss how Rust stores strings in
-memory.
+Kesalahan dan catatan tersebut menjelaskan semuanya: string Rust tidak
+mendukung pengindeksan. Namun mengapa tidak? Untuk menjawab pertanyaan itu, kita
+perlu membahas bagaimana Rust menyimpan string di memori.
 
-#### Internal Representation
+#### Representasi Internal
 
-A `String` is a wrapper over a `Vec<u8>`. Let’s look at some of our properly
-encoded UTF-8 example strings from Listing 8-14. First, this one:
+`String` adalah pembungkus atas `Vec<u8>`. Mari kita lihat beberapa contoh
+string berenkode UTF-8 yang benar dari Daftar 8-14. Pertama, yang ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-14/src/main.rs:spanish}}
 ```
 
-In this case, `len` will be 4, which means the vector storing the string “Hola”
-is 4 bytes long. Each of these letters takes 1 byte when encoded in UTF-8. The
-following line, however, may surprise you. (Note that this string begins with
-the capital Cyrillic letter Ze, not the Arabic number 3.)
+Dalam kasus ini, `len` akan bernilai 4, yang berarti vector yang menyimpan
+string “Hola” memiliki panjang 4 byte. Masing-masing huruf ini memakan 1 byte
+saat dienkode dalam UTF-8. Namun, baris berikut mungkin akan mengejutkan Anda.
+(Perhatikan bahwa string ini dimulai dengan huruf kapital Sirilik Ze, bukan
+angka Arab 3.)
 
 ```rust
 {{#rustdoc_include ../../listings/ch08-common-collections/listing-08-14/src/main.rs:russian}}
 ```
 
-Asked how long the string is, you might say 12. In fact, Rust’s answer is 24:
-that’s the number of bytes it takes to encode “Здравствуйте” in UTF-8, because
-each Unicode scalar value in that string takes 2 bytes of storage. Therefore,
-an index into the string’s bytes will not always correlate to a valid Unicode
-scalar value. To demonstrate, consider this invalid Rust code:
+Jika ditanya berapa panjang string ini, Anda mungkin menjawab 12. Faktanya,
+jawaban Rust adalah 24: itulah jumlah byte yang dibutuhkan untuk mengenkode
+“Здравствуйте” dalam UTF-8, karena setiap nilai skalar Unicode (*Unicode scalar
+value*) dalam string tersebut memakan penyimpanan 2 byte. Oleh karena itu,
+indeks ke dalam byte string tidak selalu berkorelasi dengan nilai skalar
+Unicode yang valid. Untuk menunjukkannya, perhatikan kode Rust yang tidak
+valid ini:
 
 ```rust,ignore,does_not_compile
 let hello = "Здравствуйте";
 let answer = &hello[0];
 ```
 
-You already know that `answer` will not be `З`, the first letter. When encoded
-in UTF-8, the first byte of `З` is `208` and the second is `151`, so it would
-seem that `answer` should in fact be `208`, but `208` is not a valid character
-on its own. Returning `208` is likely not what a user would want if they asked
-for the first letter of this string; however, that’s the only data that Rust
-has at byte index 0. Users generally don’t want the byte value returned, even
-if the string contains only Latin letters: if `&"hello"[0]` were valid code
-that returned the byte value, it would return `104`, not `h`.
+Anda sudah tahu bahwa `answer` bukanlah `З`, huruf pertama. Saat dienkode dalam
+UTF-8, byte pertama dari `З` adalah `208` dan yang kedua adalah `151`, sehingga
+seolah-olah `answer` seharusnya adalah `208`, tetapi `208` bukanlah karakter
+yang valid jika berdiri sendiri. Mengembalikan `208` kemungkinan besar bukan
+yang diinginkan pengguna jika mereka meminta huruf pertama dari string ini;
+namun, hanya data itulah yang dimiliki Rust pada indeks byte 0. Pengguna
+umumnya tidak menginginkan nilai byte yang dikembalikan, bahkan jika string
+hanya berisi huruf Latin: jika `&"hello"[0]` merupakan kode valid yang
+mengembalikan nilai byte, ia akan mengembalikan `104`, bukan `h`.
 
-The answer, then, is that to avoid returning an unexpected value and causing
-bugs that might not be discovered immediately, Rust doesn’t compile this code
-at all and prevents misunderstandings early in the development process.
+Jawabannya, kalau begitu, adalah untuk menghindari pengembalian nilai yang
+tidak terduga dan menyebabkan bug yang mungkin tidak langsung ditemukan, Rust
+tidak mengompilasi kode ini sama sekali dan mencegah kesalahpahaman sejak dini
+dalam proses pengembangan.
 
-#### Bytes and Scalar Values and Grapheme Clusters! Oh My!
+#### Byte, Nilai Skalar, dan Klaster Grafem! Astaga!
 
-Another point about UTF-8 is that there are actually three relevant ways to
-look at strings from Rust’s perspective: as bytes, scalar values, and grapheme
-clusters (the closest thing to what we would call _letters_).
+Poin lain tentang UTF-8 adalah bahwa sebenarnya ada tiga cara yang relevan
+untuk melihat string dari perspektif Rust: sebagai byte, nilai skalar, dan
+klaster grafem (*grapheme cluster*, hal yang paling mendekati apa yang kita
+sebut _huruf_).
 
-If we look at the Hindi word “नमस्ते” written in the Devanagari script, it is
-stored as a vector of `u8` values that looks like this:
+Jika kita melihat kata bahasa Hindi “नमस्ते” yang ditulis dalam aksara
+Devanagari, kata tersebut disimpan sebagai vector nilai `u8` yang terlihat
+seperti ini:
 
 ```text
 [224, 164, 168, 224, 164, 174, 224, 164, 184, 224, 165, 141, 224, 164, 164,
 224, 165, 135]
 ```
 
-That’s 18 bytes and is how computers ultimately store this data. If we look at
-them as Unicode scalar values, which are what Rust’s `char` type is, those
-bytes look like this:
+Itu berjumlah 18 byte dan merupakan cara komputer pada akhirnya menyimpan data
+ini. Jika kita melihatnya sebagai nilai skalar Unicode, yang merupakan tipe
+`char` di Rust, byte-byte tersebut terlihat seperti ini:
 
 ```text
 ['न', 'म', 'स', '्', 'त', 'े']
 ```
 
-There are six `char` values here, but the fourth and sixth are not letters:
-they’re diacritics that don’t make sense on their own. Finally, if we look at
-them as grapheme clusters, we’d get what a person would call the four letters
-that make up the Hindi word:
+Ada enam nilai `char` di sini, tetapi yang keempat dan keenam bukanlah huruf:
+keduanya adalah tanda diakritik yang tidak masuk akal jika berdiri sendiri.
+Terakhir, jika kita melihatnya sebagai klaster grafem, kita akan mendapatkan
+apa yang disebut manusia sebagai empat huruf yang membentuk kata Hindi tersebut:
 
 ```text
 ["न", "म", "स्", "ते"]
 ```
 
-Rust provides different ways of interpreting the raw string data that computers
-store so that each program can choose the interpretation it needs, no matter
-what human language the data is in.
+Rust menyediakan berbagai cara untuk menafsirkan data string mentah yang
+disimpan komputer sehingga setiap program dapat memilih penafsiran yang
+dibutuhkannya, apa pun bahasa manusia yang digunakan dalam data tersebut.
 
-A final reason Rust doesn’t allow us to index into a `String` to get a
-character is that indexing operations are expected to always take constant time
-(O(1)). But it isn’t possible to guarantee that performance with a `String`,
-because Rust would have to walk through the contents from the beginning to the
-index to determine how many valid characters there were.
+Alasan terakhir mengapa Rust tidak mengizinkan kita melakukan pengindeksan ke
+dalam `String` untuk mendapatkan sebuah karakter adalah bahwa operasi
+pengindeksan diharapkan selalu memakan waktu konstan (O(1)). Namun tidak mungkin
+menjamin performa tersebut pada `String`, karena Rust harus menelusuri isinya
+dari awal hingga indeks tersebut untuk menentukan berapa banyak karakter valid
+yang ada.
 
-### Slicing Strings
+### Mengiris (Slicing) String
 
-Indexing into a string is often a bad idea because it’s not clear what the
-return type of the string-indexing operation should be: a byte value, a
-character, a grapheme cluster, or a string slice. If you really need to use
-indices to create string slices, therefore, Rust asks you to be more specific.
+Melakukan pengindeksan ke dalam string sering kali merupakan ide yang buruk
+karena tidak jelas apa tipe kembalian dari operasi pengindeksan string
+seharusnya: nilai byte, karakter, klaster grafem, atau string slice. Oleh
+karena itu, jika Anda benar-benar perlu menggunakan indeks untuk membuat string
+slice, Rust meminta Anda untuk lebih spesifik.
 
-Rather than indexing using `[]` with a single number, you can use `[]` with a
-range to create a string slice containing particular bytes:
+Daripada mengindeks menggunakan `[]` dengan satu angka, Anda dapat menggunakan
+`[]` dengan rentang (*range*) untuk membuat string slice yang berisi byte-byte
+tertentu:
 
 ```rust
 let hello = "Здравствуйте";
@@ -331,27 +352,29 @@ let hello = "Здравствуйте";
 let s = &hello[0..4];
 ```
 
-Here, `s` will be a `&str` that contains the first 4 bytes of the string.
-Earlier, we mentioned that each of these characters was 2 bytes, which means
-`s` will be `Зд`.
+Di sini, `s` akan menjadi `&str` yang berisi 4 byte pertama dari string
+tersebut. Sebelumnya, kita menyebutkan bahwa masing-masing karakter ini
+berukuran 2 byte, yang berarti `s` akan bernilai `Зд`.
 
-If we were to try to slice only part of a character’s bytes with something like
-`&hello[0..1]`, Rust would panic at runtime in the same way as if an invalid
-index were accessed in a vector:
+Jika kita mencoba mengiris hanya sebagian dari byte sebuah karakter dengan
+sesuatu seperti `&hello[0..1]`, Rust akan mengalami panik pada waktu proses
+(*runtime*) dengan cara yang sama seperti jika indeks yang tidak valid diakses
+dalam sebuah vector:
 
 ```console
 {{#include ../../listings/ch08-common-collections/output-only-01-not-char-boundary/output.txt}}
 ```
 
-You should use ranges to create string slices with caution, because doing so
-can crash your program.
+Anda harus menggunakan rentang untuk membuat string slice dengan hati-hati,
+karena melakukannya dapat membuat program Anda crash.
 
-### Methods for Iterating Over Strings
+### Method untuk Melakukan Iterasi pada String
 
-The best way to operate on pieces of strings is to be explicit about whether
-you want characters or bytes. For individual Unicode scalar values, use the
-`chars` method. Calling `chars` on “Зд” separates out and returns two values
-of type `char`, and you can iterate over the result to access each element:
+Cara terbaik untuk beroperasi pada bagian-bagian string adalah dengan bersikap
+eksplisit mengenai apakah Anda menginginkan karakter atau byte. Untuk nilai
+skalar Unicode individual, gunakan method `chars`. Memanggil `chars` pada “Зд”
+memisahkan dan mengembalikan dua nilai bertipe `char`, dan Anda dapat melakukan
+iterasi pada hasilnya untuk mengakses setiap elemen:
 
 ```rust
 for c in "Зд".chars() {
@@ -359,15 +382,15 @@ for c in "Зд".chars() {
 }
 ```
 
-This code will print the following:
+Kode ini akan mencetak keluaran berikut:
 
 ```text
 З
 д
 ```
 
-Alternatively, the `bytes` method returns each raw byte, which might be
-appropriate for your domain:
+Sebagai alternatif, method `bytes` mengembalikan setiap byte mentah, yang
+mungkin sesuai untuk domain Anda:
 
 ```rust
 for b in "Зд".bytes() {
@@ -375,7 +398,7 @@ for b in "Зд".bytes() {
 }
 ```
 
-This code will print the four bytes that make up this string:
+Kode ini akan mencetak empat byte yang membentuk string ini:
 
 ```text
 208
@@ -384,29 +407,30 @@ This code will print the four bytes that make up this string:
 180
 ```
 
-But be sure to remember that valid Unicode scalar values may be made up of more
-than 1 byte.
+Namun pastikan untuk mengingat bahwa nilai skalar Unicode yang valid dapat
+terdiri dari lebih dari 1 byte.
 
-Getting grapheme clusters from strings as with the Devanagari script is
-complex, so this functionality is not provided by the standard library. Crates
-are available on [crates.io](https://crates.io/)<!-- ignore --> if this is the
-functionality you need.
+Mendapatkan klaster grafem dari string seperti pada aksara Devanagari bersifat
+kompleks, sehingga fungsionalitas ini tidak disediakan oleh pustaka standar.
+Crate tersedia di [crates.io](https://crates.io/)<!-- ignore --> jika ini
+adalah fungsionalitas yang Anda butuhkan.
 
-### Strings Are Not So Simple
+### String Tidak Sesederhana Itu
 
-To summarize, strings are complicated. Different programming languages make
-different choices about how to present this complexity to the programmer. Rust
-has chosen to make the correct handling of `String` data the default behavior
-for all Rust programs, which means programmers have to put more thought into
-handling UTF-8 data upfront. This trade-off exposes more of the complexity of
-strings than is apparent in other programming languages, but it prevents you
-from having to handle errors involving non-ASCII characters later in your
-development life cycle.
+Singkatnya, string itu rumit. Bahasa pemrograman yang berbeda membuat pilihan
+yang berbeda tentang cara menyajikan kerumitan ini kepada programmer. Rust
+telah memilih untuk menjadikan penanganan data `String` yang benar sebagai
+perilaku bawaan untuk semua program Rust, yang berarti programmer harus lebih
+memikirkan penanganan data UTF-8 sejak awal. Pertukaran (*trade-off*) ini
+mengekspos lebih banyak kerumitan string daripada yang tampak dalam bahasa
+pemrograman lain, tetapi ini mencegah Anda harus menangani kesalahan yang
+melibatkan karakter non-ASCII di kemudian hari dalam siklus hidup pengembangan
+Anda.
 
-The good news is that the standard library offers a lot of functionality built
-off the `String` and `&str` types to help handle these complex situations
-correctly. Be sure to check out the documentation for useful methods like
-`contains` for searching in a string and `replace` for substituting parts of a
-string with another string.
+Kabar baiknya adalah pustaka standar menawarkan banyak fungsionalitas yang
+dibangun di atas tipe `String` dan `&str` untuk membantu menangani situasi rumit
+ini dengan benar. Pastikan untuk memeriksa dokumentasi untuk method-method
+berguna seperti `contains` untuk mencari di dalam string dan `replace` untuk
+mengganti bagian string dengan string lain.
 
-Let’s switch to something a bit less complex: hash maps!
+Mari kita beralih ke sesuatu yang sedikit kurang rumit: hash map!

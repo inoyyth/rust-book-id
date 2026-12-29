@@ -1,149 +1,158 @@
-## Running Code on Cleanup with the `Drop` Trait
+## Menjalankan Kode pada Pembersihan dengan Trait `Drop`
 
-The second trait important to the smart pointer pattern is `Drop`, which lets
-you customize what happens when a value is about to go out of scope. You can
-provide an implementation for the `Drop` trait on any type, and that code can
-be used to release resources like files or network connections.
+Trait kedua yang penting bagi pola smart pointer adalah `Drop`, yang
+memungkinkan Anda menyesuaikan apa yang terjadi ketika suatu nilai hendak keluar
+dari cakupan. Anda dapat menyediakan implementasi untuk trait `Drop` pada tipe
+apa pun, dan kode tersebut dapat digunakan untuk melepaskan sumber daya seperti
+file atau koneksi jaringan.
 
-We’re introducing `Drop` in the context of smart pointers because the
-functionality of the `Drop` trait is almost always used when implementing a
-smart pointer. For example, when a `Box<T>` is dropped it will deallocate the
-space on the heap that the box points to.
+Kami memperkenalkan `Drop` dalam konteks smart pointer karena fungsionalitas
+trait `Drop` hampir selalu digunakan saat mengimplementasikan sebuah smart
+pointer. Sebagai contoh, ketika sebuah `Box<T>` di-drop, ia akan
+mendealokasikan ruang di heap yang ditunjuk oleh box tersebut.
 
-In some languages, for some types, the programmer must call code to free memory
-or resources every time they finish using an instance of those types. Examples
-include file handles, sockets, or locks. If they forget, the system might
-become overloaded and crash. In Rust, you can specify that a particular bit of
-code be run whenever a value goes out of scope, and the compiler will insert
-this code automatically. As a result, you don’t need to be careful about
-placing cleanup code everywhere in a program that an instance of a particular
-type is finished with—you still won’t leak resources!
+Di beberapa bahasa pemrograman, untuk beberapa tipe, pemrogram harus memanggil
+kode untuk membebaskan memori atau sumber daya setiap kali mereka selesai
+menggunakan instance dari tipe tersebut. Contohnya termasuk file handle,
+socket, atau lock. Jika mereka lupa, sistem bisa menjadi kelebihan beban dan
+mengalami crash. Di Rust, Anda dapat menentukan bahwa potongan kode tertentu
+dijalankan kapan pun suatu nilai keluar dari cakupan, dan kompiler akan
+menyisipkan kode ini secara otomatis. Akibatnya, Anda tidak perlu berhati-hati
+menempatkan kode pembersihan di mana-mana dalam program setiap kali instance
+dari tipe tertentu selesai digunakan—Anda tetap tidak akan membocorkan sumber
+daya!
 
-You specify the code to run when a value goes out of scope by implementing the
-`Drop` trait. The `Drop` trait requires you to implement one method named
-`drop` that takes a mutable reference to `self`. To see when Rust calls `drop`,
-let’s implement `drop` with `println!` statements for now.
+Anda menentukan kode yang akan dijalankan ketika nilai keluar dari cakupan
+dengan mengimplementasikan trait `Drop`. Trait `Drop` mengharuskan Anda
+mengimplementasikan satu method bernama `drop` yang mengambil reference mutable
+ke `self`. Untuk melihat kapan Rust memanggil `drop`, mari kita implementasikan
+`drop` dengan pernyataan `println!` untuk saat ini.
 
-Listing 15-14 shows a `CustomSmartPointer` struct whose only custom
-functionality is that it will print `Dropping CustomSmartPointer!` when the
-instance goes out of scope, to show when Rust runs the `drop` function.
+Daftar 15-14 menunjukkan struct `CustomSmartPointer` yang satu-satunya
+fungsionalitas khususnya adalah mencetak `Dropping CustomSmartPointer!` ketika
+instance-nya keluar dari cakupan, untuk menunjukkan kapan Rust menjalankan
+fungsi `drop`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-14/src/main.rs}}
 ```
 
-<span class="caption">Listing 15-14: A `CustomSmartPointer` struct that
-implements the `Drop` trait where we would put our cleanup code</span>
+<span class="caption">Daftar 15-14: Struct `CustomSmartPointer` yang
+mengimplementasikan trait `Drop` tempat kita meletakkan kode pembersihan</span>
 
-The `Drop` trait is included in the prelude, so we don’t need to bring it into
-scope. We implement the `Drop` trait on `CustomSmartPointer` and provide an
-implementation for the `drop` method that calls `println!`. The body of the
-`drop` function is where you would place any logic that you wanted to run when
-an instance of your type goes out of scope. We’re printing some text here to
-demonstrate visually when Rust will call `drop`.
+Trait `Drop` sudah termasuk dalam prelude, jadi kita tidak perlu membawanya ke
+dalam cakupan. Kita mengimplementasikan trait `Drop` pada `CustomSmartPointer`
+dan menyediakan implementasi untuk method `drop` yang memanggil `println!`.
+Badan fungsi `drop` adalah tempat Anda meletakkan logika apa pun yang ingin
+Anda jalankan ketika instance dari tipe Anda keluar dari cakupan. Di sini kita
+mencetak sejumlah teks untuk mendemonstrasikan secara visual kapan Rust akan
+memanggil `drop`.
 
-In `main`, we create two instances of `CustomSmartPointer` and then print
-`CustomSmartPointers created`. At the end of `main`, our instances of
-`CustomSmartPointer` will go out of scope, and Rust will call the code we put
-in the `drop` method, printing our final message. Note that we didn’t need to
-call the `drop` method explicitly.
+Dalam `main`, kita membuat dua instance `CustomSmartPointer` lalu mencetak
+`CustomSmartPointers created`. Di akhir `main`, instance `CustomSmartPointer`
+kita akan keluar dari cakupan, dan Rust akan memanggil kode yang kita letakkan
+di method `drop`, mencetak pesan terakhir kita. Perhatikan bahwa kita tidak
+perlu memanggil method `drop` secara eksplisit.
 
-When we run this program, we’ll see the following output:
+Ketika kita menjalankan program ini, kita akan melihat output berikut:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-14/output.txt}}
 ```
 
-Rust automatically called `drop` for us when our instances went out of scope,
-calling the code we specified. Variables are dropped in the reverse order of
-their creation, so `d` was dropped before `c`. This example’s purpose is to
-give you a visual guide to how the `drop` method works; usually you would
-specify the cleanup code that your type needs to run rather than a print
-message.
+Rust secara otomatis memanggil `drop` untuk kita ketika instance kita keluar
+dari cakupan, menjalankan kode yang kita tentukan. Variabel di-drop dalam urutan
+terbalik dari pembuatannya, sehingga `d` di-drop sebelum `c`. Tujuan contoh ini
+adalah memberi Anda panduan visual tentang cara kerja method `drop`; biasanya
+Anda akan menentukan kode pembersihan yang perlu dijalankan oleh tipe Anda
+alih-alih pesan cetak.
 
-### Dropping a Value Early with `std::mem::drop`
+### Men-drop Nilai Lebih Awal dengan `std::mem::drop`
 
-Unfortunately, it’s not straightforward to disable the automatic `drop`
-functionality. Disabling `drop` isn’t usually necessary; the whole point of the
-`Drop` trait is that it’s taken care of automatically. Occasionally, however,
-you might want to clean up a value early. One example is when using smart
-pointers that manage locks: you might want to force the `drop` method that
-releases the lock so that other code in the same scope can acquire the lock.
-Rust doesn’t let you call the `Drop` trait’s `drop` method manually; instead
-you have to call the `std::mem::drop` function provided by the standard library
-if you want to force a value to be dropped before the end of its scope.
+Sayangnya, tidak mudah untuk menonaktifkan fungsionalitas `drop` otomatis.
+Menonaktifkan `drop` biasanya tidak diperlukan; inti utama dari trait `Drop`
+adalah bahwa hal itu ditangani secara otomatis. Namun sesekali, Anda mungkin
+ingin membersihkan suatu nilai lebih awal. Salah satu contohnya adalah saat
+menggunakan smart pointer yang mengelola lock: Anda mungkin ingin memaksa
+method `drop` yang melepaskan lock sehingga kode lain dalam cakupan yang sama
+dapat memperoleh lock tersebut. Rust tidak mengizinkan Anda memanggil method
+`drop` milik trait `Drop` secara manual; sebaliknya Anda harus memanggil fungsi
+`std::mem::drop` yang disediakan oleh pustaka standar jika ingin memaksa suatu
+nilai di-drop sebelum akhir cakupannya.
 
-If we try to call the `Drop` trait’s `drop` method manually by modifying the
-`main` function from Listing 15-14, as shown in Listing 15-15, we’ll get a
-compiler error:
+Jika kita mencoba memanggil method `drop` milik trait `Drop` secara manual
+dengan memodifikasi fungsi `main` dari Daftar 15-14, seperti yang ditunjukkan
+pada Daftar 15-15, kita akan mendapatkan error kompiler:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-15/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-15: Attempting to call the `drop` method from
-the `Drop` trait manually to clean up early</span>
+<span class="caption">Daftar 15-15: Mencoba memanggil method `drop` dari trait
+`Drop` secara manual untuk membersihkan lebih awal</span>
 
-When we try to compile this code, we’ll get this error:
+Ketika kita mencoba mengompilasi kode ini, kita akan mendapatkan error ini:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-15/output.txt}}
 ```
 
-This error message states that we’re not allowed to explicitly call `drop`. The
-error message uses the term _destructor_, which is the general programming term
-for a function that cleans up an instance. A _destructor_ is analogous to a
-_constructor_, which creates an instance. The `drop` function in Rust is one
-particular destructor.
+Pesan error ini menyatakan bahwa kita tidak diizinkan memanggil `drop` secara
+eksplisit. Pesan error tersebut menggunakan istilah _destructor_, yang merupakan
+istilah pemrograman umum untuk fungsi yang membersihkan sebuah instance. Sebuah
+_destructor_ beranalogi dengan _constructor_, yang membuat sebuah instance.
+Fungsi `drop` di Rust adalah salah satu bentuk destructor tertentu.
 
-Rust doesn’t let us call `drop` explicitly because Rust would still
-automatically call `drop` on the value at the end of `main`. This would cause a
-_double free_ error because Rust would be trying to clean up the same value
-twice.
+Rust tidak mengizinkan kita memanggil `drop` secara eksplisit karena Rust tetap
+akan memanggil `drop` secara otomatis pada nilai tersebut di akhir `main`. Hal
+ini akan menyebabkan error _double free_ karena Rust akan mencoba membersihkan
+nilai yang sama dua kali.
 
-We can’t disable the automatic insertion of `drop` when a value goes out of
-scope, and we can’t call the `drop` method explicitly. So, if we need to force
-a value to be cleaned up early, we use the `std::mem::drop` function.
+Kita tidak dapat menonaktifkan penyisipan `drop` otomatis ketika suatu nilai
+keluar dari cakupan, dan kita tidak dapat memanggil method `drop` secara
+eksplisit. Jadi, jika kita perlu memaksa suatu nilai dibersihkan lebih awal,
+kita menggunakan fungsi `std::mem::drop`.
 
-The `std::mem::drop` function is different from the `drop` method in the `Drop`
-trait. We call it by passing as an argument the value we want to force drop.
-The function is in the prelude, so we can modify `main` in Listing 15-15 to
-call the `drop` function, as shown in Listing 15-16:
+Fungsi `std::mem::drop` berbeda dari method `drop` dalam trait `Drop`. Kita
+memanggilnya dengan meneruskan nilai yang ingin kita paksa drop sebagai
+argumen. Fungsi ini ada di prelude, jadi kita dapat memodifikasi `main` di Daftar
+15-15 untuk memanggil fungsi `drop`, seperti yang ditunjukkan pada Daftar 15-16:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-16/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-16: Calling `std::mem::drop` to explicitly
-drop a value before it goes out of scope</span>
+<span class="caption">Daftar 15-16: Memanggil `std::mem::drop` untuk men-drop
+nilai secara eksplisit sebelum keluar dari cakupan</span>
 
-Running this code will print the following:
+Menjalankan kode ini akan mencetak hal berikut:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-16/output.txt}}
 ```
 
-The text `` Dropping CustomSmartPointer with data `some data`! `` is printed
-between the `CustomSmartPointer created.` and `CustomSmartPointer dropped
-before the end of main.` text, showing that the `drop` method code is called to
-drop `c` at that point.
+Teks `` Dropping CustomSmartPointer with data `some data`! `` dicetak di antara
+teks `CustomSmartPointer created.` dan `CustomSmartPointer dropped before the
+end of main.`, yang menunjukkan bahwa kode method `drop` dipanggil untuk
+men-drop `c` pada titik tersebut.
 
-You can use code specified in a `Drop` trait implementation in many ways to
-make cleanup convenient and safe: for instance, you could use it to create your
-own memory allocator! With the `Drop` trait and Rust’s ownership system, you
-don’t have to remember to clean up because Rust does it automatically.
+Anda dapat menggunakan kode yang ditentukan dalam implementasi trait `Drop`
+dengan berbagai cara untuk membuat pembersihan menjadi nyaman dan aman:
+misalnya, Anda dapat menggunakannya untuk membuat alokator memori Anda sendiri!
+Dengan trait `Drop` dan sistem ownership Rust, Anda tidak perlu ingat untuk
+membersihkan karena Rust melakukannya secara otomatis.
 
-You also don’t have to worry about problems resulting from accidentally
-cleaning up values still in use: the ownership system that makes sure
-references are always valid also ensures that `drop` gets called only once when
-the value is no longer being used.
+Anda juga tidak perlu khawatir tentang masalah yang timbul akibat tidak sengaja
+membersihkan nilai yang masih digunakan: sistem ownership yang memastikan
+reference selalu valid juga memastikan bahwa `drop` hanya dipanggil sekali
+ketika nilai tersebut tidak lagi digunakan.
 
-Now that we’ve examined `Box<T>` and some of the characteristics of smart
-pointers, let’s look at a few other smart pointers defined in the standard
-library.
+Sekarang setelah kita memeriksa `Box<T>` dan beberapa karakteristik smart
+pointer, mari kita lihat beberapa smart pointer lain yang didefinisikan dalam
+pustaka standar.

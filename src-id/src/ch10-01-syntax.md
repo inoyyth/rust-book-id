@@ -1,158 +1,172 @@
-## Generic Data Types
+## Tipe Data Generik
 
-We use generics to create definitions for items like function signatures or
-structs, which we can then use with many different concrete data types. Let’s
-first look at how to define functions, structs, enums, and methods using
-generics. Then we’ll discuss how generics affect code performance.
+Kita menggunakan generik untuk membuat definisi bagi item seperti signature
+fungsi atau struct, yang kemudian dapat kita gunakan dengan banyak tipe data
+konkret yang berbeda. Pertama, mari kita lihat cara mendefinisikan fungsi,
+struct, enum, dan method menggunakan generik. Kemudian kita akan membahas
+bagaimana generik memengaruhi performa kode.
 
-### In Function Definitions
+### Dalam Definisi Fungsi
 
-When defining a function that uses generics, we place the generics in the
-signature of the function where we would usually specify the data types of the
-parameters and return value. Doing so makes our code more flexible and provides
-more functionality to callers of our function while preventing code duplication.
+Saat mendefinisikan fungsi yang menggunakan generik, kita menempatkan generik
+di dalam signature fungsi di tempat kita biasanya menentukan tipe data parameter
+dan nilai kembalian. Melakukan hal ini membuat kode kita lebih fleksibel dan
+memberikan lebih banyak fungsionalitas kepada pemanggil fungsi kita sambil
+mencegah duplikasi kode.
 
-Continuing with our `largest` function, Listing 10-4 shows two functions that
-both find the largest value in a slice. We'll then combine these into a single
-function that uses generics.
+Melanjutkan fungsi `largest` kita, Daftar 10-4 menunjukkan dua fungsi yang
+sama-sama mencari nilai terbesar dalam sebuah slice. Kita kemudian akan
+menggabungkan keduanya menjadi satu fungsi yang menggunakan generik.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-04/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 10-4: Two functions that differ only in their
-names and the types in their signatures</span>
+<span class="caption">Daftar 10-4: Dua fungsi yang hanya berbeda pada nama dan
+tipe di dalam signature-nya</span>
 
-The `largest_i32` function is the one we extracted in Listing 10-3 that finds
-the largest `i32` in a slice. The `largest_char` function finds the largest
-`char` in a slice. The function bodies have the same code, so let’s eliminate
-the duplication by introducing a generic type parameter in a single function.
+Fungsi `largest_i32` adalah fungsi yang kita ekstrak di Daftar 10-3 untuk
+mencari `i32` terbesar dalam sebuah slice. Fungsi `largest_char` mencari `char`
+terbesar dalam sebuah slice. Badan kedua fungsi tersebut memiliki kode yang
+sama, jadi mari kita hilangkan duplikasi dengan memperkenalkan parameter tipe
+generik dalam satu fungsi tunggal.
 
-To parameterize the types in a new single function, we need to name the type
-parameter, just as we do for the value parameters to a function. You can use
-any identifier as a type parameter name. But we’ll use `T` because, by
-convention, type parameter names in Rust are short, often just a letter, and
-Rust’s type-naming convention is UpperCamelCase. Short for “type,” `T` is the
-default choice of most Rust programmers.
+Untuk memparameterisasi tipe dalam satu fungsi baru, kita perlu memberi nama
+parameter tipe tersebut, sama seperti yang kita lakukan untuk parameter nilai
+pada sebuah fungsi. Anda dapat menggunakan pengenal (_identifier_) apa pun
+sebagai nama parameter tipe. Namun kita akan menggunakan `T` karena, menurut
+konvensi, nama parameter tipe di Rust itu singkat, sering kali hanya satu huruf,
+dan konvensi penamaan tipe Rust adalah UpperCamelCase. Sebagai kependekan dari
+“type,” `T` adalah pilihan default sebagian besar programmer Rust.
 
-When we use a parameter in the body of the function, we have to declare the
-parameter name in the signature so the compiler knows what that name means.
-Similarly, when we use a type parameter name in a function signature, we have
-to declare the type parameter name before we use it. To define the generic
-`largest` function, place type name declarations inside angle brackets, `<>`,
-between the name of the function and the parameter list, like this:
+Saat kita menggunakan parameter di dalam badan fungsi, kita harus
+mendeklarasikan nama parameter tersebut di dalam signature agar kompiler tahu
+apa arti nama itu. Demikian pula, saat kita menggunakan nama parameter tipe di
+dalam signature fungsi, kita harus mendeklarasikan nama parameter tipe tersebut
+sebelum menggunakannya. Untuk mendefinisikan fungsi `largest` yang generik,
+tempatkan deklarasi nama tipe di dalam tanda kurung siku, `<>`, di antara nama
+fungsi dan daftar parameter, seperti ini:
 
 ```rust,ignore
 fn largest<T>(list: &[T]) -> &T {
 ```
 
-We read this definition as: the function `largest` is generic over some type
-`T`. This function has one parameter named `list`, which is a slice of values
-of type `T`. The `largest` function will return a reference to a value of the
-same type `T`.
+Kita membaca definisi ini sebagai: fungsi `largest` bersifat generik atas
+suatu tipe `T`. Fungsi ini memiliki satu parameter bernama `list`, yang
+merupakan slice dari nilai bertipe `T`. Fungsi `largest` akan mengembalikan
+reference ke nilai dengan tipe `T` yang sama.
 
-Listing 10-5 shows the combined `largest` function definition using the generic
-data type in its signature. The listing also shows how we can call the function
-with either a slice of `i32` values or `char` values. Note that this code won’t
-compile yet, but we’ll fix it later in this chapter.
+Daftar 10-5 menunjukkan definisi fungsi `largest` gabungan yang menggunakan tipe
+data generik di dalam signature-nya. Daftar ini juga menunjukkan cara kita dapat
+memanggil fungsi tersebut baik dengan slice nilai `i32` maupun nilai `char`.
+Perhatikan bahwa kode ini belum dapat dikompilasi, tetapi kita akan
+memperbaikinya nanti di bab ini.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-05/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-5: The `largest` function using generic type
-parameters; this doesn’t yet compile</span>
+<span class="caption">Daftar 10-5: Fungsi `largest` menggunakan parameter tipe
+generik; kode ini belum dapat dikompilasi</span>
 
-If we compile this code right now, we’ll get this error:
+Jika kita mengompilasi kode ini sekarang, kita akan mendapatkan kesalahan ini:
 
 ```console
 {{#include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-05/output.txt}}
 ```
 
-The help text mentions `std::cmp::PartialOrd`, which is a _trait_, and we’re
-going to talk about traits in the next section. For now, know that this error
-states that the body of `largest` won’t work for all possible types that `T`
-could be. Because we want to compare values of type `T` in the body, we can
-only use types whose values can be ordered. To enable comparisons, the standard
-library has the `std::cmp::PartialOrd` trait that you can implement on types
-(see Appendix C for more on this trait). By following the help text's
-suggestion, we restrict the types valid for `T` to only those that implement
-`PartialOrd` and this example will compile, because the standard library
-implements `PartialOrd` on both `i32` and `char`.
+Teks bantuan tersebut menyebutkan `std::cmp::PartialOrd`, yang merupakan sebuah
+_trait_, dan kita akan membahas tentang trait di bagian berikutnya. Untuk saat
+ini, ketahuilah bahwa kesalahan ini menyatakan bahwa badan `largest` tidak akan
+berfungsi untuk semua tipe yang mungkin menjadi `T`. Karena kita ingin
+membandingkan nilai bertipe `T` di dalam badan fungsi, kita hanya dapat
+menggunakan tipe yang nilainya dapat diurutkan. Untuk mengaktifkan perbandingan,
+pustaka standar memiliki trait `std::cmp::PartialOrd` yang dapat Anda
+implementasikan pada tipe (lihat Lampiran C untuk informasi lebih lanjut tentang
+trait ini). Dengan mengikuti saran teks bantuan tersebut, kita membatasi tipe
+yang valid untuk `T` hanya pada tipe yang mengimplementasikan `PartialOrd` dan
+contoh ini akan dapat dikompilasi, karena pustaka standar mengimplementasikan
+`PartialOrd` pada `i32` maupun `char`.
 
-### In Struct Definitions
+### Dalam Definisi Struct
 
-We can also define structs to use a generic type parameter in one or more
-fields using the `<>` syntax. Listing 10-6 defines a `Point<T>` struct to hold
-`x` and `y` coordinate values of any type.
+Kita juga dapat mendefinisikan struct agar menggunakan parameter tipe generik
+pada satu atau lebih field menggunakan sintaks `<>`. Daftar 10-6 mendefinisikan
+struct `Point<T>` untuk menyimpan nilai koordinat `x` dan `y` dari tipe apa pun.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-06/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-6: A `Point<T>` struct that holds `x` and `y`
-values of type `T`</span>
+<span class="caption">Daftar 10-6: Struct `Point<T>` yang menyimpan nilai `x`
+dan `y` bertipe `T`</span>
 
-The syntax for using generics in struct definitions is similar to that used in
-function definitions. First, we declare the name of the type parameter inside
-angle brackets just after the name of the struct. Then we use the generic type
-in the struct definition where we would otherwise specify concrete data types.
+Sintaks untuk menggunakan generik dalam definisi struct mirip dengan yang
+digunakan dalam definisi fungsi. Pertama, kita mendeklarasikan nama parameter
+tipe di dalam tanda kurung siku tepat setelah nama struct. Kemudian kita
+menggunakan tipe generik dalam definisi struct di tempat yang biasanya kita
+tentukan tipe data konkretnya.
 
-Note that because we’ve used only one generic type to define `Point<T>`, this
-definition says that the `Point<T>` struct is generic over some type `T`, and
-the fields `x` and `y` are _both_ that same type, whatever that type may be. If
-we create an instance of a `Point<T>` that has values of different types, as in
-Listing 10-7, our code won’t compile.
+Perhatikan bahwa karena kita hanya menggunakan satu tipe generik untuk
+mendefinisikan `Point<T>`, definisi ini menyatakan bahwa struct `Point<T>`
+bersifat generik atas suatu tipe `T`, dan field `x` serta `y` _keduanya_ memiliki
+tipe yang sama tersebut, apa pun tipe itu. Jika kita membuat instance dari
+`Point<T>` yang memiliki nilai dengan tipe berbeda, seperti pada Daftar 10-7,
+kode kita tidak akan dapat dikompilasi.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-07/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-7: The fields `x` and `y` must be the same
-type because both have the same generic data type `T`.</span>
+<span class="caption">Daftar 10-7: Field `x` dan `y` harus bertipe sama karena
+keduanya memiliki tipe data generik `T` yang sama.</span>
 
-In this example, when we assign the integer value 5 to `x`, we let the compiler
-know that the generic type `T` will be an integer for this instance of
-`Point<T>`. Then when we specify 4.0 for `y`, which we’ve defined to have the
-same type as `x`, we’ll get a type mismatch error like this:
+Dalam contoh ini, saat kita menetapkan nilai bilangan bulat 5 ke `x`, kita
+memberi tahu kompiler bahwa tipe generik `T` akan menjadi bilangan bulat untuk
+instance `Point<T>` ini. Lalu saat kita menentukan 4.0 untuk `y`, yang telah
+kita definisikan memiliki tipe yang sama dengan `x`, kita akan mendapatkan
+kesalahan ketidakcocokan tipe seperti ini:
 
 ```console
 {{#include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-07/output.txt}}
 ```
 
-To define a `Point` struct where `x` and `y` are both generics but could have
-different types, we can use multiple generic type parameters. For example, in
-Listing 10-8, we change the definition of `Point` to be generic over types `T`
-and `U` where `x` is of type `T` and `y` is of type `U`.
+Untuk mendefinisikan struct `Point` di mana `x` dan `y` sama-sama generik
+tetapi dapat memiliki tipe yang berbeda, kita dapat menggunakan beberapa
+parameter tipe generik. Misalnya, di Daftar 10-8, kita mengubah definisi
+`Point` agar generik atas tipe `T` dan `U` di mana `x` bertipe `T` dan `y`
+bertipe `U`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-08/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-8: A `Point<T, U>` generic over two types so
-that `x` and `y` can be values of different types</span>
+<span class="caption">Daftar 10-8: `Point<T, U>` yang generik atas dua tipe
+sehingga `x` dan `y` dapat bernilai dengan tipe yang berbeda</span>
 
-Now all the instances of `Point` shown are allowed! You can use as many generic
-type parameters in a definition as you want, but using more than a few makes
-your code hard to read. If you're finding you need lots of generic types in
-your code, it could indicate that your code needs restructuring into smaller
-pieces.
+Sekarang semua instance `Point` yang ditunjukkan diizinkan! Anda dapat
+menggunakan parameter tipe generik sebanyak yang Anda inginkan dalam sebuah
+definisi, tetapi menggunakan lebih dari beberapa parameter membuat kode Anda
+sulit dibaca. Jika Anda merasa membutuhkan banyak tipe generik dalam kode Anda,
+hal itu mungkin menandakan bahwa kode Anda perlu disusun ulang menjadi
+bagian-bagian yang lebih kecil.
 
-### In Enum Definitions
+### Dalam Definisi Enum
 
-As we did with structs, we can define enums to hold generic data types in their
-variants. Let’s take another look at the `Option<T>` enum that the standard
-library provides, which we used in Chapter 6:
+Seperti yang kita lakukan pada struct, kita dapat mendefinisikan enum untuk
+menyimpan tipe data generik di dalam variannya. Mari kita lihat kembali enum
+`Option<T>` yang disediakan oleh pustaka standar, yang telah kita gunakan di
+Bab 6:
 
 ```rust
 enum Option<T> {
@@ -161,15 +175,16 @@ enum Option<T> {
 }
 ```
 
-This definition should now make more sense to you. As you can see, the
-`Option<T>` enum is generic over type `T` and has two variants: `Some`, which
-holds one value of type `T`, and a `None` variant that doesn’t hold any value.
-By using the `Option<T>` enum, we can express the abstract concept of an
-optional value, and because `Option<T>` is generic, we can use this abstraction
-no matter what the type of the optional value is.
+Definisi ini seharusnya sekarang lebih masuk akal bagi Anda. Seperti yang dapat
+Anda lihat, enum `Option<T>` bersifat generik atas tipe `T` dan memiliki dua
+varian: `Some`, yang menyimpan satu nilai bertipe `T`, dan varian `None` yang
+tidak menyimpan nilai apa pun. Dengan menggunakan enum `Option<T>`, kita dapat
+mengekspresikan konsep abstrak dari nilai opsional, dan karena `Option<T>`
+bersifat generik, kita dapat menggunakan abstraksi ini apa pun tipe dari nilai
+opsional tersebut.
 
-Enums can use multiple generic types as well. The definition of the `Result`
-enum that we used in Chapter 9 is one example:
+Enum juga dapat menggunakan beberapa tipe generik. Definisi enum `Result` yang
+kita gunakan di Bab 9 adalah salah satu contohnya:
 
 ```rust
 enum Result<T, E> {
@@ -178,132 +193,138 @@ enum Result<T, E> {
 }
 ```
 
-The `Result` enum is generic over two types, `T` and `E`, and has two variants:
-`Ok`, which holds a value of type `T`, and `Err`, which holds a value of type
-`E`. This definition makes it convenient to use the `Result` enum anywhere we
-have an operation that might succeed (return a value of some type `T`) or fail
-(return an error of some type `E`). In fact, this is what we used to open a
-file in Listing 9-3, where `T` was filled in with the type `std::fs::File` when
-the file was opened successfully and `E` was filled in with the type
-`std::io::Error` when there were problems opening the file.
+Enum `Result` bersifat generik atas dua tipe, `T` dan `E`, serta memiliki dua
+varian: `Ok`, yang menyimpan nilai bertipe `T`, dan `Err`, yang menyimpan nilai
+bertipe `E`. Definisi ini memudahkan penggunaan enum `Result` di mana saja kita
+memiliki operasi yang mungkin berhasil (mengembalikan nilai dari suatu tipe `T`)
+atau gagal (mengembalikan kesalahan dari suatu tipe `E`). Faktanya, inilah
+yang kita gunakan untuk membuka file di Daftar 9-3, di mana `T` diisi dengan
+tipe `std::fs::File` ketika file berhasil dibuka dan `E` diisi dengan tipe
+`std::io::Error` ketika ada masalah saat membuka file.
 
-When you recognize situations in your code with multiple struct or enum
-definitions that differ only in the types of the values they hold, you can
-avoid duplication by using generic types instead.
+Ketika Anda mengenali situasi dalam kode Anda dengan beberapa definisi struct
+atau enum yang hanya berbeda pada tipe nilai yang mereka simpan, Anda dapat
+menghindari duplikasi dengan menggunakan tipe generik sebagai gantinya.
 
-### In Method Definitions
+### Dalam Definisi Method
 
-We can implement methods on structs and enums (as we did in Chapter 5) and use
-generic types in their definitions, too. Listing 10-9 shows the `Point<T>`
-struct we defined in Listing 10-6 with a method named `x` implemented on it.
+Kita dapat mengimplementasikan method pada struct dan enum (seperti yang kita
+lakukan di Bab 5) dan menggunakan tipe generik dalam definisinya juga. Daftar
+10-9 menunjukkan struct `Point<T>` yang kita definisikan di Daftar 10-6 dengan
+method bernama `x` yang diimplementasikan padanya.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-09/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-9: Implementing a method named `x` on the
-`Point<T>` struct that will return a reference to the `x` field of type
+<span class="caption">Daftar 10-9: Mengimplementasikan method bernama `x` pada
+struct `Point<T>` yang akan mengembalikan reference ke field `x` bertipe
 `T`</span>
 
-Here, we’ve defined a method named `x` on `Point<T>` that returns a reference
-to the data in the field `x`.
+Di sini, kita telah mendefinisikan method bernama `x` pada `Point<T>` yang
+mengembalikan reference ke data dalam field `x`.
 
-Note that we have to declare `T` just after `impl` so we can use `T` to specify
-that we’re implementing methods on the type `Point<T>`. By declaring `T` as a
-generic type after `impl`, Rust can identify that the type in the angle
-brackets in `Point` is a generic type rather than a concrete type. We could
-have chosen a different name for this generic parameter than the generic
-parameter declared in the struct definition, but using the same name is
-conventional. Methods written within an `impl` that declares the generic type
-will be defined on any instance of the type, no matter what concrete type ends
-up substituting for the generic type.
+Perhatikan bahwa kita harus mendeklarasikan `T` tepat setelah `impl` sehingga
+kita dapat menggunakan `T` untuk menentukan bahwa kita mengimplementasikan
+method pada tipe `Point<T>`. Dengan mendeklarasikan `T` sebagai tipe generik
+setelah `impl`, Rust dapat mengidentifikasi bahwa tipe di dalam tanda kurung
+siku pada `Point` adalah tipe generik dan bukan tipe konkret. Kita bisa saja
+memilih nama yang berbeda untuk parameter generik ini daripada parameter generik
+yang dideklarasikan dalam definisi struct, tetapi menggunakan nama yang sama
+adalah konvensi umum. Method yang ditulis di dalam `impl` yang mendeklarasikan
+tipe generik akan didefinisikan pada setiap instance dari tipe tersebut, apa pun
+tipe konkret yang akhirnya menggantikan tipe generik itu.
 
-We can also specify constraints on generic types when defining methods on the
-type. We could, for example, implement methods only on `Point<f32>` instances
-rather than on `Point<T>` instances with any generic type. In Listing 10-10 we
-use the concrete type `f32`, meaning we don’t declare any types after `impl`.
+Kita juga dapat menentukan batasan pada tipe generik saat mendefinisikan method
+pada tipe tersebut. Sebagai contoh, kita dapat mengimplementasikan method hanya
+pada instance `Point<f32>` alih-alih pada instance `Point<T>` dengan tipe
+generik apa pun. Pada Daftar 10-10 kita menggunakan tipe konkret `f32`, yang
+berarti kita tidak mendeklarasikan tipe apa pun setelah `impl`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-10/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 10-10: An `impl` block that only applies to a
-struct with a particular concrete type for the generic type parameter `T`</span>
+<span class="caption">Daftar 10-10: Blok `impl` yang hanya berlaku untuk struct
+dengan tipe konkret tertentu bagi parameter tipe generik `T`</span>
 
-This code means the type `Point<f32>` will have a `distance_from_origin`
-method; other instances of `Point<T>` where `T` is not of type `f32` will not
-have this method defined. The method measures how far our point is from the
-point at coordinates (0.0, 0.0) and uses mathematical operations that are
-available only for floating point types.
+Kode ini berarti tipe `Point<f32>` akan memiliki method `distance_from_origin`;
+instance `Point<T>` lainnya di mana `T` bukan bertipe `f32` tidak akan memiliki
+method ini. Method tersebut mengukur seberapa jauh titik kita dari titik pada
+koordinat (0.0, 0.0) dan menggunakan operasi matematika yang hanya tersedia
+untuk tipe floating point.
 
-Generic type parameters in a struct definition aren’t always the same as those
-you use in that same struct’s method signatures. Listing 10-11 uses the generic
-types `X1` and `Y1` for the `Point` struct and `X2` `Y2` for the `mixup` method
-signature to make the example clearer. The method creates a new `Point`
-instance with the `x` value from the `self` `Point` (of type `X1`) and the `y`
-value from the passed-in `Point` (of type `Y2`).
+Parameter tipe generik dalam definisi struct tidak selalu sama dengan yang Anda
+gunakan dalam signature method struct yang sama tersebut. Daftar 10-11
+menggunakan tipe generik `X1` dan `Y1` untuk struct `Point` serta `X2` `Y2`
+untuk signature method `mixup` agar contoh ini lebih jelas. Method tersebut
+membuat instance `Point` baru dengan nilai `x` dari `Point` `self` (bertipe
+`X1`) dan nilai `y` dari `Point` yang diberikan sebagai argumen (bertipe `Y2`).
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-11/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-11: A method that uses generic types different
-from its struct’s definition</span>
+<span class="caption">Daftar 10-11: Method yang menggunakan tipe generik yang
+berbeda dari definisi struct-nya</span>
 
-In `main`, we’ve defined a `Point` that has an `i32` for `x` (with value `5`)
-and an `f64` for `y` (with value `10.4`). The `p2` variable is a `Point` struct
-that has a string slice for `x` (with value `"Hello"`) and a `char` for `y`
-(with value `c`). Calling `mixup` on `p1` with the argument `p2` gives us `p3`,
-which will have an `i32` for `x`, because `x` came from `p1`. The `p3` variable
-will have a `char` for `y`, because `y` came from `p2`. The `println!` macro
-call will print `p3.x = 5, p3.y = c`.
+Di dalam `main`, kita telah mendefinisikan `Point` yang memiliki `i32` untuk
+`x` (dengan nilai `5`) dan `f64` untuk `y` (dengan nilai `10.4`). Variabel `p2`
+adalah struct `Point` yang memiliki string slice untuk `x` (dengan nilai
+`"Hello"`) dan `char` untuk `y` (dengan nilai `c`). Memanggil `mixup` pada `p1`
+dengan argumen `p2` memberi kita `p3`, yang akan memiliki `i32` untuk `x`,
+karena `x` berasal dari `p1`. Variabel `p3` akan memiliki `char` untuk `y`,
+karena `y` berasal dari `p2`. Pemanggilan makro `println!` akan mencetak
+`p3.x = 5, p3.y = c`.
 
-The purpose of this example is to demonstrate a situation in which some generic
-parameters are declared with `impl` and some are declared with the method
-definition. Here, the generic parameters `X1` and `Y1` are declared after
-`impl` because they go with the struct definition. The generic parameters `X2`
-and `Y2` are declared after `fn mixup`, because they’re only relevant to the
-method.
+Tujuan dari contoh ini adalah untuk mendemonstrasikan situasi di mana beberapa
+parameter generik dideklarasikan bersama `impl` dan beberapa dideklarasikan
+bersama definisi method. Di sini, parameter generik `X1` dan `Y1`
+dideklarasikan setelah `impl` karena keduanya menyatu dengan definisi struct.
+Parameter generik `X2` dan `Y2` dideklarasikan setelah `fn mixup`, karena
+keduanya hanya relevan untuk method tersebut.
 
-### Performance of Code Using Generics
+### Performa Kode yang Menggunakan Generik
 
-You might be wondering whether there is a runtime cost when using generic type
-parameters. The good news is that using generic types won't make your program run
-any slower than it would with concrete types.
+Anda mungkin bertanya-tanya apakah ada biaya saat runtime ketika menggunakan
+parameter tipe generik. Kabar baiknya adalah menggunakan tipe generik tidak
+akan membuat program Anda berjalan lebih lambat dibandingkan jika menggunakan
+tipe konkret.
 
-Rust accomplishes this by performing monomorphization of the code using
-generics at compile time. _Monomorphization_ is the process of turning generic
-code into specific code by filling in the concrete types that are used when
-compiled. In this process, the compiler does the opposite of the steps we used
-to create the generic function in Listing 10-5: the compiler looks at all the
-places where generic code is called and generates code for the concrete types
-the generic code is called with.
+Rust mencapai hal ini dengan melakukan monomorfisasi kode yang menggunakan
+generik pada waktu kompilasi. _Monomorphization_ (monomorfisasi) adalah proses
+mengubah kode generik menjadi kode spesifik dengan mengisi tipe konkret yang
+digunakan saat dikompilasi. Dalam proses ini, kompiler melakukan kebalikan dari
+langkah-langkah yang kita gunakan untuk membuat fungsi generik di Daftar 10-5:
+kompiler melihat semua tempat di mana kode generik dipanggil dan menghasilkan
+kode untuk tipe konkret yang digunakan saat memanggil kode generik tersebut.
 
-Let’s look at how this works by using the standard library’s generic
-`Option<T>` enum:
+Mari kita lihat cara kerjanya dengan menggunakan enum generik `Option<T>` dari
+pustaka standar:
 
 ```rust
 let integer = Some(5);
 let float = Some(5.0);
 ```
 
-When Rust compiles this code, it performs monomorphization. During that
-process, the compiler reads the values that have been used in `Option<T>`
-instances and identifies two kinds of `Option<T>`: one is `i32` and the other
-is `f64`. As such, it expands the generic definition of `Option<T>` into two
-definitions specialized to `i32` and `f64`, thereby replacing the generic
-definition with the specific ones.
+Saat Rust mengompilasi kode ini, ia melakukan monomorfisasi. Selama proses
+tersebut, kompiler membaca nilai-nilai yang telah digunakan dalam instance
+`Option<T>` dan mengidentifikasi dua jenis `Option<T>`: satu bertipe `i32` dan
+yang lainnya bertipe `f64`. Dengan demikian, kompiler memperluas definisi
+generik `Option<T>` menjadi dua definisi yang dikhususkan untuk `i32` dan
+`f64`, sehingga menggantikan definisi generik dengan definisi yang spesifik.
 
-The monomorphized version of the code looks similar to the following (the
-compiler uses different names than what we’re using here for illustration):
+Versi kode yang telah dimonomorfisasi terlihat mirip dengan yang berikut ini
+(kompiler menggunakan nama yang berbeda dari yang kita gunakan di sini sebagai
+ilustrasi):
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 enum Option_i32 {
@@ -322,9 +343,9 @@ fn main() {
 }
 ```
 
-The generic `Option<T>` is replaced with the specific definitions created by
-the compiler. Because Rust compiles generic code into code that specifies the
-type in each instance, we pay no runtime cost for using generics. When the code
-runs, it performs just as it would if we had duplicated each definition by
-hand. The process of monomorphization makes Rust’s generics extremely efficient
-at runtime.
+`Option<T>` yang generik digantikan dengan definisi spesifik yang dibuat oleh
+kompiler. Karena Rust mengompilasi kode generik menjadi kode yang menentukan
+tipe pada setiap instance, kita tidak membayar biaya runtime apa pun saat
+menggunakan generik. Saat kode berjalan, performanya sama persis seperti jika
+kita menduplikasi setiap definisi secara manual. Proses monomorfisasi membuat
+generik Rust sangat efisien saat runtime.

@@ -1,90 +1,97 @@
-## Refutability: Whether a Pattern Might Fail to Match
+## Sanggahan: Apakah suatu Pola Mungkin Gagal Mencocokkan
 
-Patterns come in two forms: refutable and irrefutable. Patterns that will match
-for any possible value passed are _irrefutable_. An example would be `x` in the
-statement `let x = 5;` because `x` matches anything and therefore cannot fail
-to match. Patterns that can fail to match for some possible value are
-_refutable_. An example would be `Some(x)` in the expression `if let Some(x) =
-a_value` because if the value in the `a_value` variable is `None` rather than
-`Some`, the `Some(x)` pattern will not match.
+Pola hadir dalam dua bentuk: *refutable* (dapat disanggah) dan *irrefutable*
+(tidak dapat disanggah). Pola yang akan cocok untuk setiap nilai yang mungkin
+diteruskan disebut _irrefutable_. Contohnya adalah `x` pada pernyataan
+`let x = 5;` karena `x` cocok dengan apa saja sehingga tidak mungkin gagal
+mencocokkan. Pola yang dapat gagal mencocokkan untuk beberapa nilai yang mungkin
+ada disebut _refutable_. Contohnya adalah `Some(x)` dalam ekspresi
+`if let Some(x) = a_value` karena jika nilai dalam variabel `a_value` adalah
+`None` alih-alih `Some`, pola `Some(x)` tidak akan cocok.
 
-Function parameters, `let` statements, and `for` loops can only accept
-irrefutable patterns, because the program cannot do anything meaningful when
-values don’t match. The `if let` and `while let` expressions accept
-refutable and irrefutable patterns, but the compiler warns against
-irrefutable patterns because by definition they’re intended to handle possible
-failure: the functionality of a conditional is in its ability to perform
-differently depending on success or failure.
+Parameter fungsi, pernyataan `let`, dan loop `for` hanya dapat menerima pola
+*irrefutable*, karena program tidak dapat melakukan sesuatu yang bermakna
+ketika nilai tidak cocok. Ekspresi `if let` dan `while let` menerima pola
+*refutable* maupun *irrefutable*, tetapi kompiler memberikan peringatan terhadap
+pola *irrefutable* karena menurut definisinya ekspresi tersebut dimaksudkan
+untuk menangani kemungkinan kegagalan: fungsionalitas sebuah kondisional terletak
+pada kemampuannya bertindak berbeda bergantung pada keberhasilan atau kegagalan.
 
-In general, you shouldn’t have to worry about the distinction between refutable
-and irrefutable patterns; however, you do need to be familiar with the concept
-of refutability so you can respond when you see it in an error message. In
-those cases, you’ll need to change either the pattern or the construct you’re
-using the pattern with, depending on the intended behavior of the code.
+Secara umum, Anda seharusnya tidak perlu khawatir tentang perbedaan antara pola
+*refutable* dan *irrefutable*; namun, Anda memang perlu memahami konsep
+sanggahan (*refutability*) sehingga Anda dapat merespons ketika melihatnya
+dalam pesan error. Dalam kasus tersebut, Anda perlu mengubah pola atau konstruk
+tempat Anda menggunakan pola tersebut, bergantung pada perilaku kode yang
+diinginkan.
 
-Let’s look at an example of what happens when we try to use a refutable pattern
-where Rust requires an irrefutable pattern and vice versa. Listing 18-8 shows a
-`let` statement, but for the pattern we’ve specified `Some(x)`, a refutable
-pattern. As you might expect, this code will not compile.
+Mari kita lihat contoh apa yang terjadi ketika kita mencoba menggunakan pola
+*refutable* di tempat yang mewajibkan pola *irrefutable* oleh Rust dan
+sebaliknya. Daftar 18-8 menunjukkan pernyataan `let`, tetapi untuk polanya kita
+menentukan `Some(x)`, sebuah pola *refutable*. Seperti yang mungkin Anda duga,
+kode ini tidak akan terkompilasi.
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-08/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-8: Attempting to use a refutable pattern with
+<span class="caption">Daftar 18-8: Mencoba menggunakan pola *refutable* dengan
 `let`</span>
 
-If `some_option_value` was a `None` value, it would fail to match the pattern
-`Some(x)`, meaning the pattern is refutable. However, the `let` statement can
-only accept an irrefutable pattern because there is nothing valid the code can
-do with a `None` value. At compile time, Rust will complain that we’ve tried to
-use a refutable pattern where an irrefutable pattern is required:
+Jika `some_option_value` bernilai `None`, nilai tersebut akan gagal cocok dengan
+pola `Some(x)`, yang berarti polanya bersifat *refutable*. Namun, pernyataan
+`let` hanya dapat menerima pola *irrefutable* karena tidak ada hal valid yang
+dapat dilakukan kode dengan nilai `None`. Pada waktu kompilasi, Rust akan
+mengeluh bahwa kita mencoba menggunakan pola *refutable* di tempat yang
+mewajibkan pola *irrefutable*:
 
 ```console
 {{#include ../../listings/ch18-patterns-and-matching/listing-18-08/output.txt}}
 ```
 
-Because we didn’t cover (and couldn’t cover!) every valid value with the
-pattern `Some(x)`, Rust rightfully produces a compiler error.
+Karena kita tidak mencakup (dan tidak bisa mencakup!) setiap nilai yang valid
+dengan pola `Some(x)`, Rust dengan tepat menghasilkan error kompiler.
 
-If we have a refutable pattern where an irrefutable pattern is needed, we can
-fix it by changing the code that uses the pattern: instead of using `let`, we
-can use `if let`. Then if the pattern doesn’t match, the code will just skip
-the code in the curly brackets, giving it a way to continue validly. Listing
-18-9 shows how to fix the code in Listing 18-8.
+Jika kita memiliki pola *refutable* di tempat yang membutuhkan pola
+*irrefutable*, kita dapat memperbaikinya dengan mengubah kode yang menggunakan
+pola tersebut: alih-alih menggunakan `let`, kita dapat menggunakan `if let`.
+Dengan begitu jika pola tidak cocok, kode cukup melewati kode di dalam tanda
+kurung kurawal, memberinya cara untuk melanjutkan secara valid. Daftar 18-9
+menunjukkan cara memperbaiki kode pada Daftar 18-8.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-09/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-9: Using `if let` and a block with refutable
-patterns instead of `let`</span>
+<span class="caption">Daftar 18-9: Menggunakan `if let` dan sebuah blok dengan
+pola *refutable* alih-alih `let`</span>
 
-We’ve given the code an out! This code is perfectly valid, although it means we
-cannot use an irrefutable pattern without receiving an error. If we give `if
-let` a pattern that will always match, such as `x`, as shown in Listing 18-10,
-the compiler will give a warning.
+Kita telah memberi jalan keluar pada kode! Kode ini sepenuhnya valid, meskipun
+ini berarti kita tidak dapat menggunakan pola *irrefutable* tanpa menerima
+kesalahan. Jika kita memberi `if let` sebuah pola yang akan selalu cocok,
+seperti `x`, sebagaimana ditunjukkan pada Daftar 18-10, kompiler akan
+memberikan peringatan.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-10/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-10: Attempting to use an irrefutable pattern
-with `if let`</span>
+<span class="caption">Daftar 18-10: Mencoba menggunakan pola *irrefutable*
+dengan `if let`</span>
 
-Rust complains that it doesn’t make sense to use `if let` with an irrefutable
-pattern:
+Rust mengeluh bahwa tidak masuk akal menggunakan `if let` dengan pola
+*irrefutable*:
 
 ```console
 {{#include ../../listings/ch18-patterns-and-matching/listing-18-10/output.txt}}
 ```
 
-For this reason, match arms must use refutable patterns, except for the last
-arm, which should match any remaining values with an irrefutable pattern. Rust
-allows us to use an irrefutable pattern in a `match` with only one arm, but
-this syntax isn’t particularly useful and could be replaced with a simpler
-`let` statement.
+Untuk alasan ini, lengan `match` harus menggunakan pola *refutable*, kecuali
+untuk lengan terakhir, yang sebaiknya mencocokkan nilai apa pun yang tersisa
+dengan pola *irrefutable*. Rust mengizinkan kita menggunakan pola *irrefutable*
+dalam `match` yang hanya memiliki satu lengan, tetapi sintaks ini tidak
+terlalu berguna dan dapat digantikan dengan pernyataan `let` yang lebih
+sederhana.
 
-Now that you know where to use patterns and the difference between refutable
-and irrefutable patterns, let’s cover all the syntax we can use to create
-patterns.
+Sekarang setelah Anda mengetahui tempat menggunakan pola serta perbedaan antara
+pola *refutable* dan *irrefutable*, mari kita bahas semua sintaks yang dapat
+kita gunakan untuk membuat pola.

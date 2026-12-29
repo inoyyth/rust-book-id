@@ -1,50 +1,55 @@
-## Appendix G - How Rust is Made and “Nightly Rust”
+## Lampiran G - Bagaimana Rust Dibuat dan “Nightly Rust”
 
-This appendix is about how Rust is made and how that affects you as a Rust
-developer.
+Lampiran ini membahas tentang bagaimana Rust dibuat dan bagaimana hal itu
+memengaruhi Anda sebagai pengembang Rust.
 
-### Stability Without Stagnation
+### Stabilitas Tanpa Stagnasi
 
-As a language, Rust cares a *lot* about the stability of your code. We want
-Rust to be a rock-solid foundation you can build on, and if things were
-constantly changing, that would be impossible. At the same time, if we can’t
-experiment with new features, we may not find out important flaws until after
-their release, when we can no longer change things.
+Sebagai sebuah bahasa, Rust *sangat* peduli terhadap stabilitas kode Anda. Kami
+ingin Rust menjadi fondasi yang kokoh bagi Anda untuk membangun, dan jika segala
+sesuatunya terus berubah, hal itu akan mustahil dilakukan. Pada saat yang sama,
+jika kami tidak dapat bereksperimen dengan fitur-fitur baru, kami mungkin tidak
+menemukan kelemahan penting hingga setelah fitur tersebut dirilis, saat kami
+tidak lagi dapat mengubahnya.
 
-Our solution to this problem is what we call “stability without stagnation”,
-and our guiding principle is this: you should never have to fear upgrading to a
-new version of stable Rust. Each upgrade should be painless, but should also
-bring you new features, fewer bugs, and faster compile times.
+Solusi kami terhadap masalah ini adalah apa yang kami sebut “stabilitas tanpa
+stagnasi”, dan prinsip panduan kami adalah ini: Anda tidak perlu pernah takut
+untuk memutakhirkan ke versi baru Rust stabil. Setiap pemutakhiran harus
+berjalan mulus, tetapi juga harus memberi Anda fitur-fitur baru, lebih sedikit
+bug, dan waktu kompilasi yang lebih cepat.
 
-### Choo, Choo! Release Channels and Riding the Trains
+### Tut, Tut! Saluran Rilis dan Menaiki Kereta
 
-Rust development operates on a *train schedule*. That is, all development is
-done on the `master` branch of the Rust repository. Releases follow a software
-release train model, which has been used by Cisco IOS and other software
-projects. There are three *release channels* for Rust:
+Pengembangan Rust beroperasi pada *jadwal kereta*. Artinya, semua pengembangan
+dilakukan pada cabang (*branch*) `master` dari repositori Rust. Rilis mengikuti
+model kereta rilis perangkat lunak (*software release train*), yang telah
+digunakan oleh Cisco IOS dan proyek perangkat lunak lainnya. Terdapat tiga
+*saluran rilis* (*release channels*) untuk Rust:
 
 * Nightly
 * Beta
 * Stable
 
-Most Rust developers primarily use the stable channel, but those who want to
-try out experimental new features may use nightly or beta.
+Sebagian besar pengembang Rust terutama menggunakan saluran stable, tetapi mereka
+yang ingin mencoba fitur baru yang eksperimental dapat menggunakan nightly atau
+beta.
 
-Here’s an example of how the development and release process works: let’s
-assume that the Rust team is working on the release of Rust 1.5. That release
-happened in December of 2015, but it will provide us with realistic version
-numbers. A new feature is added to Rust: a new commit lands on the `master`
-branch. Each night, a new nightly version of Rust is produced. Every day is a
-release day, and these releases are created by our release infrastructure
-automatically. So as time passes, our releases look like this, once a night:
+Berikut adalah contoh cara kerja proses pengembangan dan rilis: mari kita
+asumsikan bahwa tim Rust sedang mengerjakan rilis Rust 1.5. Rilis itu terjadi
+pada bulan Desember 2015, tetapi ini akan memberi kita nomor versi yang
+realistis. Sebuah fitur baru ditambahkan ke Rust: commit baru masuk ke cabang
+`master`. Setiap malam, versi nightly baru dari Rust diproduksi. Setiap hari
+adalah hari rilis, dan rilis-rilis ini dibuat oleh infrastruktur rilis kami
+secara otomatis. Jadi seiring berjalannya waktu, rilis kita terlihat seperti
+ini, sekali setiap malam:
 
 ```text
 nightly: * - - * - - *
 ```
 
-Every six weeks, it’s time to prepare a new release! The `beta` branch of the
-Rust repository branches off from the `master` branch used by nightly. Now,
-there are two releases:
+Setiap enam minggu, tiba waktunya untuk menyiapkan rilis baru! Cabang `beta`
+dari repositori Rust bercabang dari cabang `master` yang digunakan oleh nightly.
+Sekarang, ada dua rilis:
 
 ```text
 nightly: * - - * - - *
@@ -52,9 +57,9 @@ nightly: * - - * - - *
 beta:                *
 ```
 
-Most Rust users do not use beta releases actively, but test against beta in
-their CI system to help Rust discover possible regressions. In the meantime,
-there’s still a nightly release every night:
+Sebagian besar pengguna Rust tidak menggunakan rilis beta secara aktif, tetapi
+menguji terhadap beta di sistem CI mereka untuk membantu Rust menemukan
+kemungkinan regresi. Sementara itu, masih ada rilis nightly setiap malam:
 
 ```text
 nightly: * - - * - - * - - * - - *
@@ -62,10 +67,10 @@ nightly: * - - * - - * - - * - - *
 beta:                *
 ```
 
-Let’s say a regression is found. Good thing we had some time to test the beta
-release before the regression snuck into a stable release! The fix is applied
-to `master`, so that nightly is fixed, and then the fix is backported to the
-`beta` branch, and a new release of beta is produced:
+Katakanlah sebuah regresi ditemukan. Untung kita punya waktu untuk menguji
+rilis beta sebelum regresi tersebut menyelinap ke rilis stabil! Perbaikan
+diterapkan ke `master`, sehingga nightly diperbaiki, lalu perbaikan tersebut
+di-backport ke cabang `beta`, dan rilis beta baru diproduksi:
 
 ```text
 nightly: * - - * - - * - - * - - * - - *
@@ -73,8 +78,8 @@ nightly: * - - * - - * - - * - - * - - *
 beta:                * - - - - - - - - *
 ```
 
-Six weeks after the first beta was created, it’s time for a stable release! The
-`stable` branch is produced from the `beta` branch:
+Enam minggu setelah beta pertama dibuat, tiba waktunya untuk rilis stabil!
+Cabang `stable` diproduksi dari cabang `beta`:
 
 ```text
 nightly: * - - * - - * - - * - - * - - * - * - *
@@ -84,10 +89,10 @@ beta:                * - - - - - - - - *
 stable:                                *
 ```
 
-Hooray! Rust 1.5 is done! However, we’ve forgotten one thing: because the six
-weeks have gone by, we also need a new beta of the *next* version of Rust, 1.6.
-So after `stable` branches off of `beta`, the next version of `beta` branches
-off of `nightly` again:
+Hore! Rust 1.5 selesai! Namun, kita melupakan satu hal: karena enam minggu telah
+berlalu, kita juga memerlukan beta baru dari versi Rust *berikutnya*, yaitu 1.6.
+Jadi setelah `stable` bercabang dari `beta`, versi `beta` berikutnya bercabang
+dari `nightly` lagi:
 
 ```text
 nightly: * - - * - - * - - * - - * - - * - * - *
@@ -97,57 +102,63 @@ beta:                * - - - - - - - - *       *
 stable:                                *
 ```
 
-This is called the “train model” because every six weeks, a release “leaves the
-station”, but still has to take a journey through the beta channel before it
-arrives as a stable release.
+Ini disebut “model kereta” karena setiap enam minggu, sebuah rilis “meninggalkan
+stasiun”, tetapi masih harus menempuh perjalanan melalui saluran beta sebelum
+tiba sebagai rilis stabil.
 
-Rust releases every six weeks, like clockwork. If you know the date of one Rust
-release, you can know the date of the next one: it’s six weeks later. A nice
-aspect of having releases scheduled every six weeks is that the next train is
-coming soon. If a feature happens to miss a particular release, there’s no need
-to worry: another one is happening in a short time! This helps reduce pressure
-to sneak possibly unpolished features in close to the release deadline.
+Rust merilis setiap enam minggu, tepat waktu seperti jam. Jika Anda mengetahui
+tanggal satu rilis Rust, Anda dapat mengetahui tanggal rilis berikutnya: enam
+minggu kemudian. Aspek yang menyenangkan dari penjadwalan rilis setiap enam
+minggu adalah kereta berikutnya akan segera datang. Jika suatu fitur kebetulan
+tertinggal dari rilis tertentu, tidak perlu khawatir: rilis lainnya akan terjadi
+dalam waktu singkat! Ini membantu mengurangi tekanan untuk menyelundupkan fitur
+yang mungkin belum matang mendekati tenggat waktu rilis.
 
-Thanks to this process, you can always check out the next build of Rust and
-verify for yourself that it’s easy to upgrade to: if a beta release doesn’t
-work as expected, you can report it to the team and get it fixed before the
-next stable release happens! Breakage in a beta release is relatively rare, but
-`rustc` is still a piece of software, and bugs do exist.
+Berkat proses ini, Anda selalu dapat memeriksa build Rust berikutnya dan
+memverifikasi sendiri bahwa pemutakhirannya mudah dilakukan: jika rilis beta
+tidak berfungsi seperti yang diharapkan, Anda dapat melaporkannya kepada tim dan
+memperbaikinya sebelum rilis stabil berikutnya terjadi! Kerusakan dalam rilis
+beta relatif jarang terjadi, tetapi `rustc` tetaplah sebuah perangkat lunak, dan
+bug memang ada.
 
-### Unstable Features
+### Fitur Tidak Stabil
 
-There’s one more catch with this release model: unstable features. Rust uses a
-technique called “feature flags” to determine what features are enabled in a
-given release. If a new feature is under active development, it lands on
-`master`, and therefore, in nightly, but behind a *feature flag*. If you, as a
-user, wish to try out the work-in-progress feature, you can, but you must be
-using a nightly release of Rust and annotate your source code with the
-appropriate flag to opt in.
+Ada satu catatan lagi dengan model rilis ini: fitur tidak stabil (*unstable
+features*). Rust menggunakan teknik yang disebut “feature flags” untuk
+menentukan fitur apa saja yang diaktifkan dalam rilis tertentu. Jika fitur baru
+sedang dalam pengembangan aktif, fitur itu masuk ke `master`, dan oleh karena
+itu, berada di nightly, tetapi di balik sebuah *feature flag*. Jika Anda,
+sebagai pengguna, ingin mencoba fitur yang masih dalam pengerjaan tersebut,
+Anda bisa melakukannya, tetapi Anda harus menggunakan rilis nightly Rust dan
+memberi anotasi pada kode sumber Anda dengan flag yang sesuai untuk memilih
+mengaktifkannya (*opt in*).
 
-If you’re using a beta or stable release of Rust, you can’t use any feature
-flags. This is the key that allows us to get practical use with new features
-before we declare them stable forever. Those who wish to opt into the bleeding
-edge can do so, and those who want a rock-solid experience can stick with
-stable and know that their code won’t break. Stability without stagnation.
+Jika Anda menggunakan rilis beta atau stable Rust, Anda tidak dapat menggunakan
+feature flag apa pun. Ini adalah kunci yang memungkinkan kami mendapatkan
+penggunaan praktis dengan fitur-fitur baru sebelum kami menyatakannya stabil
+selamanya. Mereka yang ingin menggunakan teknologi mutakhir (*bleeding edge*)
+dapat melakukannya, dan mereka yang menginginkan pengalaman yang sangat kokoh
+dapat tetap menggunakan stable dan mengetahui bahwa kode mereka tidak akan
+rusak. Stabilitas tanpa stagnasi.
 
-This book only contains information about stable features, as in-progress
-features are still changing, and surely they’ll be different between when this
-book was written and when they get enabled in stable builds. You can find
-documentation for nightly-only features online.
+Buku ini hanya berisi informasi tentang fitur-fitur stabil, karena fitur yang
+masih dalam pengerjaan terus berubah, dan pastinya akan berbeda antara saat buku
+ini ditulis dan saat fitur tersebut diaktifkan dalam build stable. Anda dapat
+menemukan dokumentasi untuk fitur khusus nightly secara daring.
 
-### Rustup and the Role of Rust Nightly
+### Rustup dan Peran Rust Nightly
 
-Rustup makes it easy to change between different release channels of Rust, on a
-global or per-project basis. By default, you’ll have stable Rust installed. To
-install nightly, for example:
+Rustup memudahkan pergantian antar saluran rilis Rust yang berbeda, baik secara
+global maupun per proyek. Secara default, Anda akan menginstal Rust stable.
+Untuk menginstal nightly, misalnya:
 
 ```console
 $ rustup toolchain install nightly
 ```
 
-You can see all of the *toolchains* (releases of Rust and associated
-components) you have installed with `rustup` as well. Here’s an example on one
-of your authors’ Windows computer:
+Anda juga dapat melihat semua *toolchain* (rilis Rust dan komponen terkait) yang
+telah Anda instal dengan `rustup`. Berikut adalah contoh di komputer Windows
+salah satu penulis:
 
 ```powershell
 > rustup toolchain list
@@ -156,46 +167,48 @@ beta-x86_64-pc-windows-msvc
 nightly-x86_64-pc-windows-msvc
 ```
 
-As you can see, the stable toolchain is the default. Most Rust users use stable
-most of the time. You might want to use stable most of the time, but use
-nightly on a specific project, because you care about a cutting-edge feature.
-To do so, you can use `rustup override` in that project’s directory to set the
-nightly toolchain as the one `rustup` should use when you’re in that directory:
+Seperti yang Anda lihat, toolchain stable adalah default-nya. Sebagian besar
+pengguna Rust menggunakan stable hampir sepanjang waktu. Anda mungkin ingin
+menggunakan stable hampir sepanjang waktu, tetapi menggunakan nightly pada proyek
+tertentu, karena Anda peduli dengan fitur mutakhir. Untuk melakukannya, Anda
+dapat menggunakan `rustup override` di direktori proyek tersebut guna mengatur
+toolchain nightly sebagai toolchain yang harus digunakan `rustup` saat Anda
+berada di direktori tersebut:
 
 ```console
 $ cd ~/projects/needs-nightly
 $ rustup override set nightly
 ```
 
-Now, every time you call `rustc` or `cargo` inside of
-*~/projects/needs-nightly*, `rustup` will make sure that you are using nightly
-Rust, rather than your default of stable Rust. This comes in handy when you
-have a lot of Rust projects!
+Sekarang, setiap kali Anda memanggil `rustc` atau `cargo` di dalam
+*~/projects/needs-nightly*, `rustup` akan memastikan bahwa Anda menggunakan Rust
+nightly, alih-alih default Rust stable Anda. Ini sangat berguna ketika Anda
+memiliki banyak proyek Rust!
 
-### The RFC Process and Teams
+### Proses RFC dan Tim
 
-So how do you learn about these new features? Rust’s development model follows
-a *Request For Comments (RFC) process*. If you’d like an improvement in Rust,
-you can write up a proposal, called an RFC.
+Jadi bagaimana Anda mengetahui tentang fitur-fitur baru ini? Model pengembangan
+Rust mengikuti proses *Request For Comments (RFC)*. Jika Anda menginginkan
+peningkatan pada Rust, Anda dapat menulis proposal, yang disebut RFC.
 
-Anyone can write RFCs to improve Rust, and the proposals are reviewed and
-discussed by the Rust team, which is comprised of many topic subteams. There’s
-a full list of the teams [on Rust’s
-website](https://www.rust-lang.org/governance), which includes teams for
-each area of the project: language design, compiler implementation,
-infrastructure, documentation, and more. The appropriate team reads the
-proposal and the comments, writes some comments of their own, and eventually,
-there’s consensus to accept or reject the feature.
+Siapa saja dapat menulis RFC untuk meningkatkan Rust, dan proposal tersebut
+ditinjau serta didiskusikan oleh tim Rust, yang terdiri dari banyak subtim
+topik. Terdapat daftar lengkap tim [di situs web
+Rust](https://www.rust-lang.org/governance), yang mencakup tim untuk setiap
+bidang proyek: desain bahasa, implementasi kompiler, infrastruktur, dokumentasi,
+dan lainnya. Tim yang sesuai membaca proposal dan komentarnya, menulis beberapa
+komentar mereka sendiri, dan pada akhirnya, tercapai konsensus untuk menerima
+atau menolak fitur tersebut.
 
-If the feature is accepted, an issue is opened on the Rust repository, and
-someone can implement it. The person who implements it very well may not be the
-person who proposed the feature in the first place! When the implementation is
-ready, it lands on the `master` branch behind a feature gate, as we discussed
-in the [“Unstable Features”](#unstable-features)<!-- ignore --> section.
+Jika fitur diterima, sebuah issue dibuka di repositori Rust, dan seseorang dapat
+mengimplementasikannya. Orang yang mengimplementasikannya sangat mungkin bukan
+orang yang pertama kali mengusulkan fitur tersebut! Ketika implementasi sudah
+siap, ia masuk ke cabang `master` di balik feature gate, seperti yang telah kita
+bahas di bagian [“Fitur Tidak Stabil”](#fitur-tidak-stabil)<!-- ignore -->.
 
-After some time, once Rust developers who use nightly releases have been able
-to try out the new feature, team members will discuss the feature, how it’s
-worked out on nightly, and decide if it should make it into stable Rust or not.
-If the decision is to move forward, the feature gate is removed, and the
-feature is now considered stable! It rides the trains into a new stable release
-of Rust.
+Setelah beberapa waktu, setelah pengembang Rust yang menggunakan rilis nightly
+berkesempatan mencoba fitur baru tersebut, anggota tim akan mendiskusikan fitur
+tersebut, bagaimana kinerjanya di nightly, dan memutuskan apakah fitur tersebut
+layak masuk ke Rust stabil atau tidak. Jika keputusannya adalah untuk
+melanjutkan, feature gate dihapus, dan fitur tersebut kini dianggap stabil!
+Fitur itu menaiki kereta menuju rilis stabil Rust yang baru.

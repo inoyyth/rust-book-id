@@ -1,28 +1,31 @@
-## Building a Single-Threaded Web Server
+## Membangun Server Web Single-Threaded
 
-We’ll start by getting a single-threaded web server working. Before we begin,
-let’s look at a quick overview of the protocols involved in building web
-servers. The details of these protocols are beyond the scope of this book, but
-a brief overview will give you the information you need.
+Kita akan mulai dengan membuat server web single-threaded bekerja terlebih
+dahulu. Sebelum kita mulai, mari kita lihat gambaran singkat mengenai protokol
+yang terlibat dalam membangun server web. Detail dari protokol-protokol ini di
+luar cakupan buku ini, tetapi gambaran singkat akan memberi Anda informasi yang
+Anda butuhkan.
 
-The two main protocols involved in web servers are _Hypertext Transfer
-Protocol_ _(HTTP)_ and _Transmission Control Protocol_ _(TCP)_. Both protocols
-are _request-response_ protocols, meaning a _client_ initiates requests and a
-_server_ listens to the requests and provides a response to the client. The
-contents of those requests and responses are defined by the protocols.
+Dua protokol utama yang terlibat dalam server web adalah _Hypertext Transfer
+Protocol_ _(HTTP)_ dan _Transmission Control Protocol_ _(TCP)_. Kedua protokol
+tersebut adalah protokol _request-response_, yang berarti _client_ memulai
+permintaan (_request_) dan _server_ mendengarkan permintaan tersebut serta
+memberikan respons (_response_) kepada client. Isi dari permintaan dan respons
+tersebut didefinisikan oleh protokol.
 
-TCP is the lower-level protocol that describes the details of how information
-gets from one server to another but doesn’t specify what that information is.
-HTTP builds on top of TCP by defining the contents of the requests and
-responses. It’s technically possible to use HTTP with other protocols, but in
-the vast majority of cases, HTTP sends its data over TCP. We’ll work with the
-raw bytes of TCP and HTTP requests and responses.
+TCP adalah protokol tingkat lebih rendah yang menjelaskan detail bagaimana
+informasi berpindah dari satu server ke server lain, tetapi tidak menentukan apa
+isi informasi tersebut. HTTP dibangun di atas TCP dengan mendefinisikan isi
+permintaan dan respons. Secara teknis dimungkinkan untuk menggunakan HTTP
+dengan protokol lain, tetapi dalam sebagian besar kasus, HTTP mengirimkan
+datanya melalui TCP. Kita akan bekerja dengan byte mentah dari permintaan dan
+respons TCP dan HTTP.
 
-### Listening to the TCP Connection
+### Mendengarkan Koneksi TCP
 
-Our web server needs to listen to a TCP connection, so that’s the first part
-we’ll work on. The standard library offers a `std::net` module that lets us do
-this. Let’s make a new project in the usual fashion:
+Server web kita perlu mendengarkan koneksi TCP, jadi itulah bagian pertama yang
+akan kita kerjakan. Pustaka standar menawarkan modul `std::net` yang
+memungkinkan kita melakukan hal ini. Mari buat proyek baru seperti biasa:
 
 ```console
 $ cargo new hello
@@ -30,69 +33,74 @@ $ cargo new hello
 $ cd hello
 ```
 
-Now enter the code in Listing 20-1 in _src/main.rs_ to start. This code will
-listen at the local address `127.0.0.1:7878` for incoming TCP streams. When it
-gets an incoming stream, it will print `Connection established!`.
+Sekarang masukkan kode pada Daftar 20-1 di _src/main.rs_ untuk memulai. Kode
+ini akan mendengarkan di alamat lokal `127.0.0.1:7878` untuk aliran TCP yang
+masuk. Ketika menerima aliran yang masuk, kode ini akan mencetak
+`Connection established!`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-01/src/main.rs}}
 ```
 
-<span class="caption">Listing 20-1: Listening for incoming streams and printing
-a message when we receive a stream</span>
+<span class="caption">Daftar 20-1: Mendengarkan aliran yang masuk dan mencetak
+pesan saat kita menerima sebuah aliran</span>
 
-Using `TcpListener`, we can listen for TCP connections at the address
-`127.0.0.1:7878`. In the address, the section before the colon is an IP address
-representing your computer (this is the same on every computer and doesn’t
-represent the authors’ computer specifically), and `7878` is the port. We’ve
-chosen this port for two reasons: HTTP isn’t normally accepted on this port so
-our server is unlikely to conflict with any other web server you might have
-running on your machine, and 7878 is _rust_ typed on a telephone.
+Dengan menggunakan `TcpListener`, kita dapat mendengarkan koneksi TCP di alamat
+`127.0.0.1:7878`. Pada alamat tersebut, bagian sebelum titik dua adalah alamat
+IP yang merepresentasikan komputer Anda (ini sama di setiap komputer dan tidak
+merepresentasikan komputer penulis secara khusus), dan `7878` adalah portnya.
+Kita memilih port ini karena dua alasan: HTTP biasanya tidak diterima pada port
+ini sehingga server kita kecil kemungkinannya bentrok dengan server web lain
+yang mungkin berjalan di mesin Anda, dan 7878 adalah _rust_ jika diketik pada
+papan tombol telepon.
 
-The `bind` function in this scenario works like the `new` function in that it
-will return a new `TcpListener` instance. The function is called `bind`
-because, in networking, connecting to a port to listen to is known as “binding
-to a port.”
+Fungsi `bind` dalam skenario ini bekerja seperti fungsi `new` karena akan
+mengembalikan instance `TcpListener` yang baru. Fungsi ini disebut `bind`
+karena, dalam jaringan, menghubungkan ke sebuah port untuk didengarkan
+dikenal sebagai “binding to a port” (mengikat ke sebuah port).
 
-The `bind` function returns a `Result<T, E>`, which indicates that it’s
-possible for binding to fail. For example, connecting to port 80 requires
-administrator privileges (nonadministrators can listen only on ports higher
-than 1023), so if we tried to connect to port 80 without being an
-administrator, binding wouldn’t work. Binding also wouldn’t work, for example,
-if we ran two instances of our program and so had two programs listening to the
-same port. Because we’re writing a basic server just for learning purposes, we
-won’t worry about handling these kinds of errors; instead, we use `unwrap` to
-stop the program if errors happen.
+Fungsi `bind` mengembalikan `Result<T, E>`, yang menunjukkan bahwa proses
+pengikatan dapat gagal. Misalnya, menghubungkan ke port 80 memerlukan hak akses
+administrator (non-administrator hanya dapat mendengarkan pada port di atas
+1023), jadi jika kita mencoba menghubungkan ke port 80 tanpa menjadi
+administrator, pengikatan tidak akan berhasil. Pengikatan juga tidak akan
+berhasil, misalnya, jika kita menjalankan dua instance program kita sehingga
+ada dua program yang mendengarkan pada port yang sama. Karena kita menulis
+server dasar hanya untuk tujuan pembelajaran, kita tidak akan khawatir tentang
+penanganan jenis kesalahan ini; sebagai gantinya, kita menggunakan `unwrap`
+untuk menghentikan program jika terjadi kesalahan.
 
-The `incoming` method on `TcpListener` returns an iterator that gives us a
-sequence of streams (more specifically, streams of type `TcpStream`). A single
-_stream_ represents an open connection between the client and the server. A
-_connection_ is the name for the full request and response process in which a
-client connects to the server, the server generates a response, and the server
-closes the connection. As such, we will read from the `TcpStream` to see what
-the client sent and then write our response to the stream to send data back to
-the client. Overall, this `for` loop will process each connection in turn and
-produce a series of streams for us to handle.
+Method `incoming` pada `TcpListener` mengembalikan sebuah iterator yang memberi
+kita urutan aliran (lebih tepatnya, aliran bertipe `TcpStream`). Satu _stream_
+(aliran) merepresentasikan koneksi terbuka antara client dan server. Sebuah
+_connection_ (koneksi) adalah nama untuk proses permintaan dan respons lengkap
+di mana client terhubung ke server, server menghasilkan respons, dan server
+menutup koneksi. Oleh karena itu, kita akan membaca dari `TcpStream` untuk
+melihat apa yang dikirim oleh client dan kemudian menulis respons kita ke aliran
+tersebut untuk mengirim data kembali ke client. Secara keseluruhan, loop `for`
+ini akan memproses setiap koneksi secara bergiliran dan menghasilkan serangkaian
+aliran untuk kita tangani.
 
-For now, our handling of the stream consists of calling `unwrap` to terminate
-our program if the stream has any errors; if there aren’t any errors, the
-program prints a message. We’ll add more functionality for the success case in
-the next listing. The reason we might receive errors from the `incoming` method
-when a client connects to the server is that we’re not actually iterating over
-connections. Instead, we’re iterating over _connection attempts_. The
-connection might not be successful for a number of reasons, many of them
-operating system specific. For example, many operating systems have a limit to
-the number of simultaneous open connections they can support; new connection
-attempts beyond that number will produce an error until some of the open
-connections are closed.
+Untuk saat ini, penanganan aliran kita terdiri dari memanggil `unwrap` untuk
+menghentikan program kita jika aliran memiliki kesalahan; jika tidak ada
+kesalahan, program mencetak sebuah pesan. Kita akan menambahkan lebih banyak
+fungsionalitas untuk kasus berhasil pada daftar berikutnya. Alasan kita
+mungkin menerima kesalahan dari method `incoming` ketika client terhubung ke
+server adalah karena kita sebenarnya tidak melakukan iterasi atas koneksi.
+Sebaliknya, kita melakukan iterasi atas _percobaan koneksi_. Koneksi mungkin
+tidak berhasil karena sejumlah alasan, banyak di antaranya spesifik terhadap
+sistem operasi. Misalnya, banyak sistem operasi memiliki batas jumlah koneksi
+terbuka simultan yang dapat didukungnya; percobaan koneksi baru di luar jumlah
+tersebut akan menghasilkan kesalahan hingga beberapa koneksi yang terbuka
+ditutup.
 
-Let’s try running this code! Invoke `cargo run` in the terminal and then load
-_127.0.0.1:7878_ in a web browser. The browser should show an error message
-like “Connection reset,” because the server isn’t currently sending back any
-data. But when you look at your terminal, you should see several messages that
-were printed when the browser connected to the server!
+Mari coba jalankan kode ini! Jalankan `cargo run` di terminal lalu muat
+_127.0.0.1:7878_ di peramban web. Peramban seharusnya menampilkan pesan kesalahan
+seperti “Connection reset,” karena server saat ini belum mengirimkan data apa
+pun kembali. Namun saat Anda melihat terminal Anda, Anda seharusnya melihat
+beberapa pesan yang dicetak ketika peramban terhubung ke server!
 
 ```text
      Running `target/debug/hello`
@@ -101,73 +109,79 @@ Connection established!
 Connection established!
 ```
 
-Sometimes, you’ll see multiple messages printed for one browser request; the
-reason might be that the browser is making a request for the page as well as a
-request for other resources, like the _favicon.ico_ icon that appears in the
-browser tab.
+Terkadang, Anda akan melihat beberapa pesan dicetak untuk satu permintaan
+peramban; alasannya mungkin karena peramban membuat permintaan untuk halaman
+tersebut serta permintaan untuk sumber daya lain, seperti ikon _favicon.ico_
+yang muncul di tab peramban.
 
-It could also be that the browser is trying to connect to the server multiple
-times because the server isn’t responding with any data. When `stream` goes out
-of scope and is dropped at the end of the loop, the connection is closed as
-part of the `drop` implementation. Browsers sometimes deal with closed
-connections by retrying, because the problem might be temporary. The important
-factor is that we’ve successfully gotten a handle to a TCP connection!
+Bisa juga karena peramban mencoba terhubung ke server beberapa kali sebab
+server tidak merespons dengan data apa pun. Ketika `stream` keluar dari cakupan
+dan di-drop di akhir loop, koneksi ditutup sebagai bagian dari implementasi
+`drop`. Peramban terkadang menangani koneksi yang tertutup dengan mencoba ulang,
+karena masalahnya mungkin bersifat sementara. Faktor pentingnya adalah kita
+telah berhasil mendapatkan pegangan (_handle_) ke koneksi TCP!
 
-Remember to stop the program by pressing <span class="keystroke">ctrl-c</span>
-when you’re done running a particular version of the code. Then restart the
-program by invoking the `cargo run` command after you’ve made each set of code
-changes to make sure you’re running the newest code.
+Ingatlah untuk menghentikan program dengan menekan <span
+class="keystroke">ctrl-c</span> setelah Anda selesai menjalankan versi kode
+tertentu. Lalu jalankan ulang program dengan memanggil perintah `cargo run`
+setelah Anda membuat setiap rangkaian perubahan kode untuk memastikan Anda
+menjalankan kode terbaru.
 
-### Reading the Request
+### Membaca Permintaan
 
-Let’s implement the functionality to read the request from the browser! To
-separate the concerns of first getting a connection and then taking some action
-with the connection, we’ll start a new function for processing connections. In
-this new `handle_connection` function, we’ll read data from the TCP stream and
-print it so we can see the data being sent from the browser. Change the code to
-look like Listing 20-2.
+Mari kita implementasikan fungsionalitas untuk membaca permintaan dari peramban!
+Untuk memisahkan tanggung jawab antara mendapatkan koneksi terlebih dahulu dan
+kemudian mengambil tindakan terhadap koneksi tersebut, kita akan memulai fungsi
+baru untuk memproses koneksi. Dalam fungsi `handle_connection` baru ini, kita
+akan membaca data dari aliran TCP dan mencetaknya sehingga kita dapat melihat
+data yang dikirim dari peramban. Ubah kode agar terlihat seperti Daftar 20-2.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-02/src/main.rs}}
 ```
 
-<span class="caption">Listing 20-2: Reading from the `TcpStream` and printing
-the data</span>
+<span class="caption">Daftar 20-2: Membaca dari `TcpStream` dan mencetak
+datanya</span>
 
-We bring `std::io::prelude` and `std::io::BufReader` into scope to get access
-to traits and types that let us read from and write to the stream. In the `for`
-loop in the `main` function, instead of printing a message that says we made a
-connection, we now call the new `handle_connection` function and pass the
-`stream` to it.
+Kita membawa `std::io::prelude` dan `std::io::BufReader` ke dalam cakupan untuk
+mendapatkan akses ke trait dan tipe yang memungkinkan kita membaca dari dan
+menulis ke aliran. Dalam loop `for` di fungsi `main`, alih-alih mencetak pesan
+yang mengatakan kita membuat koneksi, kita sekarang memanggil fungsi
+`handle_connection` yang baru dan meneruskan `stream` ke dalamnya.
 
-In the `handle_connection` function, we create a new `BufReader` instance that
-wraps a mutable reference to the `stream`. `BufReader` adds buffering by
-managing calls to the `std::io::Read` trait methods for us.
+Dalam fungsi `handle_connection`, kita membuat instance `BufReader` baru yang
+membungkus reference yang dapat diubah (_mutable_) ke `stream`. `BufReader`
+menambahkan buffering dengan mengelola pemanggilan ke method trait
+`std::io::Read` untuk kita.
 
-We create a variable named `http_request` to collect the lines of the request
-the browser sends to our server. We indicate that we want to collect these
-lines in a vector by adding the `Vec<_>` type annotation.
+Kita membuat variabel bernama `http_request` untuk mengumpulkan baris-baris
+permintaan yang dikirim peramban ke server kita. Kita menunjukkan bahwa kita
+ingin mengumpulkan baris-baris ini ke dalam vector dengan menambahkan anotasi
+tipe `Vec<_>`.
 
-`BufReader` implements the `std::io::BufRead` trait, which provides the `lines`
-method. The `lines` method returns an iterator of `Result<String,
-std::io::Error>` by splitting the stream of data whenever it sees a newline
-byte. To get each `String`, we map and `unwrap` each `Result`. The `Result`
-might be an error if the data isn’t valid UTF-8 or if there was a problem
-reading from the stream. Again, a production program should handle these errors
-more gracefully, but we’re choosing to stop the program in the error case for
-simplicity.
+`BufReader` mengimplementasikan trait `std::io::BufRead`, yang menyediakan
+method `lines`. Method `lines` mengembalikan sebuah iterator dari `Result<String,
+std::io::Error>` dengan memisahkan aliran data setiap kali melihat byte baris
+baru (_newline_). Untuk mendapatkan setiap `String`, kita memetakan (`map`) dan
+memanggil `unwrap` pada setiap `Result`. `Result` mungkin berupa kesalahan jika
+datanya bukan UTF-8 yang valid atau jika ada masalah saat membaca dari aliran.
+Sekali lagi, program produksi harus menangani kesalahan ini dengan lebih anggun,
+tetapi kita memilih menghentikan program pada kasus kesalahan demi
+kesederhanaan.
 
-The browser signals the end of an HTTP request by sending two newline
-characters in a row, so to get one request from the stream, we take lines until
-we get a line that is the empty string. Once we’ve collected the lines into the
-vector, we’re printing them out using pretty debug formatting so we can take a
-look at the instructions the web browser is sending to our server.
+Peramban menandakan akhir dari permintaan HTTP dengan mengirimkan dua karakter
+baris baru secara berturut-turut, sehingga untuk mendapatkan satu permintaan
+dari aliran, kita mengambil baris demi baris hingga mendapatkan baris berupa
+string kosong. Setelah kita mengumpulkan baris-baris tersebut ke dalam vector,
+kita mencetaknya menggunakan pemformatan debug yang rapi sehingga kita dapat
+melihat instruksi yang dikirim peramban web ke server kita.
 
-Let’s try this code! Start the program and make a request in a web browser
-again. Note that we’ll still get an error page in the browser, but our
-program’s output in the terminal will now look similar to this:
+Mari coba kode ini! Mulai program dan buat permintaan di peramban web lagi.
+Perhatikan bahwa kita masih akan mendapatkan halaman kesalahan di peramban,
+tetapi keluaran program kita di terminal sekarang akan terlihat mirip seperti
+ini:
 
 ```console
 $ cargo run
@@ -192,19 +206,19 @@ Request: [
 ]
 ```
 
-Depending on your browser, you might get slightly different output. Now that
-we’re printing the request data, we can see why we get multiple connections
-from one browser request by looking at the path after `GET` in the first line
-of the request. If the repeated connections are all requesting _/_, we know the
-browser is trying to fetch _/_ repeatedly because it’s not getting a response
-from our program.
+Bergantung pada peramban Anda, Anda mungkin mendapatkan keluaran yang sedikit
+berbeda. Sekarang setelah kita mencetak data permintaan, kita dapat melihat
+mengapa kita mendapatkan beberapa koneksi dari satu permintaan peramban dengan
+melihat jalur setelah `GET` di baris pertama permintaan. Jika koneksi yang
+berulang semuanya meminta _/_, kita tahu bahwa peramban mencoba mengambil _/_
+berulang kali karena tidak mendapatkan respons dari program kita.
 
-Let’s break down this request data to understand what the browser is asking of
-our program.
+Mari kita uraikan data permintaan ini untuk memahami apa yang diminta peramban
+dari program kita.
 
-### A Closer Look at an HTTP Request
+### Melihat Lebih Dekat Permintaan HTTP
 
-HTTP is a text-based protocol, and a request takes this format:
+HTTP adalah protokol berbasis teks, dan sebuah permintaan memiliki format ini:
 
 ```text
 Method Request-URI HTTP-Version CRLF
@@ -212,41 +226,45 @@ headers CRLF
 message-body
 ```
 
-The first line is the _request line_ that holds information about what the
-client is requesting. The first part of the request line indicates the _method_
-being used, such as `GET` or `POST`, which describes how the client is making
-this request. Our client used a `GET` request, which means it is asking for
-information.
+Baris pertama adalah _request line_ (baris permintaan) yang menyimpan informasi
+tentang apa yang diminta client. Bagian pertama dari baris permintaan
+menunjukkan _method_ yang digunakan, seperti `GET` atau `POST`, yang menjelaskan
+bagaimana client membuat permintaan ini. Client kita menggunakan permintaan
+`GET`, yang berarti ia meminta informasi.
 
-The next part of the request line is _/_, which indicates the _Uniform Resource
-Identifier_ _(URI)_ the client is requesting: a URI is almost, but not quite,
-the same as a _Uniform Resource Locator_ _(URL)_. The difference between URIs
-and URLs isn’t important for our purposes in this chapter, but the HTTP spec
-uses the term URI, so we can just mentally substitute URL for URI here.
+Bagian selanjutnya dari baris permintaan adalah _/_, yang menunjukkan _Uniform
+Resource Identifier_ _(URI)_ yang diminta client: URI hampir sama, tetapi tidak
+sepenuhnya sama, dengan _Uniform Resource Locator_ _(URL)_. Perbedaan antara
+URI dan URL tidak penting untuk tujuan kita di bab ini, tetapi spesifikasi HTTP
+menggunakan istilah URI, jadi kita bisa membayangkan URL sebagai pengganti URI
+di sini.
 
-The last part is the HTTP version the client uses, and then the request line
-ends in a _CRLF sequence_. (CRLF stands for _carriage return_ and _line feed_,
-which are terms from the typewriter days!) The CRLF sequence can also be
-written as `\r\n`, where `\r` is a carriage return and `\n` is a line feed. The
-CRLF sequence separates the request line from the rest of the request data.
-Note that when the CRLF is printed, we see a new line start rather than `\r\n`.
+Bagian terakhir adalah versi HTTP yang digunakan client, dan kemudian baris
+permintaan diakhiri dengan _urutan CRLF_. (CRLF adalah singkatan dari _carriage
+return_ dan _line feed_, yang merupakan istilah dari era mesin ketik!) Urutan
+CRLF juga dapat ditulis sebagai `\r\n`, di mana `\r` adalah carriage return dan
+`\n` adalah line feed. Urutan CRLF memisahkan baris permintaan dari sisa data
+permintaan. Perhatikan bahwa ketika CRLF dicetak, kita melihat baris baru
+dimulai alih-alih `\r\n`.
 
-Looking at the request line data we received from running our program so far,
-we see that `GET` is the method, _/_ is the request URI, and `HTTP/1.1` is the
-version.
+Melihat data baris permintaan yang kita terima dari menjalankan program kita
+sejauh ini, kita melihat bahwa `GET` adalah method-nya, _/_ adalah request URI,
+dan `HTTP/1.1` adalah versinya.
 
-After the request line, the remaining lines starting from `Host:` onward are
-headers. `GET` requests have no body.
+Setelah baris permintaan, baris-baris yang tersisa mulai dari `Host:` dan
+seterusnya adalah header. Permintaan `GET` tidak memiliki body.
 
-Try making a request from a different browser or asking for a different
-address, such as _127.0.0.1:7878/test_, to see how the request data changes.
+Cobalah membuat permintaan dari peramban yang berbeda atau meminta alamat yang
+berbeda, seperti _127.0.0.1:7878/test_, untuk melihat bagaimana data permintaan
+berubah.
 
-Now that we know what the browser is asking for, let’s send back some data!
+Sekarang setelah kita tahu apa yang diminta peramban, mari kita kirimkan
+sejumlah data kembali!
 
-### Writing a Response
+### Menulis Respons
 
-We’re going to implement sending data in response to a client request.
-Responses have the following format:
+Kita akan mengimplementasikan pengiriman data sebagai respons terhadap permintaan
+client. Respons memiliki format berikut:
 
 ```text
 HTTP-Version Status-Code Reason-Phrase CRLF
@@ -254,207 +272,211 @@ headers CRLF
 message-body
 ```
 
-The first line is a _status line_ that contains the HTTP version used in the
-response, a numeric status code that summarizes the result of the request, and
-a reason phrase that provides a text description of the status code. After the
-CRLF sequence are any headers, another CRLF sequence, and the body of the
-response.
+Baris pertama adalah _status line_ (baris status) yang berisi versi HTTP yang
+digunakan dalam respons, kode status numerik yang merangkum hasil permintaan,
+dan frasa alasan (_reason phrase_) yang memberikan deskripsi teks dari kode
+status. Setelah urutan CRLF terdapat header apa pun, urutan CRLF lainnya, dan
+body respons.
 
-Here is an example response that uses HTTP version 1.1, has a status code of
-200, an OK reason phrase, no headers, and no body:
+Berikut adalah contoh respons yang menggunakan HTTP versi 1.1, memiliki kode
+status 200, frasa alasan OK, tanpa header, dan tanpa body:
 
 ```text
 HTTP/1.1 200 OK\r\n\r\n
 ```
 
-The status code 200 is the standard success response. The text is a tiny
-successful HTTP response. Let’s write this to the stream as our response to a
-successful request! From the `handle_connection` function, remove the
-`println!` that was printing the request data and replace it with the code in
-Listing 20-3.
+Kode status 200 adalah respons sukses standar. Teks tersebut adalah respons
+HTTP sukses yang sangat kecil. Mari kita tulis ini ke aliran sebagai respons
+kita terhadap permintaan yang berhasil! Dari fungsi `handle_connection`, hapus
+`println!` yang mencetak data permintaan dan ganti dengan kode di Daftar 20-3.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-03/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-3: Writing a tiny successful HTTP response to
-the stream</span>
+<span class="caption">Daftar 20-3: Menulis respons HTTP sukses yang sangat kecil
+ke aliran</span>
 
-The first new line defines the `response` variable that holds the success
-message’s data. Then we call `as_bytes` on our `response` to convert the string
-data to bytes. The `write_all` method on `stream` takes a `&[u8]` and sends
-those bytes directly down the connection. Because the `write_all` operation
-could fail, we use `unwrap` on any error result as before. Again, in a real
-application you would add error handling here.
+Baris baru pertama mendefinisikan variabel `response` yang menyimpan data pesan
+sukses. Kemudian kita memanggil `as_bytes` pada `response` kita untuk mengubah
+data string menjadi byte. Method `write_all` pada `stream` menerima `&[u8]` dan
+mengirimkan byte-byte tersebut langsung melalui koneksi. Karena operasi
+`write_all` bisa gagal, kita menggunakan `unwrap` pada setiap hasil kesalahan
+seperti sebelumnya. Sekali lagi, dalam aplikasi nyata Anda akan menambahkan
+penanganan kesalahan di sini.
 
-With these changes, let’s run our code and make a request. We’re no longer
-printing any data to the terminal, so we won’t see any output other than the
-output from Cargo. When you load _127.0.0.1:7878_ in a web browser, you should
-get a blank page instead of an error. You’ve just hand-coded receiving an HTTP
-request and sending a response!
+Dengan perubahan ini, mari kita jalankan kode kita dan buat sebuah permintaan.
+Kita tidak lagi mencetak data apa pun ke terminal, sehingga kita tidak akan
+melihat keluaran apa pun selain keluaran dari Cargo. Ketika Anda memuat
+_127.0.0.1:7878_ di peramban web, Anda seharusnya mendapatkan halaman kosong
+alih-alih kesalahan. Anda baru saja menulis kode secara manual untuk menerima
+permintaan HTTP dan mengirimkan respons!
 
-### Returning Real HTML
+### Mengembalikan HTML yang Sebenarnya
 
-Let’s implement the functionality for returning more than a blank page. Create
-the new file _hello.html_ in the root of your project directory, not in the
-_src_ directory. You can input any HTML you want; Listing 20-4 shows one
-possibility.
+Mari kita implementasikan fungsionalitas untuk mengembalikan lebih dari sekadar
+halaman kosong. Buat file baru _hello.html_ di root direktori proyek Anda, bukan
+di dalam direktori _src_. Anda dapat memasukkan HTML apa pun yang Anda
+inginkan; Daftar 20-4 menunjukkan satu kemungkinan.
 
-<span class="filename">Filename: hello.html</span>
+<span class="filename">Nama file: hello.html</span>
 
 ```html
 {{#include ../../listings/ch20-web-server/listing-20-05/hello.html}}
 ```
 
-<span class="caption">Listing 20-4: A sample HTML file to return in a
-response</span>
+<span class="caption">Daftar 20-4: Contoh file HTML untuk dikembalikan dalam
+sebuah respons</span>
 
-This is a minimal HTML5 document with a heading and some text. To return this
-from the server when a request is received, we’ll modify `handle_connection` as
-shown in Listing 20-5 to read the HTML file, add it to the response as a body,
-and send it.
+Ini adalah dokumen HTML5 minimal dengan judul dan beberapa teks. Untuk
+mengembalikan ini dari server saat permintaan diterima, kita akan memodifikasi
+`handle_connection` seperti yang ditunjukkan pada Daftar 20-5 untuk membaca
+file HTML, menambahkannya ke respons sebagai body, dan mengirimkannya.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-05/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-5: Sending the contents of _hello.html_ as the
-body of the response</span>
+<span class="caption">Daftar 20-5: Mengirim isi _hello.html_ sebagai body dari
+respons</span>
 
-We’ve added `fs` to the `use` statement to bring the standard library’s
-filesystem module into scope. The code for reading the contents of a file to a
-string should look familiar; we used it in Chapter 12 when we read the contents
-of a file for our I/O project in Listing 12-4.
+Kita telah menambahkan `fs` ke pernyataan `use` untuk membawa modul sistem file
+pustaka standar ke dalam cakupan. Kode untuk membaca isi file ke dalam string
+seharusnya terlihat akrab; kita menggunakannya di Bab 12 saat membaca isi file
+untuk proyek I/O kita di Daftar 12-4.
 
-Next, we use `format!` to add the file’s contents as the body of the success
-response. To ensure a valid HTTP response, we add the `Content-Length` header
-which is set to the size of our response body, in this case the size of
-`hello.html`.
+Selanjutnya, kita menggunakan `format!` untuk menambahkan isi file sebagai body
+dari respons sukses. Untuk memastikan respons HTTP yang valid, kita menambahkan
+header `Content-Length` yang diatur ke ukuran body respons kita, dalam hal ini
+ukuran `hello.html`.
 
-Run this code with `cargo run` and load _127.0.0.1:7878_ in your browser; you
-should see your HTML rendered!
+Jalankan kode ini dengan `cargo run` dan muat _127.0.0.1:7878_ di peramban
+Anda; Anda seharusnya melihat HTML Anda dirender!
 
-Currently, we’re ignoring the request data in `http_request` and just sending
-back the contents of the HTML file unconditionally. That means if you try
-requesting _127.0.0.1:7878/something-else_ in your browser, you’ll still get
-back this same HTML response. At the moment, our server is very limited and
-does not do what most web servers do. We want to customize our responses
-depending on the request and only send back the HTML file for a well-formed
-request to _/_.
+Saat ini, kita mengabaikan data permintaan di `http_request` dan hanya
+mengirimkan kembali isi file HTML tanpa syarat. Artinya, jika Anda mencoba
+meminta _127.0.0.1:7878/something-else_ di peramban Anda, Anda akan tetap
+mendapatkan respons HTML yang sama. Saat ini, server kita sangat terbatas dan
+tidak melakukan apa yang dilakukan kebanyakan server web. Kita ingin
+menyesuaikan respons kita bergantung pada permintaan dan hanya mengirimkan
+kembali file HTML untuk permintaan yang terbentuk dengan baik ke _/_.
 
-### Validating the Request and Selectively Responding
+### Memvalidasi Permintaan dan Merespons secara Selektif
 
-Right now, our web server will return the HTML in the file no matter what the
-client requested. Let’s add functionality to check that the browser is
-requesting _/_ before returning the HTML file and return an error if the
-browser requests anything else. For this we need to modify `handle_connection`,
-as shown in Listing 20-6. This new code checks the content of the request
-received against what we know a request for _/_ looks like and adds `if` and
-`else` blocks to treat requests differently.
+Saat ini, server web kita akan mengembalikan HTML dalam file tidak peduli apa
+yang diminta client. Mari kita tambahkan fungsionalitas untuk memeriksa bahwa
+peramban meminta _/_ sebelum mengembalikan file HTML dan mengembalikan kesalahan
+jika peramban meminta hal lain. Untuk ini kita perlu memodifikasi
+`handle_connection`, seperti yang ditunjukkan pada Daftar 20-6. Kode baru ini
+memeriksa isi permintaan yang diterima terhadap apa yang kita ketahui sebagai
+tampilan permintaan untuk _/_ dan menambahkan blok `if` dan `else` untuk
+memperlakukan permintaan secara berbeda.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-06/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-6: Handling requests to _/_ differently from
-other requests</span>
+<span class="caption">Daftar 20-6: Menangani permintaan ke _/_ secara berbeda
+dari permintaan lainnya</span>
 
-We’re only going to be looking at the first line of the HTTP request, so rather
-than reading the entire request into a vector, we’re calling `next` to get the
-first item from the iterator. The first `unwrap` takes care of the `Option` and
-stops the program if the iterator has no items. The second `unwrap` handles the
-`Result` and has the same effect as the `unwrap` that was in the `map` added in
-Listing 20-2.
+Kita hanya akan melihat baris pertama dari permintaan HTTP, jadi daripada
+membaca seluruh permintaan ke dalam vector, kita memanggil `next` untuk
+mendapatkan item pertama dari iterator. `unwrap` pertama menangani `Option`
+dan menghentikan program jika iterator tidak memiliki item. `unwrap` kedua
+menangani `Result` dan memiliki efek yang sama dengan `unwrap` yang ada di
+dalam `map` yang ditambahkan pada Daftar 20-2.
 
-Next, we check the `request_line` to see if it equals the request line of a GET
-request to the _/_ path. If it does, the `if` block returns the contents of our
-HTML file.
+Selanjutnya, kita memeriksa `request_line` untuk melihat apakah sama dengan
+baris permintaan dari permintaan GET ke jalur _/_. Jika ya, blok `if`
+mengembalikan isi file HTML kita.
 
-If the `request_line` does _not_ equal the GET request to the _/_ path, it
-means we’ve received some other request. We’ll add code to the `else` block in
-a moment to respond to all other requests.
+Jika `request_line` _tidak_ sama dengan permintaan GET ke jalur _/_, itu berarti
+kita telah menerima permintaan lain. Kita akan menambahkan kode ke blok `else`
+sebentar lagi untuk merespons semua permintaan lainnya.
 
-Run this code now and request _127.0.0.1:7878_; you should get the HTML in
-_hello.html_. If you make any other request, such as
-_127.0.0.1:7878/something-else_, you’ll get a connection error like those you
-saw when running the code in Listing 20-1 and Listing 20-2.
+Jalankan kode ini sekarang dan minta _127.0.0.1:7878_; Anda seharusnya
+mendapatkan HTML di _hello.html_. Jika Anda membuat permintaan lain, seperti
+_127.0.0.1:7878/something-else_, Anda akan mendapatkan kesalahan koneksi
+seperti yang Anda lihat saat menjalankan kode pada Daftar 20-1 dan Daftar 20-2.
 
-Now let’s add the code in Listing 20-7 to the `else` block to return a response
-with the status code 404, which signals that the content for the request was
-not found. We’ll also return some HTML for a page to render in the browser
-indicating the response to the end user.
+Sekarang mari kita tambahkan kode pada Daftar 20-7 ke blok `else` untuk
+mengembalikan respons dengan kode status 404, yang menandakan bahwa konten untuk
+permintaan tidak ditemukan. Kita juga akan mengembalikan beberapa HTML untuk
+halaman yang dirender di peramban yang menunjukkan respons kepada pengguna
+akhir.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-07/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-7: Responding with status code 404 and an
-error page if anything other than _/_ was requested</span>
+<span class="caption">Daftar 20-7: Merespons dengan kode status 404 dan
+halaman kesalahan jika selain _/_ yang diminta</span>
 
-Here, our response has a status line with status code 404 and the reason phrase
-`NOT FOUND`. The body of the response will be the HTML in the file _404.html_.
-You’ll need to create a _404.html_ file next to _hello.html_ for the error
-page; again feel free to use any HTML you want or use the example HTML in
-Listing 20-8.
+Di sini, respons kita memiliki baris status dengan kode status 404 dan frasa
+alasan `NOT FOUND`. Body dari respons akan berupa HTML dalam file _404.html_.
+Anda perlu membuat file _404.html_ di sebelah _hello.html_ untuk halaman
+kesalahan tersebut; sekali lagi silakan gunakan HTML apa pun yang Anda inginkan
+atau gunakan contoh HTML pada Daftar 20-8.
 
-<span class="filename">Filename: 404.html</span>
+<span class="filename">Nama file: 404.html</span>
 
 ```html
 {{#include ../../listings/ch20-web-server/listing-20-07/404.html}}
 ```
 
-<span class="caption">Listing 20-8: Sample content for the page to send back
-with any 404 response</span>
+<span class="caption">Daftar 20-8: Contoh isi untuk halaman yang dikirimkan
+kembali dengan setiap respons 404</span>
 
-With these changes, run your server again. Requesting _127.0.0.1:7878_ should
-return the contents of _hello.html_, and any other request, like
-_127.0.0.1:7878/foo_, should return the error HTML from _404.html_.
+Dengan perubahan ini, jalankan kembali server Anda. Meminta _127.0.0.1:7878_
+seharusnya mengembalikan isi _hello.html_, dan permintaan lainnya, seperti
+_127.0.0.1:7878/foo_, seharusnya mengembalikan HTML kesalahan dari _404.html_.
 
-### A Touch of Refactoring
+### Sedikit Refactoring
 
-At the moment the `if` and `else` blocks have a lot of repetition: they’re both
-reading files and writing the contents of the files to the stream. The only
-differences are the status line and the filename. Let’s make the code more
-concise by pulling out those differences into separate `if` and `else` lines
-that will assign the values of the status line and the filename to variables;
-we can then use those variables unconditionally in the code to read the file
-and write the response. Listing 20-9 shows the resulting code after replacing
-the large `if` and `else` blocks.
+Saat ini blok `if` dan `else` memiliki banyak pengulangan: keduanya membaca
+file dan menulis isi file ke aliran. Satu-satunya perbedaan adalah baris status
+dan nama file. Mari kita buat kode lebih ringkas dengan memisahkan perbedaan
+tersebut ke dalam baris `if` dan `else` terpisah yang akan menetapkan nilai
+baris status dan nama file ke variabel; kita kemudian dapat menggunakan
+variabel-variabel tersebut tanpa syarat dalam kode untuk membaca file dan
+menulis respons. Daftar 20-9 menunjukkan kode yang dihasilkan setelah
+mengganti blok `if` dan `else` yang besar.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-09/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-9: Refactoring the `if` and `else` blocks to
-contain only the code that differs between the two cases</span>
+<span class="caption">Daftar 20-9: Melakukan refactoring pada blok `if` dan
+`else` agar hanya berisi kode yang berbeda di antara kedua kasus</span>
 
-Now the `if` and `else` blocks only return the appropriate values for the
-status line and filename in a tuple; we then use destructuring to assign these
-two values to `status_line` and `filename` using a pattern in the `let`
-statement, as discussed in Chapter 18.
+Sekarang blok `if` dan `else` hanya mengembalikan nilai yang sesuai untuk baris
+status dan nama file dalam sebuah tuple; kita kemudian menggunakan destrukturisasi
+untuk menetapkan kedua nilai ini ke `status_line` dan `filename` menggunakan pola
+dalam pernyataan `let`, seperti yang dibahas di Bab 18.
 
-The previously duplicated code is now outside the `if` and `else` blocks and
-uses the `status_line` and `filename` variables. This makes it easier to see
-the difference between the two cases, and it means we have only one place to
-update the code if we want to change how the file reading and response writing
-work. The behavior of the code in Listing 20-9 will be the same as that in
-Listing 20-8.
+Kode yang sebelumnya terduplikasi kini berada di luar blok `if` dan `else` dan
+menggunakan variabel `status_line` dan `filename`. Ini membuatnya lebih mudah
+untuk melihat perbedaan di antara kedua kasus, dan berarti kita hanya memiliki
+satu tempat untuk memperbarui kode jika kita ingin mengubah cara kerja
+pembacaan file dan penulisan respons. Perilaku kode di Daftar 20-9 akan sama
+dengan yang ada di Daftar 20-8.
 
-Awesome! We now have a simple web server in approximately 40 lines of Rust code
-that responds to one request with a page of content and responds to all other
-requests with a 404 response.
+Luar biasa! Sekarang kita memiliki server web sederhana dalam sekitar 40 baris
+kode Rust yang merespons satu permintaan dengan halaman konten dan merespons
+semua permintaan lainnya dengan respons 404.
 
-Currently, our server runs in a single thread, meaning it can only serve one
-request at a time. Let’s examine how that can be a problem by simulating some
-slow requests. Then we’ll fix it so our server can handle multiple requests at
-once.
+Saat ini, server kita berjalan dalam satu thread, yang berarti hanya dapat
+melayani satu permintaan dalam satu waktu. Mari kita periksa bagaimana hal itu
+dapat menjadi masalah dengan menyimulasikan beberapa permintaan yang lambat.
+Kemudian kita akan memperbaikinya agar server kita dapat menangani beberapa
+permintaan sekaligus.

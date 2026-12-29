@@ -1,255 +1,276 @@
-## Using Trait Objects That Allow for Values of Different Types
+## Menggunakan Objek Trait yang Memungkinkan Nilai dari Berbagai Tipe
 
-In Chapter 8, we mentioned that one limitation of vectors is that they can
-store elements of only one type. We created a workaround in Listing 8-9 where
-we defined a `SpreadsheetCell` enum that had variants to hold integers, floats,
-and text. This meant we could store different types of data in each cell and
-still have a vector that represented a row of cells. This is a perfectly good
-solution when our interchangeable items are a fixed set of types that we know
-when our code is compiled.
+Di Bab 8, kita menyebutkan bahwa salah satu keterbatasan vector adalah vector
+hanya dapat menyimpan elemen dengan satu tipe saja. Kita membuat solusi
+sementara pada Daftar 8-9 di mana kita mendefinisikan enum `SpreadsheetCell` yang
+memiliki varian untuk menampung bilangan bulat, angka floating-point, dan teks.
+Ini berarti kita dapat menyimpan berbagai tipe data di setiap sel dan tetap
+memiliki vector yang merepresentasikan satu baris sel. Ini adalah solusi yang
+sangat baik ketika item-item yang dapat dipertukarkan merupakan sekumpulan tipe
+tetap yang kita ketahui saat kode kita dikompilasi.
 
-However, sometimes we want our library user to be able to extend the set of
-types that are valid in a particular situation. To show how we might achieve
-this, we’ll create an example graphical user interface (GUI) tool that iterates
-through a list of items, calling a `draw` method on each one to draw it to the
-screen—a common technique for GUI tools. We’ll create a library crate called
-`gui` that contains the structure of a GUI library. This crate might include
-some types for people to use, such as `Button` or `TextField`. In addition,
-`gui` users will want to create their own types that can be drawn: for
-instance, one programmer might add an `Image` and another might add a
-`SelectBox`.
+Namun, terkadang kita ingin pengguna pustaka (*library*) kita dapat memperluas
+kumpulan tipe yang valid dalam situasi tertentu. Untuk menunjukkan bagaimana
+kita dapat mencapai hal ini, kita akan membuat contoh perkakas antarmuka
+pengguna grafis (*graphical user interface*, GUI) yang melakukan iterasi melalui
+daftar item, memanggil method `draw` pada masing-masing item untuk
+menggambarnya ke layar—teknik umum untuk perkakas GUI. Kita akan membuat library
+crate bernama `gui` yang berisi struktur pustaka GUI. Crate ini mungkin
+menyertakan beberapa tipe untuk digunakan orang, seperti `Button` atau
+`TextField`. Selain itu, pengguna `gui` akan ingin membuat tipe mereka sendiri
+yang dapat digambar: misalnya, satu pemrogram mungkin menambahkan `Image` dan
+pemrogram lain mungkin menambahkan `SelectBox`.
 
-We won’t implement a fully fledged GUI library for this example but will show
-how the pieces would fit together. At the time of writing the library, we can’t
-know and define all the types other programmers might want to create. But we do
-know that `gui` needs to keep track of many values of different types, and it
-needs to call a `draw` method on each of these differently typed values. It
-doesn’t need to know exactly what will happen when we call the `draw` method,
-just that the value will have that method available for us to call.
+Kita tidak akan mengimplementasikan pustaka GUI secara lengkap untuk contoh ini,
+melainkan akan menunjukkan bagaimana bagian-bagiannya saling terhubung. Pada
+saat menulis pustaka, kita tidak dapat mengetahui dan mendefinisikan semua tipe
+yang mungkin ingin dibuat oleh pemrogram lain. Namun, kita tahu bahwa `gui`
+perlu melacak banyak nilai dari tipe yang berbeda, dan `gui` perlu memanggil
+method `draw` pada masing-masing nilai bertipe berbeda ini. Pustaka tersebut
+tidak perlu tahu persis apa yang akan terjadi ketika kita memanggil method
+`draw`, cukup bahwa nilai tersebut akan memiliki method itu yang tersedia untuk
+kita panggil.
 
-To do this in a language with inheritance, we might define a class named
-`Component` that has a method named `draw` on it. The other classes, such as
-`Button`, `Image`, and `SelectBox`, would inherit from `Component` and thus
-inherit the `draw` method. They could each override the `draw` method to define
-their custom behavior, but the framework could treat all of the types as if
-they were `Component` instances and call `draw` on them. But because Rust
-doesn’t have inheritance, we need another way to structure the `gui` library to
-allow users to extend it with new types.
+Untuk melakukan ini dalam bahasa dengan pewarisan, kita mungkin mendefinisikan
+kelas bernama `Component` yang memiliki method bernama `draw`. Kelas-kelas
+lain, seperti `Button`, `Image`, dan `SelectBox`, akan mewarisi dari `Component`
+dan dengan demikian mewarisi method `draw`. Masing-masing kelas tersebut dapat
+menimpa method `draw` untuk mendefinisikan perilaku khususnya, tetapi framework
+dapat memperlakukan semua tipe tersebut seolah-olah merupakan instans
+`Component` dan memanggil `draw` pada mereka. Namun karena Rust tidak memiliki
+pewarisan, kita memerlukan cara lain untuk menyusun pustaka `gui` agar
+pengguna dapat memperluasnya dengan tipe-tipe baru.
 
-### Defining a Trait for Common Behavior
+### Mendefinisikan Trait untuk Perilaku Umum
 
-To implement the behavior we want `gui` to have, we’ll define a trait named
-`Draw` that will have one method named `draw`. Then we can define a vector that
-takes a _trait object_. A trait object points to both an instance of a type
-implementing our specified trait and a table used to look up trait methods on
-that type at runtime. We create a trait object by specifying some sort of
-pointer, such as a `&` reference or a `Box<T>` smart pointer, then the `dyn`
-keyword, and then specifying the relevant trait. (We’ll talk about the reason
-trait objects must use a pointer in Chapter 19 in the section [“Dynamically
-Sized Types and the `Sized` Trait.”][dynamically-sized]<!-- ignore -->) We can
-use trait objects in place of a generic or concrete type. Wherever we use a
-trait object, Rust’s type system will ensure at compile time that any value
-used in that context will implement the trait object’s trait. Consequently, we
-don’t need to know all the possible types at compile time.
+Untuk mengimplementasikan perilaku yang kita inginkan pada `gui`, kita akan
+mendefinisikan trait bernama `Draw` yang akan memiliki satu method bernama
+`draw`. Kemudian kita dapat mendefinisikan vector yang menerima _objek trait_.
+Sebuah objek trait menunjuk ke instans suatu tipe yang mengimplementasikan trait
+yang kita tentukan sekaligus ke tabel yang digunakan untuk mencari method trait
+pada tipe tersebut pada waktu berjalan. Kita membuat objek trait dengan
+menentukan semacam pointer, seperti reference `&` atau smart pointer `Box<T>`,
+lalu kata kunci `dyn`, dan kemudian menentukan trait yang relevan. (Kita akan
+membahas alasan objek trait harus menggunakan pointer di Bab 19 pada bagian
+[“Tipe Berukuran Dinamis dan Trait `Sized`.”][dynamically-sized]<!-- ignore -->)
+Kita dapat menggunakan objek trait sebagai pengganti tipe generik atau tipe
+konkret. Di mana pun kita menggunakan objek trait, sistem tipe Rust akan
+memastikan pada waktu kompilasi bahwa setiap nilai yang digunakan dalam konteks
+tersebut akan mengimplementasikan trait milik objek trait itu. Akibatnya, kita
+tidak perlu mengetahui semua tipe yang mungkin ada pada waktu kompilasi.
 
-We’ve mentioned that, in Rust, we refrain from calling structs and enums
-“objects” to distinguish them from other languages’ objects. In a struct or
-enum, the data in the struct fields and the behavior in `impl` blocks are
-separated, whereas in other languages, the data and behavior combined into one
-concept is often labeled an object. However, trait objects _are_ more like
-objects in other languages in the sense that they combine data and behavior.
-But trait objects differ from traditional objects in that we can’t add data to
-a trait object. Trait objects aren’t as generally useful as objects in other
-languages: their specific purpose is to allow abstraction across common
-behavior.
+Kita telah menyebutkan bahwa, di Rust, kita menghindari menyebut struct dan enum
+sebagai “objek” untuk membedakannya dari objek pada bahasa lain. Dalam struct
+atau enum, data pada field struct dan perilaku pada blok `impl` dipisahkan,
+sedangkan di bahasa lain, data dan perilaku yang digabungkan menjadi satu konsep
+sering dilabeli sebagai objek. Namun, objek trait _memang_ lebih mirip objek di
+bahasa lain dalam arti bahwa keduanya menggabungkan data dan perilaku. Tetapi
+objek trait berbeda dari objek tradisional karena kita tidak dapat menambahkan
+data ke objek trait. Objek trait tidak berguna secara umum seperti objek di
+bahasa lain: tujuan spesifiknya adalah memungkinkan abstraksi di seluruh
+perilaku yang sama.
 
-Listing 17-3 shows how to define a trait named `Draw` with one method named
-`draw`:
+Daftar 17-3 menunjukkan cara mendefinisikan trait bernama `Draw` dengan satu
+method bernama `draw`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-03/src/lib.rs}}
 ```
 
-<span class="caption">Listing 17-3: Definition of the `Draw` trait</span>
+<span class="caption">Daftar 17-3: Definisi trait `Draw`</span>
 
-This syntax should look familiar from our discussions on how to define traits
-in Chapter 10. Next comes some new syntax: Listing 17-4 defines a struct named
-`Screen` that holds a vector named `components`. This vector is of type
-`Box<dyn Draw>`, which is a trait object; it’s a stand-in for any type inside
-a `Box` that implements the `Draw` trait.
+Sintaks ini seharusnya terlihat akrab dari pembahasan kita tentang cara
+mendefinisikan trait di Bab 10. Berikutnya ada sintaks baru: Daftar 17-4
+mendefinisikan struct bernama `Screen` yang menampung vector bernama
+`components`. Vector ini bertipe `Box<dyn Draw>`, yang merupakan objek trait;
+ini adalah pengganti untuk tipe apa pun di dalam `Box` yang mengimplementasikan
+trait `Draw`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-04/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-4: Definition of the `Screen` struct with a
-`components` field holding a vector of trait objects that implement the `Draw`
-trait</span>
+<span class="caption">Daftar 17-4: Definisi struct `Screen` dengan field
+`components` yang menampung vector objek trait yang mengimplementasikan trait
+`Draw`</span>
 
-On the `Screen` struct, we’ll define a method named `run` that will call the
-`draw` method on each of its `components`, as shown in Listing 17-5:
+Pada struct `Screen`, kita akan mendefinisikan method bernama `run` yang akan
+memanggil method `draw` pada setiap elemen `components`-nya, seperti yang
+ditunjukkan pada Daftar 17-5:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-05/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-5: A `run` method on `Screen` that calls the
-`draw` method on each component</span>
+<span class="caption">Daftar 17-5: Method `run` pada `Screen` yang memanggil
+method `draw` pada setiap komponen</span>
 
-This works differently from defining a struct that uses a generic type
-parameter with trait bounds. A generic type parameter can only be substituted
-with one concrete type at a time, whereas trait objects allow for multiple
-concrete types to fill in for the trait object at runtime. For example, we
-could have defined the `Screen` struct using a generic type and a trait bound
-as in Listing 17-6:
+Cara ini bekerja secara berbeda dari mendefinisikan struct yang menggunakan
+parameter tipe generik dengan trait bound. Parameter tipe generik hanya dapat
+digantikan dengan satu tipe konkret pada satu waktu, sedangkan objek trait
+memungkinkan beberapa tipe konkret untuk mengisi objek trait tersebut pada
+waktu berjalan. Misalnya, kita bisa saja mendefinisikan struct `Screen`
+menggunakan tipe generik dan trait bound seperti pada Daftar 17-6:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-06/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-6: An alternate implementation of the `Screen`
-struct and its `run` method using generics and trait bounds</span>
+<span class="caption">Daftar 17-6: Implementasi alternatif dari struct `Screen`
+dan method `run`-nya menggunakan generik dan trait bound</span>
 
-This restricts us to a `Screen` instance that has a list of components all of
-type `Button` or all of type `TextField`. If you’ll only ever have homogeneous
-collections, using generics and trait bounds is preferable because the
-definitions will be monomorphized at compile time to use the concrete types.
+Ini membatasi kita pada instans `Screen` yang memiliki daftar komponen yang
+semuanya bertipe `Button` atau semuanya bertipe `TextField`. Jika Anda hanya
+akan memiliki koleksi yang homogen, menggunakan generik dan trait bound lebih
+disukai karena definisinya akan dimonomorfisasi pada waktu kompilasi untuk
+menggunakan tipe konkret.
 
-On the other hand, with the method using trait objects, one `Screen` instance
-can hold a `Vec<T>` that contains a `Box<Button>` as well as a
-`Box<TextField>`. Let’s look at how this works, and then we’ll talk about the
-runtime performance implications.
+Di sisi lain, dengan metode menggunakan objek trait, satu instans `Screen`
+dapat menampung `Vec<T>` yang berisi `Box<Button>` sekaligus `Box<TextField>`.
+Mari kita lihat bagaimana cara kerjanya, lalu kita akan membahas implikasi
+performa waktu berjalannya.
 
-### Implementing the Trait
+### Mengimplementasikan Trait
 
-Now we’ll add some types that implement the `Draw` trait. We’ll provide the
-`Button` type. Again, actually implementing a GUI library is beyond the scope
-of this book, so the `draw` method won’t have any useful implementation in its
-body. To imagine what the implementation might look like, a `Button` struct
-might have fields for `width`, `height`, and `label`, as shown in Listing 17-7:
+Sekarang kita akan menambahkan beberapa tipe yang mengimplementasikan trait
+`Draw`. Kita akan menyediakan tipe `Button`. Sekali lagi, mengimplementasikan
+pustaka GUI secara nyata berada di luar cakupan buku ini, sehingga method `draw`
+tidak akan memiliki implementasi yang berguna di dalam tubuhnya. Untuk
+membayangkan seperti apa implementasinya nanti, struct `Button` mungkin
+memiliki field untuk `width`, `height`, dan `label`, seperti yang ditunjukkan
+pada Daftar 17-7:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-07/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-7: A `Button` struct that implements the
-`Draw` trait</span>
+<span class="caption">Daftar 17-7: Struct `Button` yang mengimplementasikan trait
+`Draw`</span>
 
-The `width`, `height`, and `label` fields on `Button` will differ from the
-fields on other components; for example, a `TextField` type might have those
-same fields plus a `placeholder` field. Each of the types we want to draw on
-the screen will implement the `Draw` trait but will use different code in the
-`draw` method to define how to draw that particular type, as `Button` has here
-(without the actual GUI code, as mentioned). The `Button` type, for instance,
-might have an additional `impl` block containing methods related to what
-happens when a user clicks the button. These kinds of methods won’t apply to
-types like `TextField`.
+Field `width`, `height`, dan `label` pada `Button` akan berbeda dari field pada
+komponen lain; misalnya, tipe `TextField` mungkin memiliki field yang sama
+ditambah field `placeholder`. Setiap tipe yang ingin kita gambar di layar akan
+mengimplementasikan trait `Draw`, tetapi akan menggunakan kode yang berbeda di
+dalam method `draw` untuk mendefinisikan cara menggambar tipe tersebut, seperti
+yang dimiliki `Button` di sini (tanpa kode GUI yang sebenarnya, seperti yang
+telah disebutkan). Tipe `Button`, misalnya, mungkin memiliki blok `impl`
+tambahan yang berisi method terkait apa yang terjadi saat pengguna mengklik
+tombol. Method semacam ini tidak akan berlaku untuk tipe seperti `TextField`.
 
-If someone using our library decides to implement a `SelectBox` struct that has
-`width`, `height`, and `options` fields, they implement the `Draw` trait on the
-`SelectBox` type as well, as shown in Listing 17-8:
+Jika seseorang yang menggunakan pustaka kita memutuskan untuk
+mengimplementasikan struct `SelectBox` yang memiliki field `width`, `height`,
+dan `options`, mereka juga mengimplementasikan trait `Draw` pada tipe
+`SelectBox`, seperti yang ditunjukkan pada Daftar 17-8:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-08/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 17-8: Another crate using `gui` and implementing
-the `Draw` trait on a `SelectBox` struct</span>
+<span class="caption">Daftar 17-8: Crate lain yang menggunakan `gui` dan
+mengimplementasikan trait `Draw` pada struct `SelectBox`</span>
 
-Our library’s user can now write their `main` function to create a `Screen`
-instance. To the `Screen` instance, they can add a `SelectBox` and a `Button`
-by putting each in a `Box<T>` to become a trait object. They can then call the
-`run` method on the `Screen` instance, which will call `draw` on each of the
-components. Listing 17-9 shows this implementation:
+Pengguna pustaka kita sekarang dapat menulis fungsi `main` mereka untuk membuat
+instans `Screen`. Ke dalam instans `Screen` tersebut, mereka dapat menambahkan
+`SelectBox` dan `Button` dengan meletakkan masing-masing di dalam `Box<T>` agar
+menjadi objek trait. Mereka kemudian dapat memanggil method `run` pada instans
+`Screen`, yang akan memanggil `draw` pada setiap komponen. Daftar 17-9
+menunjukkan implementasi ini:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-09/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 17-9: Using trait objects to store values of
-different types that implement the same trait</span>
+<span class="caption">Daftar 17-9: Menggunakan objek trait untuk menyimpan nilai
+dari tipe berbeda yang mengimplementasikan trait yang sama</span>
 
-When we wrote the library, we didn’t know that someone might add the
-`SelectBox` type, but our `Screen` implementation was able to operate on the
-new type and draw it because `SelectBox` implements the `Draw` trait, which
-means it implements the `draw` method.
+Ketika kita menulis pustaka tersebut, kita tidak tahu bahwa seseorang mungkin
+menambahkan tipe `SelectBox`, tetapi implementasi `Screen` kita mampu beroperasi
+pada tipe baru tersebut dan menggambarnya karena `SelectBox` mengimplementasikan
+trait `Draw`, yang berarti ia mengimplementasikan method `draw`.
 
-This concept—of being concerned only with the messages a value responds to
-rather than the value’s concrete type—is similar to the concept of _duck
-typing_ in dynamically typed languages: if it walks like a duck and quacks
-like a duck, then it must be a duck! In the implementation of `run` on `Screen`
-in Listing 17-5, `run` doesn’t need to know what the concrete type of each
-component is. It doesn’t check whether a component is an instance of a `Button`
-or a `SelectBox`, it just calls the `draw` method on the component. By
-specifying `Box<dyn Draw>` as the type of the values in the `components`
-vector, we’ve defined `Screen` to need values that we can call the `draw`
-method on.
+Konsep ini—yang hanya memedulikan pesan apa yang direspons oleh suatu nilai
+alih-alih tipe konkret nilai tersebut—mirip dengan konsep _duck typing_ dalam
+bahasa bertipe dinamis: jika ia berjalan seperti bebek dan bersuara seperti
+bebek, maka ia pasti bebek! Dalam implementasi `run` pada `Screen` di Daftar
+17-5, `run` tidak perlu mengetahui apa tipe konkret dari masing-masing
+komponen. Ia tidak memeriksa apakah suatu komponen merupakan instans `Button`
+atau `SelectBox`, ia cukup memanggil method `draw` pada komponen tersebut.
+Dengan menentukan `Box<dyn Draw>` sebagai tipe nilai dalam vector
+`components`, kita telah mendefinisikan `Screen` agar membutuhkan nilai yang
+padanya kita dapat memanggil method `draw`.
 
-The advantage of using trait objects and Rust’s type system to write code
-similar to code using duck typing is that we never have to check whether a
-value implements a particular method at runtime or worry about getting errors
-if a value doesn’t implement a method but we call it anyway. Rust won’t compile
-our code if the values don’t implement the traits that the trait objects need.
+Keuntungan menggunakan objek trait dan sistem tipe Rust untuk menulis kode yang
+mirip dengan kode yang menggunakan *duck typing* adalah kita tidak pernah harus
+memeriksa apakah suatu nilai mengimplementasikan method tertentu pada waktu
+berjalan atau khawatir mendapatkan kesalahan jika suatu nilai tidak
+mengimplementasikan suatu method tetapi kita tetap memanggilnya. Rust tidak akan
+mengompilasi kode kita jika nilai-nilai tersebut tidak mengimplementasikan trait
+yang dibutuhkan oleh objek trait.
 
-For example, Listing 17-10 shows what happens if we try to create a `Screen`
-with a `String` as a component:
+Sebagai contoh, Daftar 17-10 menunjukkan apa yang terjadi jika kita mencoba
+membuat `Screen` dengan `String` sebagai komponennya:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-10/src/main.rs}}
 ```
 
-<span class="caption">Listing 17-10: Attempting to use a type that doesn’t
-implement the trait object’s trait</span>
+<span class="caption">Daftar 17-10: Mencoba menggunakan tipe yang tidak
+mengimplementasikan trait milik objek trait</span>
 
-We’ll get this error because `String` doesn’t implement the `Draw` trait:
+Kita akan mendapatkan kesalahan ini karena `String` tidak mengimplementasikan
+trait `Draw`:
 
 ```console
 {{#include ../../listings/ch17-oop/listing-17-10/output.txt}}
 ```
 
-This error lets us know that either we’re passing something to `Screen` we
-didn’t mean to pass and so should pass a different type or we should implement
-`Draw` on `String` so that `Screen` is able to call `draw` on it.
+Kesalahan ini memberi tahu kita bahwa entah kita meneruskan sesuatu ke `Screen`
+yang tidak bermaksud kita teruskan sehingga seharusnya meneruskan tipe yang
+berbeda, atau kita harus mengimplementasikan `Draw` pada `String` agar `Screen`
+dapat memanggil `draw` padanya.
 
-### Trait Objects Perform Dynamic Dispatch
+### Objek Trait Melakukan Dynamic Dispatch
 
-Recall in the [“Performance of Code Using
-Generics”][performance-of-code-using-generics]<!-- ignore --> section in
-Chapter 10 our discussion on the monomorphization process performed by the
-compiler when we use trait bounds on generics: the compiler generates
-nongeneric implementations of functions and methods for each concrete type that
-we use in place of a generic type parameter. The code that results from
-monomorphization is doing _static dispatch_, which is when the compiler knows
-what method you’re calling at compile time. This is opposed to _dynamic
-dispatch_, which is when the compiler can’t tell at compile time which method
-you’re calling. In dynamic dispatch cases, the compiler emits code that at
-runtime will figure out which method to call.
+Ingat kembali di bagian [“Performa Kode Menggunakan
+Generik”][performance-of-code-using-generics]<!-- ignore --> di Bab 10 pembahasan
+kita mengenai proses monomorfisasi yang dilakukan oleh kompiler saat kita
+menggunakan trait bound pada generik: kompiler menghasilkan implementasi
+nongenerik dari fungsi dan method untuk setiap tipe konkret yang kita gunakan
+sebagai pengganti parameter tipe generik. Kode yang dihasilkan dari
+monomorfisasi melakukan _static dispatch_, yaitu saat kompiler mengetahui method
+apa yang Anda panggil pada waktu kompilasi. Hal ini berlawanan dengan _dynamic
+dispatch_, yaitu saat kompiler tidak dapat memastikan pada waktu kompilasi
+method mana yang Anda panggil. Dalam kasus *dynamic dispatch*, kompiler
+menghasilkan kode yang pada waktu berjalan akan mencari tahu method mana yang
+harus dipanggil.
 
-When we use trait objects, Rust must use dynamic dispatch. The compiler doesn’t
-know all the types that might be used with the code that’s using trait objects,
-so it doesn’t know which method implemented on which type to call. Instead, at
-runtime, Rust uses the pointers inside the trait object to know which method to
-call. This lookup incurs a runtime cost that doesn’t occur with static
-dispatch. Dynamic dispatch also prevents the compiler from choosing to inline a
-method’s code, which in turn prevents some optimizations. However, we did get
-extra flexibility in the code that we wrote in Listing 17-5 and were able to
-support in Listing 17-9, so it’s a trade-off to consider.
+Ketika kita menggunakan objek trait, Rust harus menggunakan *dynamic dispatch*.
+Kompiler tidak mengetahui semua tipe yang mungkin digunakan dengan kode yang
+memakai objek trait, sehingga ia tidak tahu method mana yang diimplementasikan
+pada tipe mana yang harus dipanggil. Sebagai gantinya, pada waktu berjalan, Rust
+menggunakan pointer di dalam objek trait untuk mengetahui method mana yang harus
+dipanggil. Pencarian (*lookup*) ini menimbulkan biaya waktu berjalan yang tidak
+terjadi pada *static dispatch*. *Dynamic dispatch* juga mencegah kompiler
+memilih untuk melakukan *inline* terhadap kode suatu method, yang pada gilirannya
+mencegah beberapa optimasi. Namun, kita memperoleh fleksibilitas ekstra dalam
+kode yang kita tulis di Daftar 17-5 dan mampu mendukungnya di Daftar 17-9, jadi
+ini adalah pertukaran (*trade-off*) yang perlu dipertimbangkan.
 
-[performance-of-code-using-generics]: ch10-01-syntax.html#performance-of-code-using-generics
-[dynamically-sized]: ch19-04-advanced-types.html#dynamically-sized-types-and-the-sized-trait
+[performance-of-code-using-generics]: ch10-01-syntax.html#performa-kode-yang-menggunakan-generik
+[dynamically-sized]: ch19-04-advanced-types.html#tipe-berukuran-dinamis-dan-trait-sized

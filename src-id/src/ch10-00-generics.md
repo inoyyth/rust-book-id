@@ -1,118 +1,130 @@
-# Generic Types, Traits, and Lifetimes
+# Tipe Generik, Trait, dan Lifetime
 
-Every programming language has tools for effectively handling the duplication
-of concepts. In Rust, one such tool is _generics_: abstract stand-ins for
-concrete types or other properties. We can express the behavior of generics or
-how they relate to other generics without knowing what will be in their place
-when compiling and running the code.
+Setiap bahasa pemrograman memiliki alat untuk menangani duplikasi konsep secara
+efektif. Di Rust, salah satu alat tersebut adalah _generics_ (generik):
+pengganti abstrak untuk tipe konkret atau properti lainnya. Kita dapat
+mengekspresikan perilaku generik atau bagaimana mereka berhubungan dengan
+generik lain tanpa mengetahui apa yang akan menggantikannya saat mengompilasi
+dan menjalankan kode.
 
-Functions can take parameters of some generic type, instead of a concrete type
-like `i32` or `String`, in the same way a function takes parameters with
-unknown values to run the same code on multiple concrete values. In fact, we’ve
-already used generics in Chapter 6 with `Option<T>`, Chapter 8 with `Vec<T>`
-and `HashMap<K, V>`, and Chapter 9 with `Result<T, E>`. In this chapter, you’ll
-explore how to define your own types, functions, and methods with generics!
+Fungsi dapat menerima parameter bertipe generik tertentu, alih-alih tipe konkret
+seperti `i32` atau `String`, dengan cara yang sama seperti fungsi menerima
+parameter dengan nilai yang tidak diketahui untuk menjalankan kode yang sama
+pada beberapa nilai konkret. Faktanya, kita sudah menggunakan generik di Bab 6
+dengan `Option<T>`, Bab 8 dengan `Vec<T>` dan `HashMap<K, V>`, serta Bab 9 dengan
+`Result<T, E>`. Dalam bab ini, Anda akan mengeksplorasi cara mendefinisikan
+tipe, fungsi, dan method Anda sendiri menggunakan generik!
 
-First, we’ll review how to extract a function to reduce code duplication. We’ll
-then use the same technique to make a generic function from two functions that
-differ only in the types of their parameters. We’ll also explain how to use
-generic types in struct and enum definitions.
+Pertama, kita akan meninjau cara mengekstrak sebuah fungsi untuk mengurangi
+duplikasi kode. Kemudian kita akan menggunakan teknik yang sama untuk membuat
+fungsi generik dari dua fungsi yang hanya berbeda pada tipe parameternya. Kita
+juga akan menjelaskan cara menggunakan tipe generik dalam definisi struct dan
+enum.
 
-Then you’ll learn how to use _traits_ to define behavior in a generic way. You
-can combine traits with generic types to constrain a generic type to accept
-only those types that have a particular behavior, as opposed to just any type.
+Selanjutnya, Anda akan mempelajari cara menggunakan _trait_ untuk mendefinisikan
+perilaku secara generik. Anda dapat menggabungkan trait dengan tipe generik
+untuk membatasi tipe generik agar hanya menerima tipe yang memiliki perilaku
+tertentu, bukan sembarang tipe.
 
-Finally, we’ll discuss _lifetimes_: a variety of generics that give the
-compiler information about how references relate to each other. Lifetimes allow
-us to give the compiler enough information about borrowed values so that it can
-ensure references will be valid in more situations than it could without our
-help.
+Terakhir, kita akan membahas _lifetime_: variasi dari generik yang memberi
+informasi kepada kompiler tentang bagaimana reference berhubungan satu sama
+lain. Lifetime memungkinkan kita memberi kompiler cukup informasi tentang nilai
+yang dipinjam (_borrowed_) sehingga kompiler dapat memastikan reference akan
+valid dalam lebih banyak situasi daripada yang dapat dilakukannya tanpa bantuan
+kita.
 
-## Removing Duplication by Extracting a Function
+## Menghapus Duplikasi dengan Mengekstrak Fungsi
 
-Generics allow us to replace specific types with a placeholder that represents
-multiple types to remove code duplication. Before diving into generics syntax,
-then, let’s first look at how to remove duplication in a way that doesn’t
-involve generic types by extracting a function that replaces specific values
-with a placeholder that represents multiple values. Then we’ll apply the same
-technique to extract a generic function! By looking at how to recognize
-duplicated code you can extract into a function, you’ll start to recognize
-duplicated code that can use generics.
+Generik memungkinkan kita mengganti tipe tertentu dengan placeholder yang
+mewakili berbagai tipe untuk menghapus duplikasi kode. Namun, sebelum mendalami
+sintaks generik, mari kita lihat terlebih dahulu cara menghapus duplikasi tanpa
+melibatkan tipe generik, yaitu dengan mengekstrak fungsi yang mengganti nilai
+spesifik dengan placeholder yang mewakili banyak nilai. Setelah itu, kita akan
+menerapkan teknik yang sama untuk mengekstrak fungsi generik! Dengan mempelajari
+cara mengenali kode duplikat yang dapat diekstrak menjadi fungsi, Anda akan mulai
+mengenali kode duplikat yang dapat menggunakan generik.
 
-We begin with the short program in Listing 10-1 that finds the largest number
-in a list.
+Kita mulai dengan program singkat di Daftar 10-1 yang mencari angka terbesar
+dalam sebuah daftar.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-01/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 10-1: Finding the largest number in a list of
-numbers</span>
+<span class="caption">Daftar 10-1: Mencari angka terbesar dalam sebuah daftar
+angka</span>
 
-We store a list of integers in the variable `number_list` and place a reference
-to the first number in the list in a variable named `largest`. We then iterate
-through all the numbers in the list, and if the current number is greater than
-the number stored in `largest`, replace the reference in that variable.
-However, if the current number is less than or equal to the largest number seen
-so far, the variable doesn’t change, and the code moves on to the next number
-in the list. After considering all the numbers in the list, `largest` should
-refer to the largest number, which in this case is 100.
+Kita menyimpan daftar bilangan bulat dalam variabel `number_list` dan menaruh
+reference ke angka pertama dalam daftar tersebut ke dalam variabel bernama
+`largest`. Kita kemudian melakukan iterasi melalui semua angka dalam daftar, dan
+jika angka saat ini lebih besar daripada angka yang disimpan di `largest`, kita
+mengganti reference di variabel tersebut. Namun, jika angka saat ini lebih kecil
+dari atau sama dengan angka terbesar yang pernah dilihat sejauh ini, variabel
+tersebut tidak berubah, dan kode berlanjut ke angka berikutnya dalam daftar.
+Setelah memeriksa semua angka dalam daftar, `largest` seharusnya merujuk ke
+angka terbesar, yang dalam kasus ini adalah 100.
 
-We've now been tasked with finding the largest number in two different lists of
-numbers. To do so, we can choose to duplicate the code in Listing 10-1 and use
-the same logic at two different places in the program, as shown in Listing 10-2.
+Sekarang kita ditugaskan untuk mencari angka terbesar dalam dua daftar angka
+yang berbeda. Untuk melakukannya, kita dapat memilih untuk menduplikasi kode di
+Daftar 10-1 dan menggunakan logika yang sama di dua tempat berbeda dalam
+program, seperti yang ditunjukkan pada Daftar 10-2.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-02/src/main.rs}}
 ```
 
-<span class="caption">Listing 10-2: Code to find the largest number in _two_
-lists of numbers</span>
+<span class="caption">Daftar 10-2: Kode untuk mencari angka terbesar dalam
+_dua_ daftar angka</span>
 
-Although this code works, duplicating code is tedious and error prone. We also
-have to remember to update the code in multiple places when we want to change
-it.
+Meskipun kode ini berfungsi, menduplikasi kode itu melelahkan dan rentan
+terhadap kesalahan. Kita juga harus ingat untuk memperbarui kode di beberapa
+tempat saat kita ingin mengubahnya.
 
-To eliminate this duplication, we’ll create an abstraction by defining a
-function that operates on any list of integers passed in a parameter. This
-solution makes our code clearer and lets us express the concept of finding the
-largest number in a list abstractly.
+Untuk menghilangkan duplikasi ini, kita akan membuat abstraksi dengan
+mendefinisikan fungsi yang beroperasi pada daftar bilangan bulat apa pun yang
+diberikan melalui parameter. Solusi ini membuat kode kita lebih jelas dan
+memungkinkan kita mengekspresikan konsep mencari angka terbesar dalam daftar
+secara abstrak.
 
-In Listing 10-3, we extract the code that finds the largest number into a
-function named `largest`. Then we call the function to find the largest number
-in the two lists from Listing 10-2. We could also use the function on any other
-list of `i32` values we might have in the future.
+Pada Daftar 10-3, kita mengekstrak kode yang mencari angka terbesar ke dalam
+fungsi bernama `largest`. Lalu kita memanggil fungsi tersebut untuk mencari
+angka terbesar di kedua daftar dari Daftar 10-2. Kita juga dapat menggunakan
+fungsi ini pada daftar nilai `i32` lainnya yang mungkin kita miliki di masa
+mendatang.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch10-generic-types-traits-and-lifetimes/listing-10-03/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 10-3: Abstracted code to find the largest number
-in two lists</span>
+<span class="caption">Daftar 10-3: Kode yang diabstraksikan untuk mencari angka
+terbesar dalam dua daftar</span>
 
-The `largest` function has a parameter called `list`, which represents any
-concrete slice of `i32` values we might pass into the function. As a result,
-when we call the function, the code runs on the specific values that we pass
-in.
+Fungsi `largest` memiliki parameter bernama `list`, yang mewakili slice konkret
+nilai `i32` apa pun yang mungkin kita berikan ke fungsi tersebut. Hasilnya,
+saat kita memanggil fungsi ini, kode dijalankan pada nilai spesifik yang kita
+berikan.
 
-In summary, here are the steps we took to change the code from Listing 10-2 to
-Listing 10-3:
+Singkatnya, berikut adalah langkah-langkah yang kita ambil untuk mengubah kode
+dari Daftar 10-2 menjadi Daftar 10-3:
 
-1. Identify duplicate code.
-2. Extract the duplicate code into the body of the function and specify the
-   inputs and return values of that code in the function signature.
-3. Update the two instances of duplicated code to call the function instead.
+1. Mengidentifikasi kode yang terduplikasi.
+2. Mengekstrak kode yang terduplikasi ke dalam badan fungsi dan menentukan input
+   serta nilai kembalian kode tersebut pada signature fungsi.
+3. Memperbarui kedua bagian kode yang terduplikasi agar memanggil fungsi
+   tersebut sebagai gantinya.
 
-Next, we’ll use these same steps with generics to reduce code duplication. In
-the same way that the function body can operate on an abstract `list` instead
-of specific values, generics allow code to operate on abstract types.
+Selanjutnya, kita akan menggunakan langkah-langkah yang sama ini dengan generik
+untuk mengurangi duplikasi kode. Dengan cara yang sama seperti badan fungsi
+dapat beroperasi pada `list` yang abstrak alih-alih nilai spesifik, generik
+memungkinkan kode beroperasi pada tipe yang abstrak.
 
-For example, say we had two functions: one that finds the largest item in a
-slice of `i32` values and one that finds the largest item in a slice of `char`
-values. How would we eliminate that duplication? Let’s find out!
+Sebagai contoh, misalkan kita memiliki dua fungsi: satu yang mencari item
+terbesar dalam slice nilai `i32` dan satu lagi yang mencari item terbesar dalam
+slice nilai `char`. Bagaimana kita menghilangkan duplikasi tersebut? Mari kita
+cari tahu!

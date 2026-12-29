@@ -1,128 +1,137 @@
-## Advanced Functions and Closures
+## Fungsi Lanjutan dan Closure
 
-This section explores some advanced features related to functions and closures,
-including function pointers and returning closures.
+Bagian ini mengeksplorasi beberapa fitur lanjutan terkait fungsi dan closure,
+termasuk pointer fungsi (_function pointer_) dan mengembalikan closure.
 
-### Function Pointers
+### Pointer Fungsi
 
-We’ve talked about how to pass closures to functions; you can also pass regular
-functions to functions! This technique is useful when you want to pass a
-function you’ve already defined rather than defining a new closure. Functions
-coerce to the type `fn` (with a lowercase f), not to be confused with the `Fn`
-closure trait. The `fn` type is called a _function pointer_. Passing functions
-with function pointers will allow you to use functions as arguments to other
-functions.
+Kita telah membahas cara meneruskan closure ke fungsi; Anda juga dapat
+meneruskan fungsi biasa ke fungsi! Teknik ini berguna ketika Anda ingin
+meneruskan fungsi yang sudah Anda definisikan alih-alih mendefinisikan closure
+baru. Fungsi mengalami koersi ke tipe `fn` (dengan huruf f kecil), jangan
+keliru dengan trait closure `Fn`. Tipe `fn` disebut _pointer fungsi_ (_function
+pointer_). Meneruskan fungsi dengan pointer fungsi akan memungkinkan Anda
+menggunakan fungsi sebagai argumen untuk fungsi lain.
 
-The syntax for specifying that a parameter is a function pointer is similar to
-that of closures, as shown in Listing 19-27, where we’ve defined a function
-`add_one` that adds one to its parameter. The function `do_twice` takes two
-parameters: a function pointer to any function that takes an `i32` parameter
-and returns an `i32`, and one `i32` value. The `do_twice` function calls the
-function `f` twice, passing it the `arg` value, then adds the two function call
-results together. The `main` function calls `do_twice` with the arguments
-`add_one` and `5`.
+Sintaks untuk menentukan bahwa suatu parameter adalah pointer fungsi mirip
+dengan sintaks closure, seperti yang ditunjukkan pada Daftar 19-27, di mana
+kita telah mendefinisikan fungsi `add_one` yang menambahkan satu ke
+parameternya. Fungsi `do_twice` menerima dua parameter: pointer fungsi ke fungsi
+apa pun yang menerima parameter `i32` dan mengembalikan `i32`, serta satu nilai
+`i32`. Fungsi `do_twice` memanggil fungsi `f` dua kali dengan meneruskan nilai
+`arg`, lalu menjumlahkan hasil dari kedua pemanggilan fungsi tersebut. Fungsi
+`main` memanggil `do_twice` dengan argumen `add_one` dan `5`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch19-advanced-features/listing-19-27/src/main.rs}}
 ```
 
-<span class="caption">Listing 19-27: Using the `fn` type to accept a function
-pointer as an argument</span>
+<span class="caption">Daftar 19-27: Menggunakan tipe `fn` untuk menerima
+pointer fungsi sebagai argumen</span>
 
-This code prints `The answer is: 12`. We specify that the parameter `f` in
-`do_twice` is an `fn` that takes one parameter of type `i32` and returns an
-`i32`. We can then call `f` in the body of `do_twice`. In `main`, we can pass
-the function name `add_one` as the first argument to `do_twice`.
+Kode ini mencetak `The answer is: 12`. Kita menentukan bahwa parameter `f` dalam
+`do_twice` adalah sebuah `fn` yang menerima satu parameter bertipe `i32` dan
+mengembalikan `i32`. Kita kemudian dapat memanggil `f` di dalam tubuh
+`do_twice`. Di dalam `main`, kita dapat meneruskan nama fungsi `add_one` sebagai
+argumen pertama ke `do_twice`.
 
-Unlike closures, `fn` is a type rather than a trait, so we specify `fn` as the
-parameter type directly rather than declaring a generic type parameter with one
-of the `Fn` traits as a trait bound.
+Tidak seperti closure, `fn` adalah sebuah tipe alih-alih trait, jadi kita
+menentukan `fn` sebagai tipe parameter secara langsung alih-alih
+mendeklarasikan parameter tipe generik dengan salah satu trait `Fn` sebagai
+trait bound.
 
-Function pointers implement all three of the closure traits (`Fn`, `FnMut`, and
-`FnOnce`), meaning you can always pass a function pointer as an argument for a
-function that expects a closure. It’s best to write functions using a generic
-type and one of the closure traits so your functions can accept either
-functions or closures.
+Pointer fungsi mengimplementasikan ketiga trait closure (`Fn`, `FnMut`, dan
+`FnOnce`), yang berarti Anda selalu dapat meneruskan pointer fungsi sebagai
+argumen untuk fungsi yang mengharapkan closure. Sebaiknya tulis fungsi
+menggunakan tipe generik dan salah satu trait closure agar fungsi Anda dapat
+menerima baik fungsi biasa maupun closure.
 
-That said, one example of where you would want to only accept `fn` and not
-closures is when interfacing with external code that doesn’t have closures: C
-functions can accept functions as arguments, but C doesn’t have closures.
+Meskipun demikian, salah satu contoh di mana Anda hanya ingin menerima `fn` dan
+bukan closure adalah saat berinteraksi dengan kode eksternal yang tidak memiliki
+closure: fungsi C dapat menerima fungsi sebagai argumen, tetapi C tidak memiliki
+closure.
 
-As an example of where you could use either a closure defined inline or a named
-function, let’s look at a use of the `map` method provided by the `Iterator`
-trait in the standard library. To use the `map` function to turn a vector of
-numbers into a vector of strings, we could use a closure, like this:
+Sebagai contoh di mana Anda dapat menggunakan closure yang didefinisikan secara
+inline atau fungsi bernama, mari kita lihat penggunaan method `map` yang
+disediakan oleh trait `Iterator` di pustaka standar. Untuk menggunakan fungsi
+`map` guna mengubah vector angka menjadi vector string, kita dapat menggunakan
+closure, seperti ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch19-advanced-features/no-listing-15-map-closure/src/main.rs:here}}
 ```
 
-Or we could name a function as the argument to `map` instead of the closure,
-like this:
+Atau kita dapat menyebutkan nama fungsi sebagai argumen untuk `map` alih-alih
+closure, seperti ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch19-advanced-features/no-listing-16-map-function/src/main.rs:here}}
 ```
 
-Note that we must use the fully qualified syntax that we talked about earlier
-in the [“Advanced Traits”][advanced-traits]<!-- ignore --> section because
-there are multiple functions available named `to_string`. Here, we’re using the
-`to_string` function defined in the `ToString` trait, which the standard
-library has implemented for any type that implements `Display`.
+Perhatikan bahwa kita harus menggunakan sintaks terkualifikasi penuh yang kita
+bahas sebelumnya pada bagian [“Trait Lanjutan”][advanced-traits]<!-- ignore -->
+karena ada beberapa fungsi bernama `to_string` yang tersedia. Di sini, kita
+menggunakan fungsi `to_string` yang didefinisikan dalam trait `ToString`, yang
+telah diimplementasikan oleh pustaka standar untuk setiap tipe yang
+mengimplementasikan `Display`.
 
-Recall from the [“Enum values”][enum-values]<!-- ignore --> section of Chapter
-6 that the name of each enum variant that we define also becomes an initializer
-function. We can use these initializer functions as function pointers that
-implement the closure traits, which means we can specify the initializer
-functions as arguments for methods that take closures, like so:
+Ingat dari bagian [“Nilai Enum”][enum-values]<!-- ignore --> di Bab 6 bahwa nama
+dari setiap varian enum yang kita definisikan juga menjadi fungsi penginisialisasi
+(_initializer function_). Kita dapat menggunakan fungsi-fungsi penginisialisasi
+ini sebagai pointer fungsi yang mengimplementasikan trait closure, yang berarti
+kita dapat menentukan fungsi penginisialisasi sebagai argumen untuk method yang
+menerima closure, seperti ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch19-advanced-features/no-listing-17-map-initializer/src/main.rs:here}}
 ```
 
-Here we create `Status::Value` instances using each `u32` value in the range
-that `map` is called on by using the initializer function of `Status::Value`.
-Some people prefer this style, and some people prefer to use closures. They
-compile to the same code, so use whichever style is clearer to you.
+Di sini kita membuat instance `Status::Value` menggunakan setiap nilai `u32`
+dalam rentang tempat `map` dipanggil dengan memanfaatkan fungsi penginisialisasi
+dari `Status::Value`. Sebagian orang lebih menyukai gaya ini, dan sebagian
+lainnya lebih menyukai penggunaan closure. Keduanya dikompilasi menjadi kode
+yang sama, jadi gunakan gaya mana pun yang lebih jelas bagi Anda.
 
-### Returning Closures
+### Mengembalikan Closure
 
-Closures are represented by traits, which means you can’t return closures
-directly. In most cases where you might want to return a trait, you can instead
-use the concrete type that implements the trait as the return value of the
-function. However, you can’t do that with closures because they don’t have a
-concrete type that is returnable; you’re not allowed to use the function
-pointer `fn` as a return type, for example.
+Closure direpresentasikan oleh trait, yang berarti Anda tidak dapat mengembalikan
+closure secara langsung. Dalam kebanyakan kasus di mana Anda mungkin ingin
+mengembalikan suatu trait, Anda dapat menggunakan tipe konkret yang
+mengimplementasikan trait tersebut sebagai nilai kembalian fungsi. Namun, Anda
+tidak dapat melakukan hal itu dengan closure karena closure tidak memiliki tipe
+konkret yang dapat dikembalikan; Anda tidak diizinkan menggunakan pointer fungsi
+`fn` sebagai tipe kembalian, misalnya.
 
-The following code tries to return a closure directly, but it won’t compile:
+Kode berikut mencoba mengembalikan closure secara langsung, tetapi tidak akan
+terkompilasi:
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch19-advanced-features/no-listing-18-returns-closure/src/lib.rs}}
 ```
 
-The compiler error is as follows:
+Kesalahan kompilernya adalah sebagai berikut:
 
 ```console
 {{#include ../../listings/ch19-advanced-features/no-listing-18-returns-closure/output.txt}}
 ```
 
-The error references the `Sized` trait again! Rust doesn’t know how much space
-it will need to store the closure. We saw a solution to this problem earlier.
-We can use a trait object:
+Kesalahan tersebut merujuk pada trait `Sized` lagi! Rust tidak tahu berapa banyak
+ruang yang akan dibutuhkannya untuk menyimpan closure tersebut. Kita sudah
+melihat solusi untuk masalah ini sebelumnya. Kita dapat menggunakan objek trait:
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch19-advanced-features/no-listing-19-returns-closure-trait-object/src/lib.rs}}
 ```
 
-This code will compile just fine. For more about trait objects, refer to the
-section [“Using Trait Objects That Allow for Values of Different
-Types”][using-trait-objects-that-allow-for-values-of-different-types]<!--
-ignore --> in Chapter 17.
+Kode ini akan terkompilasi dengan baik. Untuk informasi lebih lanjut tentang
+objek trait, lihat bagian [“Menggunakan Objek Trait yang Memungkinkan Nilai dari
+Berbagai Tipe”][using-trait-objects-that-allow-for-values-of-different-types]<!--
+ignore --> di Bab 17.
 
-Next, let’s look at macros!
+Selanjutnya, mari kita lihat makro!
 
-[advanced-traits]: ch19-03-advanced-traits.html#advanced-traits
-[enum-values]: ch06-01-defining-an-enum.html#enum-values
-[using-trait-objects-that-allow-for-values-of-different-types]: ch17-02-trait-objects.html#using-trait-objects-that-allow-for-values-of-different-types
+[advanced-traits]: ch19-03-advanced-traits.html#trait-lanjutan
+[enum-values]: ch06-01-defining-an-enum.html#nilai-enum
+[using-trait-objects-that-allow-for-values-of-different-types]: ch17-02-trait-objects.html#menggunakan-objek-trait-yang-memungkinkan-nilai-dari-berbagai-tipe

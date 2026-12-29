@@ -1,187 +1,205 @@
-## Appendix C: Derivable Traits
+## Lampiran C: Derivable Trait
 
-In various places in the book, we’ve discussed the `derive` attribute, which
-you can apply to a struct or enum definition. The `derive` attribute generates
-code that will implement a trait with its own default implementation on the
-type you’ve annotated with the `derive` syntax.
+Di berbagai bagian buku ini, kita telah membahas atribut `derive`, yang dapat
+Anda terapkan pada definisi struct atau enum. Atribut `derive` menghasilkan kode
+yang akan mengimplementasikan trait dengan implementasi default-nya sendiri pada
+tipe yang telah Anda beri anotasi dengan sintaks `derive`.
 
-In this appendix, we provide a reference of all the traits in the standard
-library that you can use with `derive`. Each section covers:
+Dalam lampiran ini, kami menyediakan referensi dari semua trait di pustaka
+standar yang dapat Anda gunakan dengan `derive`. Setiap bagian membahas:
 
-* What operators and methods deriving this trait will enable
-* What the implementation of the trait provided by `derive` does
-* What implementing the trait signifies about the type
-* The conditions in which you’re allowed or not allowed to implement the trait
-* Examples of operations that require the trait
+* Operator dan method apa yang akan diaktifkan oleh penurunan (*deriving*) trait ini
+* Apa yang dilakukan oleh implementasi trait yang disediakan oleh `derive`
+* Apa makna mengimplementasikan trait tersebut bagi tipe
+* Kondisi ketika Anda diizinkan atau tidak diizinkan mengimplementasikan trait tersebut
+* Contoh operasi yang memerlukan trait tersebut
 
-If you want different behavior from that provided by the `derive` attribute,
-consult the [standard library documentation](../std/index.html)<!-- ignore -->
-for each trait for details of how to manually implement them.
+Jika Anda menginginkan perilaku yang berbeda dari yang disediakan oleh atribut
+`derive`, lihat [dokumentasi pustaka standar](../std/index.html)<!-- ignore -->
+untuk masing-masing trait guna mengetahui detail cara mengimplementasikannya
+secara manual.
 
-These traits listed here are the only ones defined by the standard library that
-can be implemented on your types using `derive`. Other traits defined in the
-standard library don’t have sensible default behavior, so it’s up to you to
-implement them in the way that makes sense for what you’re trying to accomplish.
+Trait-trait yang tercantum di sini adalah satu-satunya yang didefinisikan oleh
+pustaka standar yang dapat diimplementasikan pada tipe Anda menggunakan
+`derive`. Trait lain yang didefinisikan di pustaka standar tidak memiliki
+perilaku default yang masuk akal, sehingga terserah Anda untuk
+mengimplementasikannya dengan cara yang masuk akal bagi tujuan yang ingin Anda
+capai.
 
-An example of a trait that can’t be derived is `Display`, which handles
-formatting for end users. You should always consider the appropriate way to
-display a type to an end user. What parts of the type should an end user be
-allowed to see? What parts would they find relevant? What format of the data
-would be most relevant to them? The Rust compiler doesn’t have this insight, so
-it can’t provide appropriate default behavior for you.
+Contoh trait yang tidak dapat di-derive adalah `Display`, yang menangani
+pemformatan untuk pengguna akhir. Anda harus selalu mempertimbangkan cara yang
+tepat untuk menampilkan suatu tipe kepada pengguna akhir. Bagian mana dari tipe
+yang boleh dilihat pengguna akhir? Bagian mana yang menurut mereka relevan?
+Format data mana yang paling relevan bagi mereka? Kompiler Rust tidak memiliki
+wawasan ini, sehingga tidak dapat menyediakan perilaku default yang sesuai untuk
+Anda.
 
-The list of derivable traits provided in this appendix is not comprehensive:
-libraries can implement `derive` for their own traits, making the list of
-traits you can use `derive` with truly open-ended. Implementing `derive`
-involves using a procedural macro, which is covered in the
-[“Macros”][macros]<!-- ignore --> section of Chapter 19.
+Daftar derivable trait yang disediakan dalam lampiran ini tidak bersifat
+menyeluruh: pustaka-pustaka dapat mengimplementasikan `derive` untuk trait mereka
+sendiri, menjadikan daftar trait yang dapat Anda gunakan dengan `derive`
+benar-benar terbuka. Mengimplementasikan `derive` melibatkan penggunaan makro
+prosedural (*procedural macro*), yang dibahas di bagian
+[“Makro”][macros]<!-- ignore --> pada Bab 19.
 
-### `Debug` for Programmer Output
+### `Debug` untuk Output Pemrogram
 
-The `Debug` trait enables debug formatting in format strings, which you
-indicate by adding `:?` within `{}` placeholders.
+Trait `Debug` mengaktifkan pemformatan debug dalam string format, yang Anda
+tandai dengan menambahkan `:?` di dalam placeholder `{}`.
 
-The `Debug` trait allows you to print instances of a type for debugging
-purposes, so you and other programmers using your type can inspect an instance
-at a particular point in a program’s execution.
+Trait `Debug` memungkinkan Anda mencetak instans dari suatu tipe untuk tujuan
+debugging, sehingga Anda dan pemrogram lain yang menggunakan tipe Anda dapat
+memeriksa suatu instans pada titik tertentu dalam eksekusi program.
 
-The `Debug` trait is required, for example, in use of the `assert_eq!` macro.
-This macro prints the values of instances given as arguments if the equality
-assertion fails so programmers can see why the two instances weren’t equal.
+Trait `Debug` diperlukan, misalnya, dalam penggunaan makro `assert_eq!`. Makro
+ini mencetak nilai instans yang diberikan sebagai argumen jika asersi kesetaraan
+gagal sehingga pemrogram dapat melihat mengapa kedua instans tersebut tidak
+sama.
 
-### `PartialEq` and `Eq` for Equality Comparisons
+### `PartialEq` dan `Eq` untuk Perbandingan Kesetaraan
 
-The `PartialEq` trait allows you to compare instances of a type to check for
-equality and enables use of the `==` and `!=` operators.
+Trait `PartialEq` memungkinkan Anda membandingkan instans dari suatu tipe untuk
+memeriksa kesetaraan dan mengaktifkan penggunaan operator `==` dan `!=`.
 
-Deriving `PartialEq` implements the `eq` method. When `PartialEq` is derived on
-structs, two instances are equal only if *all* fields are equal, and the
-instances are not equal if any fields are not equal. When derived on enums,
-each variant is equal to itself and not equal to the other variants.
+Melakukan derive `PartialEq` akan mengimplementasikan method `eq`. Ketika
+`PartialEq` di-derive pada struct, dua instans dianggap sama hanya jika *semua*
+field sama, dan instans dianggap tidak sama jika ada field yang tidak sama.
+Ketika di-derive pada enum, setiap varian sama dengan dirinya sendiri dan tidak
+sama dengan varian lainnya.
 
-The `PartialEq` trait is required, for example, with the use of the
-`assert_eq!` macro, which needs to be able to compare two instances of a type
-for equality.
+Trait `PartialEq` diperlukan, misalnya, dalam penggunaan makro `assert_eq!`,
+yang harus dapat membandingkan dua instans dari suatu tipe untuk kesetaraan.
 
-The `Eq` trait has no methods. Its purpose is to signal that for every value of
-the annotated type, the value is equal to itself. The `Eq` trait can only be
-applied to types that also implement `PartialEq`, although not all types that
-implement `PartialEq` can implement `Eq`. One example of this is floating point
-number types: the implementation of floating point numbers states that two
-instances of the not-a-number (`NaN`) value are not equal to each other.
+Trait `Eq` tidak memiliki method. Tujuannya adalah untuk menandakan bahwa untuk
+setiap nilai dari tipe yang diberi anotasi, nilai tersebut sama dengan dirinya
+sendiri. Trait `Eq` hanya dapat diterapkan pada tipe yang juga
+mengimplementasikan `PartialEq`, meskipun tidak semua tipe yang
+mengimplementasikan `PartialEq` dapat mengimplementasikan `Eq`. Salah satu
+contohnya adalah tipe bilangan floating point: implementasi bilangan floating
+point menyatakan bahwa dua instans dari nilai bukan-angka (`NaN`) tidak sama
+satu sama lain.
 
-An example of when `Eq` is required is for keys in a `HashMap<K, V>` so the
-`HashMap<K, V>` can tell whether two keys are the same.
+Contoh saat `Eq` diperlukan adalah untuk kunci (*key*) dalam `HashMap<K, V>`
+agar `HashMap<K, V>` dapat mengetahui apakah dua kunci sama.
 
-### `PartialOrd` and `Ord` for Ordering Comparisons
+### `PartialOrd` dan `Ord` untuk Perbandingan Pengurutan
 
-The `PartialOrd` trait allows you to compare instances of a type for sorting
-purposes. A type that implements `PartialOrd` can be used with the `<`, `>`,
-`<=`, and `>=` operators. You can only apply the `PartialOrd` trait to types
-that also implement `PartialEq`.
+Trait `PartialOrd` memungkinkan Anda membandingkan instans dari suatu tipe
+untuk tujuan pengurutan. Tipe yang mengimplementasikan `PartialOrd` dapat
+digunakan dengan operator `<`, `>`, `<=`, dan `>=`. Anda hanya dapat menerapkan
+trait `PartialOrd` pada tipe yang juga mengimplementasikan `PartialEq`.
 
-Deriving `PartialOrd` implements the `partial_cmp` method, which returns an
-`Option<Ordering>` that will be `None` when the values given don’t produce an
-ordering. An example of a value that doesn’t produce an ordering, even though
-most values of that type can be compared, is the not-a-number (`NaN`) floating
-point value. Calling `partial_cmp` with any floating point number and the `NaN`
-floating point value will return `None`.
+Melakukan derive `PartialOrd` akan mengimplementasikan method `partial_cmp`,
+yang mengembalikan `Option<Ordering>` yang akan bernilai `None` ketika nilai
+yang diberikan tidak menghasilkan suatu urutan. Contoh nilai yang tidak
+menghasilkan urutan, meskipun sebagian besar nilai dari tipe tersebut dapat
+dibandingkan, adalah nilai floating point bukan-angka (`NaN`). Memanggil
+`partial_cmp` dengan bilangan floating point apa pun dan nilai floating point
+`NaN` akan mengembalikan `None`.
 
-When derived on structs, `PartialOrd` compares two instances by comparing the
-value in each field in the order in which the fields appear in the struct
-definition. When derived on enums, variants of the enum declared earlier in the
-enum definition are considered less than the variants listed later.
+Ketika di-derive pada struct, `PartialOrd` membandingkan dua instans dengan
+membandingkan nilai pada setiap field sesuai urutan kemunculan field dalam
+definisi struct. Ketika di-derive pada enum, varian enum yang dideklarasikan
+lebih awal dalam definisi enum dianggap lebih kecil daripada varian yang
+tercantum kemudian.
 
-The `PartialOrd` trait is required, for example, for the `gen_range` method
-from the `rand` crate that generates a random value in the range specified by a
-range expression.
+Trait `PartialOrd` diperlukan, misalnya, untuk method `gen_range` dari crate
+`rand` yang menghasilkan nilai acak dalam rentang yang ditentukan oleh ekspresi
+rentang.
 
-The `Ord` trait allows you to know that for any two values of the annotated
-type, a valid ordering will exist. The `Ord` trait implements the `cmp` method,
-which returns an `Ordering` rather than an `Option<Ordering>` because a valid
-ordering will always be possible. You can only apply the `Ord` trait to types
-that also implement `PartialOrd` and `Eq` (and `Eq` requires `PartialEq`). When
-derived on structs and enums, `cmp` behaves the same way as the derived
-implementation for `partial_cmp` does with `PartialOrd`.
+Trait `Ord` memungkinkan Anda mengetahui bahwa untuk sembarang dua nilai dari
+tipe yang diberi anotasi, urutan yang valid akan selalu ada. Trait `Ord`
+mengimplementasikan method `cmp`, yang mengembalikan `Ordering` alih-alih
+`Option<Ordering>` karena urutan yang valid akan selalu dimungkinkan. Anda hanya
+dapat menerapkan trait `Ord` pada tipe yang juga mengimplementasikan `PartialOrd`
+dan `Eq` (dan `Eq` memerlukan `PartialEq`). Ketika di-derive pada struct dan
+enum, `cmp` berperilaku sama seperti implementasi turunan untuk `partial_cmp`
+pada `PartialOrd`.
 
-An example of when `Ord` is required is when storing values in a `BTreeSet<T>`,
-a data structure that stores data based on the sort order of the values.
+Contoh saat `Ord` diperlukan adalah ketika menyimpan nilai dalam `BTreeSet<T>`,
+sebuah struktur data yang menyimpan data berdasarkan urutan sortir dari
+nilai-nilai tersebut.
 
-### `Clone` and `Copy` for Duplicating Values
+### `Clone` dan `Copy` untuk Menggandakan Nilai
 
-The `Clone` trait allows you to explicitly create a deep copy of a value, and
-the duplication process might involve running arbitrary code and copying heap
-data. See the [“Ways Variables and Data Interact:
-Clone”][ways-variables-and-data-interact-clone]<!-- ignore --> section in
-Chapter 4 for more information on `Clone`.
+Trait `Clone` memungkinkan Anda membuat salinan dalam (*deep copy*) dari suatu
+nilai secara eksplisit, dan proses duplikasi tersebut mungkin melibatkan
+menjalankan kode sembarang dan menyalin data di heap. Lihat bagian [“Cara
+Variabel dan Data Berinteraksi:
+Clone”][ways-variables-and-data-interact-clone]<!-- ignore --> di Bab 4 untuk
+informasi selengkapnya tentang `Clone`.
 
-Deriving `Clone` implements the `clone` method, which when implemented for the
-whole type, calls `clone` on each of the parts of the type. This means all the
-fields or values in the type must also implement `Clone` to derive `Clone`.
+Melakukan derive `Clone` akan mengimplementasikan method `clone`, yang ketika
+diimplementasikan untuk keseluruhan tipe, memanggil `clone` pada setiap bagian
+dari tipe tersebut. Ini berarti semua field atau nilai dalam tipe harus juga
+mengimplementasikan `Clone` agar dapat men-derive `Clone`.
 
-An example of when `Clone` is required is when calling the `to_vec` method on a
-slice. The slice doesn’t own the type instances it contains, but the vector
-returned from `to_vec` will need to own its instances, so `to_vec` calls
-`clone` on each item. Thus, the type stored in the slice must implement `Clone`.
+Contoh saat `Clone` diperlukan adalah ketika memanggil method `to_vec` pada
+sebuah slice. Slice tersebut tidak memiliki (*own*) instans tipe yang
+dikandungnya, tetapi vector yang dikembalikan dari `to_vec` perlu memiliki
+instansnya sendiri, sehingga `to_vec` memanggil `clone` pada setiap item. Oleh
+karena itu, tipe yang disimpan dalam slice harus mengimplementasikan `Clone`.
 
-The `Copy` trait allows you to duplicate a value by only copying bits stored on
-the stack; no arbitrary code is necessary. See the [“Stack-Only Data:
-Copy”][stack-only-data-copy]<!-- ignore --> section in Chapter 4 for more
-information on `Copy`.
+Trait `Copy` memungkinkan Anda menggandakan nilai hanya dengan menyalin bit yang
+tersimpan di stack; tidak ada kode sembarang yang diperlukan. Lihat bagian
+[“Data Hanya-Stack: Copy”][stack-only-data-copy]<!-- ignore --> di Bab 4 untuk
+informasi selengkapnya tentang `Copy`.
 
-The `Copy` trait doesn’t define any methods to prevent programmers from
-overloading those methods and violating the assumption that no arbitrary code
-is being run. That way, all programmers can assume that copying a value will be
-very fast.
+Trait `Copy` tidak mendefinisikan method apa pun guna mencegah pemrogram
+meng-overload method tersebut dan melanggar asumsi bahwa tidak ada kode
+sembarang yang dijalankan. Dengan begitu, semua pemrogram dapat berasumsi bahwa
+menyalin suatu nilai akan berlangsung sangat cepat.
 
-You can derive `Copy` on any type whose parts all implement `Copy`. A type that
-implements `Copy` must also implement `Clone`, because a type that implements
-`Copy` has a trivial implementation of `Clone` that performs the same task as
-`Copy`.
+Anda dapat men-derive `Copy` pada tipe apa pun yang semua bagiannya
+mengimplementasikan `Copy`. Tipe yang mengimplementasikan `Copy` juga harus
+mengimplementasikan `Clone`, karena tipe yang mengimplementasikan `Copy`
+memiliki implementasi `Clone` yang trivial yang melakukan tugas yang sama
+seperti `Copy`.
 
-The `Copy` trait is rarely required; types that implement `Copy` have
-optimizations available, meaning you don’t have to call `clone`, which makes
-the code more concise.
+Trait `Copy` jarang diperlukan; tipe yang mengimplementasikan `Copy` memiliki
+optimasi yang tersedia, artinya Anda tidak perlu memanggil `clone`, sehingga
+membuat kode lebih ringkas.
 
-Everything possible with `Copy` you can also accomplish with `Clone`, but the
-code might be slower or have to use `clone` in places.
+Segala hal yang mungkin dilakukan dengan `Copy` juga dapat Anda capai dengan
+`Clone`, tetapi kodenya mungkin lebih lambat atau harus menggunakan `clone` di
+beberapa tempat.
 
-### `Hash` for Mapping a Value to a Value of Fixed Size
+### `Hash` untuk Memetakan Nilai ke Nilai Berukuran Tetap
 
-The `Hash` trait allows you to take an instance of a type of arbitrary size and
-map that instance to a value of fixed size using a hash function. Deriving
-`Hash` implements the `hash` method. The derived implementation of the `hash`
-method combines the result of calling `hash` on each of the parts of the type,
-meaning all fields or values must also implement `Hash` to derive `Hash`.
+Trait `Hash` memungkinkan Anda mengambil instans dari suatu tipe berukuran
+sembarang dan memetakan instans tersebut ke nilai berukuran tetap menggunakan
+fungsi hash. Melakukan derive `Hash` akan mengimplementasikan method `hash`.
+Implementasi turunan dari method `hash` menggabungkan hasil pemanggilan `hash`
+pada setiap bagian tipe, yang berarti semua field atau nilai juga harus
+mengimplementasikan `Hash` untuk men-derive `Hash`.
 
-An example of when `Hash` is required is in storing keys in a `HashMap<K, V>`
-to store data efficiently.
+Contoh saat `Hash` diperlukan adalah dalam menyimpan kunci di `HashMap<K, V>`
+untuk menyimpan data secara efisien.
 
-### `Default` for Default Values
+### `Default` untuk Nilai Default
 
-The `Default` trait allows you to create a default value for a type. Deriving
-`Default` implements the `default` function. The derived implementation of the
-`default` function calls the `default` function on each part of the type,
-meaning all fields or values in the type must also implement `Default` to
-derive `Default`.
+Trait `Default` memungkinkan Anda membuat nilai default untuk suatu tipe.
+Melakukan derive `Default` akan mengimplementasikan fungsi `default`.
+Implementasi turunan dari fungsi `default` memanggil fungsi `default` pada
+setiap bagian tipe, yang berarti semua field atau nilai dalam tipe tersebut juga
+harus mengimplementasikan `Default` untuk men-derive `Default`.
 
-The `Default::default` function is commonly used in combination with the struct
-update syntax discussed in the [“Creating Instances From Other Instances With
-Struct Update
-Syntax”][creating-instances-from-other-instances-with-struct-update-syntax]<!-- ignore -->
-section in Chapter 5. You can customize a few fields of a struct and then
-set and use a default value for the rest of the fields by using
-`..Default::default()`.
+Fungsi `Default::default` umumnya digunakan bersama dengan sintaks pembaruan
+struct yang dibahas di bagian [“Membuat Instans dari Instans Lain dengan Sintaks
+Pembaruan
+Struct”][creating-instances-from-other-instances-with-struct-update-syntax]<!-- ignore -->
+pada Bab 5. Anda dapat menyesuaikan beberapa field dari sebuah struct lalu
+mengatur dan menggunakan nilai default untuk sisa field lainnya dengan
+menggunakan `..Default::default()`.
 
-The `Default` trait is required when you use the method `unwrap_or_default` on
-`Option<T>` instances, for example. If the `Option<T>` is `None`, the method
-`unwrap_or_default` will return the result of `Default::default` for the type
-`T` stored in the `Option<T>`.
+Trait `Default` diperlukan saat Anda menggunakan method `unwrap_or_default` pada
+instans `Option<T>`, misalnya. Jika `Option<T>` bernilai `None`, method
+`unwrap_or_default` akan mengembalikan hasil dari `Default::default` untuk tipe
+`T` yang disimpan dalam `Option<T>`.
 
 [creating-instances-from-other-instances-with-struct-update-syntax]:
-ch05-01-defining-structs.html#creating-instances-from-other-instances-with-struct-update-syntax
+ch05-01-defining-structs.html#membuat-instance-dari-instance-lain-dengan-sintaks-struct-update
 [stack-only-data-copy]:
-ch04-01-what-is-ownership.html#stack-only-data-copy
+ch04-01-what-is-ownership.html#data-khusus-stack-copy
 [ways-variables-and-data-interact-clone]:
 ch04-01-what-is-ownership.html#ways-variables-and-data-interact-clone
-[macros]: ch19-06-macros.html#macros
+[macros]: ch19-06-macros.html#makro

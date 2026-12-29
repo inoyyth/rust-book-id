@@ -1,344 +1,372 @@
-## `RefCell<T>` and the Interior Mutability Pattern
+## `RefCell<T>` dan Pola Mutabilitas Interior
 
-_Interior mutability_ is a design pattern in Rust that allows you to mutate
-data even when there are immutable references to that data; normally, this
-action is disallowed by the borrowing rules. To mutate data, the pattern uses
-`unsafe` code inside a data structure to bend Rust’s usual rules that govern
-mutation and borrowing. Unsafe code indicates to the compiler that we’re
-checking the rules manually instead of relying on the compiler to check them
-for us; we will discuss unsafe code more in Chapter 19.
+_Mutabilitas interior_ (_interior mutability_) adalah pola desain di Rust yang
+memungkinkan Anda mengubah data bahkan ketika ada reference immutable ke data
+tersebut; biasanya, tindakan ini tidak diizinkan oleh aturan borrowing. Untuk
+mengubah data, pola ini menggunakan kode `unsafe` di dalam struktur data untuk
+melenturkan aturan biasa Rust yang mengatur mutasi dan borrowing. Kode unsafe
+menunjukkan kepada kompiler bahwa kita memeriksa aturan tersebut secara manual
+alih-alih mengandalkan kompiler untuk memeriksanya bagi kita; kami akan membahas
+kode unsafe lebih lanjut di Bab 19.
 
-We can use types that use the interior mutability pattern only when we can
-ensure that the borrowing rules will be followed at runtime, even though the
-compiler can’t guarantee that. The `unsafe` code involved is then wrapped in a
-safe API, and the outer type is still immutable.
+Kita dapat menggunakan tipe yang menerapkan pola mutabilitas interior hanya
+ketika kita dapat memastikan bahwa aturan borrowing akan diikuti saat runtime,
+meskipun kompiler tidak dapat menjamin hal itu. Kode `unsafe` yang terlibat
+kemudian dibungkus dalam API yang aman, dan tipe luarnya tetap bersifat
+immutable.
 
-Let’s explore this concept by looking at the `RefCell<T>` type that follows the
-interior mutability pattern.
+Mari kita jelajahi konsep ini dengan melihat tipe `RefCell<T>` yang mengikuti
+pola mutabilitas interior.
 
-### Enforcing Borrowing Rules at Runtime with `RefCell<T>`
+### Menegakkan Aturan Borrowing saat Runtime dengan `RefCell<T>`
 
-Unlike `Rc<T>`, the `RefCell<T>` type represents single ownership over the data
-it holds. So, what makes `RefCell<T>` different from a type like `Box<T>`?
-Recall the borrowing rules you learned in Chapter 4:
+Berbeda dengan `Rc<T>`, tipe `RefCell<T>` merepresentasikan kepemilikan tunggal
+(_single ownership_) atas data yang ditampungnya. Jadi, apa yang membuat
+`RefCell<T>` berbeda dari tipe seperti `Box<T>`? Ingat kembali aturan borrowing
+yang Anda pelajari di Bab 4:
 
-- At any given time, you can have _either_ (but not both) one mutable reference
-  or any number of immutable references.
-- References must always be valid.
+- Pada waktu tertentu, Anda dapat memiliki _salah satu_ (tetapi tidak keduanya)
+  satu reference mutable atau sejumlah berapa pun reference immutable.
+- Reference harus selalu valid.
 
-With references and `Box<T>`, the borrowing rules’ invariants are enforced at
-compile time. With `RefCell<T>`, these invariants are enforced _at runtime_.
-With references, if you break these rules, you’ll get a compiler error. With
-`RefCell<T>`, if you break these rules, your program will panic and exit.
+Dengan reference dan `Box<T>`, invarian aturan borrowing ditegakkan pada waktu
+kompilasi. Dengan `RefCell<T>`, invarian ini ditegakkan _saat runtime_. Dengan
+reference, jika Anda melanggar aturan ini, Anda akan mendapatkan error
+kompiler. Dengan `RefCell<T>`, jika Anda melanggar aturan ini, program Anda
+akan panik dan berhenti.
 
-The advantages of checking the borrowing rules at compile time are that errors
-will be caught sooner in the development process, and there is no impact on
-runtime performance because all the analysis is completed beforehand. For those
-reasons, checking the borrowing rules at compile time is the best choice in the
-majority of cases, which is why this is Rust’s default.
+Keuntungan memeriksa aturan borrowing pada waktu kompilasi adalah kesalahan
+akan tertangkap lebih awal dalam proses pengembangan, dan tidak ada dampak pada
+performa runtime karena semua analisis diselesaikan sebelumnya. Karena
+alasan-alasan tersebut, memeriksa aturan borrowing pada waktu kompilasi adalah
+pilihan terbaik dalam sebagian besar kasus, itulah sebabnya hal ini menjadi
+default Rust.
 
-The advantage of checking the borrowing rules at runtime instead is that
-certain memory-safe scenarios are then allowed, where they would’ve been
-disallowed by the compile-time checks. Static analysis, like the Rust compiler,
-is inherently conservative. Some properties of code are impossible to detect by
-analyzing the code: the most famous example is the Halting Problem, which is
-beyond the scope of this book but is an interesting topic to research.
+Keuntungan memeriksa aturan borrowing saat runtime sebagai gantinya adalah bahwa
+skenario tertentu yang aman secara memori kemudian diizinkan, di mana skenario
+tersebut sebelumnya tidak diizinkan oleh pemeriksaan waktu kompilasi. Analisis
+statis, seperti kompiler Rust, pada dasarnya bersifat konservatif. Beberapa
+properti kode mustahil dideteksi dengan menganalisis kode: contoh paling
+terkenal adalah Halting Problem, yang berada di luar cakupan buku ini tetapi
+merupakan topik yang menarik untuk diteliti.
 
-Because some analysis is impossible, if the Rust compiler can’t be sure the
-code complies with the ownership rules, it might reject a correct program; in
-this way, it’s conservative. If Rust accepted an incorrect program, users
-wouldn’t be able to trust in the guarantees Rust makes. However, if Rust
-rejects a correct program, the programmer will be inconvenienced, but nothing
-catastrophic can occur. The `RefCell<T>` type is useful when you’re sure your
-code follows the borrowing rules but the compiler is unable to understand and
-guarantee that.
+Karena beberapa analisis mustahil dilakukan, jika kompiler Rust tidak dapat
+memastikan kode mematuhi aturan ownership, ia mungkin menolak program yang
+benar; dengan cara ini, ia bersikap konservatif. Jika Rust menerima program yang
+salah, pengguna tidak akan dapat memercayai jaminan yang dibuat Rust. Namun,
+jika Rust menolak program yang benar, pemrogram akan merasa tidak nyaman,
+tetapi tidak ada bencana yang dapat terjadi. Tipe `RefCell<T>` berguna ketika
+Anda yakin kode Anda mengikuti aturan borrowing tetapi kompiler tidak mampu
+memahami dan menjamin hal tersebut.
 
-Similar to `Rc<T>`, `RefCell<T>` is only for use in single-threaded scenarios
-and will give you a compile-time error if you try using it in a multithreaded
-context. We’ll talk about how to get the functionality of `RefCell<T>` in a
-multithreaded program in Chapter 16.
+Mirip dengan `Rc<T>`, `RefCell<T>` hanya untuk digunakan dalam skenario
+single-threaded dan akan memberi Anda error waktu kompilasi jika Anda mencoba
+menggunakannya dalam konteks multithreaded. Kami akan membahas cara mendapatkan
+fungsionalitas `RefCell<T>` dalam program multithreaded di Bab 16.
 
-Here is a recap of the reasons to choose `Box<T>`, `Rc<T>`, or `RefCell<T>`:
+Berikut adalah ringkasan alasan untuk memilih `Box<T>`, `Rc<T>`, atau
+`RefCell<T>`:
 
-- `Rc<T>` enables multiple owners of the same data; `Box<T>` and `RefCell<T>`
-  have single owners.
-- `Box<T>` allows immutable or mutable borrows checked at compile time; `Rc<T>`
-  allows only immutable borrows checked at compile time; `RefCell<T>` allows
-  immutable or mutable borrows checked at runtime.
-- Because `RefCell<T>` allows mutable borrows checked at runtime, you can
-  mutate the value inside the `RefCell<T>` even when the `RefCell<T>` is
-  immutable.
+- `Rc<T>` memungkinkan banyak pemilik atas data yang sama; `Box<T>` dan
+  `RefCell<T>` memiliki pemilik tunggal.
+- `Box<T>` mengizinkan peminjaman immutable atau mutable yang diperiksa pada
+  waktu kompilasi; `Rc<T>` hanya mengizinkan peminjaman immutable yang
+  diperiksa pada waktu kompilasi; `RefCell<T>` mengizinkan peminjaman
+  immutable atau mutable yang diperiksa saat runtime.
+- Karena `RefCell<T>` mengizinkan peminjaman mutable yang diperiksa saat
+  runtime, Anda dapat mengubah nilai di dalam `RefCell<T>` bahkan ketika
+  `RefCell<T>` bersifat immutable.
 
-Mutating the value inside an immutable value is the _interior mutability_
-pattern. Let’s look at a situation in which interior mutability is useful and
-examine how it’s possible.
+Mengubah nilai di dalam nilai yang immutable adalah pola _mutabilitas interior_.
+Mari kita lihat situasi di mana mutabilitas interior berguna dan periksa
+bagaimana hal itu dimungkinkan.
 
-### Interior Mutability: A Mutable Borrow to an Immutable Value
+### Mutabilitas Interior: Peminjaman Mutable ke Nilai Immutable
 
-A consequence of the borrowing rules is that when you have an immutable value,
-you can’t borrow it mutably. For example, this code won’t compile:
+Konsekuensi dari aturan borrowing adalah ketika Anda memiliki nilai immutable,
+Anda tidak dapat meminjamnya secara mutable. Sebagai contoh, kode ini tidak akan
+terkompilasi:
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch15-smart-pointers/no-listing-01-cant-borrow-immutable-as-mutable/src/main.rs}}
 ```
 
-If you tried to compile this code, you’d get the following error:
+Jika Anda mencoba mengompilasi kode ini, Anda akan mendapatkan error berikut:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/no-listing-01-cant-borrow-immutable-as-mutable/output.txt}}
 ```
 
-However, there are situations in which it would be useful for a value to mutate
-itself in its methods but appear immutable to other code. Code outside the
-value’s methods would not be able to mutate the value. Using `RefCell<T>` is
-one way to get the ability to have interior mutability, but `RefCell<T>`
-doesn’t get around the borrowing rules completely: the borrow checker in the
-compiler allows this interior mutability, and the borrowing rules are checked
-at runtime instead. If you violate the rules, you’ll get a `panic!` instead of
-a compiler error.
+Namun, ada situasi di mana akan sangat berguna bagi suatu nilai untuk mengubah
+dirinya sendiri dalam method-methodnya tetapi tampak immutable bagi kode lain.
+Kode di luar method nilai tersebut tidak akan dapat mengubah nilai tersebut.
+Menggunakan `RefCell<T>` adalah salah satu cara untuk mendapatkan kemampuan
+memiliki mutabilitas interior, tetapi `RefCell<T>` tidak menghindari aturan
+borrowing sepenuhnya: borrow checker di kompiler mengizinkan mutabilitas
+interior ini, dan aturan borrowing diperiksa saat runtime sebagai gantinya. Jika
+Anda melanggar aturannya, Anda akan mendapatkan `panic!` alih-alih error
+kompiler.
 
-Let’s work through a practical example where we can use `RefCell<T>` to mutate
-an immutable value and see why that is useful.
+Mari kita kerjakan contoh praktis di mana kita dapat menggunakan `RefCell<T>`
+untuk mengubah nilai immutable dan melihat mengapa hal itu berguna.
 
-#### A Use Case for Interior Mutability: Mock Objects
+#### Kasus Penggunaan Mutabilitas Interior: Objek Mock
 
-Sometimes during testing a programmer will use a type in place of another type,
-in order to observe particular behavior and assert it’s implemented correctly.
-This placeholder type is called a _test double_. Think of it in the sense of a
-“stunt double” in filmmaking, where a person steps in and substitutes for an
-actor to do a particular tricky scene. Test doubles stand in for other types
-when we’re running tests. _Mock objects_ are specific types of test doubles
-that record what happens during a test so you can assert that the correct
-actions took place.
+Terkadang selama pengujian, pemrogram akan menggunakan suatu tipe sebagai
+pengganti tipe lain, untuk mengamati perilaku tertentu dan memastikan bahwa
+perilaku tersebut diimplementasikan dengan benar. Tipe pengganti sementara ini
+disebut _test double_. Bayangkan dalam arti “pemeran pengganti” (_stunt
+double_) dalam pembuatan film, di mana seseorang masuk dan menggantikan seorang
+aktor untuk melakukan adegan sulit tertentu. Test double menggantikan tipe lain
+saat kita menjalankan tes. _Objek mock_ (_mock objects_) adalah jenis test
+double tertentu yang mencatat apa yang terjadi selama tes sehingga Anda dapat
+memastikan bahwa tindakan yang tepat telah berlangsung.
 
-Rust doesn’t have objects in the same sense as other languages have objects,
-and Rust doesn’t have mock object functionality built into the standard library
-as some other languages do. However, you can definitely create a struct that
-will serve the same purposes as a mock object.
+Rust tidak memiliki objek dalam arti yang sama seperti bahasa lain memiliki
+objek, dan Rust tidak memiliki fungsionalitas objek mock yang dibangun ke dalam
+pustaka standar seperti beberapa bahasa lainnya. Namun, Anda tentu dapat
+membuat struct yang akan melayani tujuan yang sama seperti objek mock.
 
-Here’s the scenario we’ll test: we’ll create a library that tracks a value
-against a maximum value and sends messages based on how close to the maximum
-value the current value is. This library could be used to keep track of a
-user’s quota for the number of API calls they’re allowed to make, for example.
+Berikut skenario yang akan kita uji: kita akan membuat library yang melacak
+suatu nilai terhadap nilai maksimum dan mengirim pesan berdasarkan seberapa
+dekat nilai saat ini dengan nilai maksimum tersebut. Library ini dapat
+digunakan untuk melacak kuota pengguna atas jumlah panggilan API yang diizinkan
+untuk dibuat, misalnya.
 
-Our library will only provide the functionality of tracking how close to the
-maximum a value is and what the messages should be at what times. Applications
-that use our library will be expected to provide the mechanism for sending the
-messages: the application could put a message in the application, send an
-email, send a text message, or something else. The library doesn’t need to know
-that detail. All it needs is something that implements a trait we’ll provide
-called `Messenger`. Listing 15-20 shows the library code:
+Library kita hanya akan menyediakan fungsionalitas untuk melacak seberapa dekat
+suatu nilai dengan nilai maksimum dan pesan apa yang seharusnya dikirim pada
+waktu tertentu. Aplikasi yang menggunakan library kita diharapkan menyediakan
+mekanisme untuk mengirim pesan tersebut: aplikasi dapat meletakkan pesan di
+dalam aplikasi, mengirim email, mengirim pesan teks, atau hal lainnya. Library
+tidak perlu mengetahui detail tersebut. Yang dibutuhkan hanyalah sesuatu yang
+mengimplementasikan trait yang akan kita sediakan bernama `Messenger`. Daftar
+15-20 menunjukkan kode library tersebut:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-20/src/lib.rs}}
 ```
 
-<span class="caption">Listing 15-20: A library to keep track of how close a
-value is to a maximum value and warn when the value is at certain levels</span>
+<span class="caption">Daftar 15-20: Library untuk melacak seberapa dekat suatu
+nilai dengan nilai maksimum dan memberi peringatan ketika nilai berada pada
+tingkat tertentu</span>
 
-One important part of this code is that the `Messenger` trait has one method
-called `send` that takes an immutable reference to `self` and the text of the
-message. This trait is the interface our mock object needs to implement so that
-the mock can be used in the same way a real object is. The other important part
-is that we want to test the behavior of the `set_value` method on the
-`LimitTracker`. We can change what we pass in for the `value` parameter, but
-`set_value` doesn’t return anything for us to make assertions on. We want to be
-able to say that if we create a `LimitTracker` with something that implements
-the `Messenger` trait and a particular value for `max`, when we pass different
-numbers for `value`, the messenger is told to send the appropriate messages.
+Satu bagian penting dari kode ini adalah bahwa trait `Messenger` memiliki satu
+method bernama `send` yang mengambil reference immutable ke `self` dan teks
+pesan. Trait ini adalah antarmuka yang perlu diimplementasikan oleh objek mock
+kita agar mock dapat digunakan dengan cara yang sama seperti objek sungguhan.
+Bagian penting lainnya adalah kita ingin menguji perilaku method `set_value` pada
+`LimitTracker`. Kita dapat mengubah apa yang kita teruskan untuk parameter
+`value`, tetapi `set_value` tidak mengembalikan apa pun untuk kita buat
+asersinya. Kita ingin dapat menyatakan bahwa jika kita membuat `LimitTracker`
+dengan sesuatu yang mengimplementasikan trait `Messenger` dan nilai tertentu
+untuk `max`, ketika kita meneruskan angka yang berbeda untuk `value`,
+messenger diperintahkan untuk mengirim pesan yang sesuai.
 
-We need a mock object that, instead of sending an email or text message when we
-call `send`, will only keep track of the messages it’s told to send. We can
-create a new instance of the mock object, create a `LimitTracker` that uses the
-mock object, call the `set_value` method on `LimitTracker`, and then check that
-the mock object has the messages we expect. Listing 15-21 shows an attempt to
-implement a mock object to do just that, but the borrow checker won’t allow it:
+Kita membutuhkan objek mock yang, alih-alih mengirim email atau pesan teks saat
+kita memanggil `send`, hanya akan mencatat pesan-pesan yang diperintahkan untuk
+dikirimnya. Kita dapat membuat instance baru dari objek mock, membuat
+`LimitTracker` yang menggunakan objek mock tersebut, memanggil method
+`set_value` pada `LimitTracker`, lalu memeriksa apakah objek mock memiliki
+pesan yang kita harapkan. Daftar 15-21 menunjukkan upaya untuk
+mengimplementasikan objek mock guna melakukan hal tersebut, tetapi borrow
+checker tidak mengizinkannya:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-21/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 15-21: An attempt to implement a `MockMessenger`
-that isn’t allowed by the borrow checker</span>
+<span class="caption">Daftar 15-21: Upaya mengimplementasikan `MockMessenger`
+yang tidak diizinkan oleh borrow checker</span>
 
-This test code defines a `MockMessenger` struct that has a `sent_messages`
-field with a `Vec` of `String` values to keep track of the messages it’s told
-to send. We also define an associated function `new` to make it convenient to
-create new `MockMessenger` values that start with an empty list of messages. We
-then implement the `Messenger` trait for `MockMessenger` so we can give a
-`MockMessenger` to a `LimitTracker`. In the definition of the `send` method, we
-take the message passed in as a parameter and store it in the `MockMessenger`
-list of `sent_messages`.
+Kode tes ini mendefinisikan struct `MockMessenger` yang memiliki field
+`sent_messages` dengan `Vec` berisi nilai `String` untuk mencatat pesan-pesan
+yang diperintahkan untuk dikirimnya. Kita juga mendefinisikan fungsi terkait
+`new` untuk memudahkan pembuatan nilai `MockMessenger` baru yang dimulai dengan
+daftar pesan kosong. Kita kemudian mengimplementasikan trait `Messenger` untuk
+`MockMessenger` sehingga kita dapat memberikan `MockMessenger` ke
+`LimitTracker`. Dalam definisi method `send`, kita mengambil pesan yang
+diteruskan sebagai parameter dan menyimpannya di dalam daftar `sent_messages`
+milik `MockMessenger`.
 
-In the test, we’re testing what happens when the `LimitTracker` is told to set
-`value` to something that is more than 75 percent of the `max` value. First, we
-create a new `MockMessenger`, which will start with an empty list of messages.
-Then we create a new `LimitTracker` and give it a reference to the new
-`MockMessenger` and a `max` value of 100. We call the `set_value` method on the
-`LimitTracker` with a value of 80, which is more than 75 percent of 100. Then
-we assert that the list of messages that the `MockMessenger` is keeping track
-of should now have one message in it.
+Dalam tes tersebut, kita menguji apa yang terjadi ketika `LimitTracker`
+diperintahkan menyetel `value` ke sesuatu yang lebih dari 75 persen nilai `max`.
+Pertama, kita membuat `MockMessenger` baru, yang akan dimulai dengan daftar
+pesan kosong. Lalu kita membuat `LimitTracker` baru dan memberinya reference ke
+`MockMessenger` baru tersebut serta nilai `max` sebesar 100. Kita memanggil
+method `set_value` pada `LimitTracker` dengan nilai 80, yang lebih dari 75
+persen dari 100. Lalu kita menegaskan bahwa daftar pesan yang dicatat oleh
+`MockMessenger` sekarang harus berisi satu pesan di dalamnya.
 
-However, there’s one problem with this test, as shown here:
+Namun, ada satu masalah dengan tes ini, seperti yang ditunjukkan di sini:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-21/output.txt}}
 ```
 
-We can’t modify the `MockMessenger` to keep track of the messages, because the
-`send` method takes an immutable reference to `self`. We also can’t take the
-suggestion from the error text to use `&mut self` instead, because then the
-signature of `send` wouldn’t match the signature in the `Messenger` trait
-definition (feel free to try and see what error message you get).
+Kita tidak dapat memodifikasi `MockMessenger` untuk mencatat pesan-pesan
+tersebut, karena method `send` mengambil reference immutable ke `self`. Kita
+juga tidak dapat mengambil saran dari teks error untuk menggunakan `&mut self`
+sebagai gantinya, karena dengan begitu signature `send` tidak akan cocok dengan
+signature dalam definisi trait `Messenger` (silakan coba dan lihat pesan error
+apa yang Anda dapatkan).
 
-This is a situation in which interior mutability can help! We’ll store the
-`sent_messages` within a `RefCell<T>`, and then the `send` method will be
-able to modify `sent_messages` to store the messages we’ve seen. Listing 15-22
-shows what that looks like:
+Ini adalah situasi di mana mutabilitas interior dapat membantu! Kita akan
+menyimpan `sent_messages` di dalam `RefCell<T>`, dan kemudian method `send` akan
+dapat memodifikasi `sent_messages` untuk menyimpan pesan-pesan yang telah kita
+lihat. Daftar 15-22 menunjukkan seperti apa tampilannya:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-22/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 15-22: Using `RefCell<T>` to mutate an inner
-value while the outer value is considered immutable</span>
+<span class="caption">Daftar 15-22: Menggunakan `RefCell<T>` untuk mengubah
+nilai di dalam sementara nilai luarnya dianggap immutable</span>
 
-The `sent_messages` field is now of type `RefCell<Vec<String>>` instead of
-`Vec<String>`. In the `new` function, we create a new `RefCell<Vec<String>>`
-instance around the empty vector.
+Field `sent_messages` sekarang bertipe `RefCell<Vec<String>>` alih-alih
+`Vec<String>`. Dalam fungsi `new`, kita membuat instance
+`RefCell<Vec<String>>` baru yang membungkus vector kosong tersebut.
 
-For the implementation of the `send` method, the first parameter is still an
-immutable borrow of `self`, which matches the trait definition. We call
-`borrow_mut` on the `RefCell<Vec<String>>` in `self.sent_messages` to get a
-mutable reference to the value inside the `RefCell<Vec<String>>`, which is the
-vector. Then we can call `push` on the mutable reference to the vector to keep
-track of the messages sent during the test.
+Untuk implementasi method `send`, parameter pertamanya masih berupa peminjaman
+immutable atas `self`, yang cocok dengan definisi trait. Kita memanggil
+`borrow_mut` pada `RefCell<Vec<String>>` di `self.sent_messages` untuk
+mendapatkan reference mutable ke nilai di dalam `RefCell<Vec<String>>`, yaitu
+vector tersebut. Lalu kita dapat memanggil `push` pada reference mutable ke
+vector itu untuk mencatat pesan-pesan yang dikirim selama tes.
 
-The last change we have to make is in the assertion: to see how many items are
-in the inner vector, we call `borrow` on the `RefCell<Vec<String>>` to get an
-immutable reference to the vector.
+Perubahan terakhir yang harus kita lakukan ada pada asersi: untuk melihat berapa
+banyak item yang ada di dalam vector tersebut, kita memanggil `borrow` pada
+`RefCell<Vec<String>>` untuk mendapatkan reference immutable ke vector.
 
-Now that you’ve seen how to use `RefCell<T>`, let’s dig into how it works!
+Sekarang setelah Anda melihat cara menggunakan `RefCell<T>`, mari kita gali
+bagaimana cara kerjanya!
 
-#### Keeping Track of Borrows at Runtime with `RefCell<T>`
+#### Melacak Peminjaman saat Runtime dengan `RefCell<T>`
 
-When creating immutable and mutable references, we use the `&` and `&mut`
-syntax, respectively. With `RefCell<T>`, we use the `borrow` and `borrow_mut`
-methods, which are part of the safe API that belongs to `RefCell<T>`. The
-`borrow` method returns the smart pointer type `Ref<T>`, and `borrow_mut`
-returns the smart pointer type `RefMut<T>`. Both types implement `Deref`, so we
-can treat them like regular references.
+Saat membuat reference immutable dan mutable, kita masing-masing menggunakan
+sintaks `&` dan `&mut`. Dengan `RefCell<T>`, kita menggunakan method `borrow`
+dan `borrow_mut`, yang merupakan bagian dari API aman milik `RefCell<T>`.
+Method `borrow` mengembalikan tipe smart pointer `Ref<T>`, dan `borrow_mut`
+mengembalikan tipe smart pointer `RefMut<T>`. Kedua tipe tersebut
+mengimplementasikan `Deref`, sehingga kita dapat memperlakukannya seperti
+reference biasa.
 
-The `RefCell<T>` keeps track of how many `Ref<T>` and `RefMut<T>` smart
-pointers are currently active. Every time we call `borrow`, the `RefCell<T>`
-increases its count of how many immutable borrows are active. When a `Ref<T>`
-value goes out of scope, the count of immutable borrows goes down by one. Just
-like the compile-time borrowing rules, `RefCell<T>` lets us have many immutable
-borrows or one mutable borrow at any point in time.
+`RefCell<T>` melacak berapa banyak smart pointer `Ref<T>` dan `RefMut<T>` yang
+sedang aktif saat ini. Setiap kali kita memanggil `borrow`, `RefCell<T>`
+menambah hitungannya atas berapa banyak peminjaman immutable yang aktif. Ketika
+nilai `Ref<T>` keluar dari cakupan, hitungan peminjaman immutable berkurang
+satu. Sama seperti aturan borrowing pada waktu kompilasi, `RefCell<T>`
+mengizinkan kita memiliki banyak peminjaman immutable atau satu peminjaman
+mutable pada titik waktu mana pun.
 
-If we try to violate these rules, rather than getting a compiler error as we
-would with references, the implementation of `RefCell<T>` will panic at
-runtime. Listing 15-23 shows a modification of the implementation of `send` in
-Listing 15-22. We’re deliberately trying to create two mutable borrows active
-for the same scope to illustrate that `RefCell<T>` prevents us from doing this
-at runtime.
+Jika kita mencoba melanggar aturan ini, alih-alih mendapatkan error kompiler
+seperti yang akan kita dapatkan dengan reference, implementasi `RefCell<T>` akan
+panik saat runtime. Daftar 15-23 menunjukkan modifikasi implementasi `send` di
+Daftar 15-22. Kita sengaja mencoba membuat dua peminjaman mutable yang aktif
+untuk cakupan yang sama guna mengilustrasikan bahwa `RefCell<T>` mencegah kita
+melakukan ini saat runtime.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,panics
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-23/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 15-23: Creating two mutable references in the
-same scope to see that `RefCell<T>` will panic</span>
+<span class="caption">Daftar 15-23: Membuat dua reference mutable dalam cakupan
+yang sama untuk melihat bahwa `RefCell<T>` akan panik</span>
 
-We create a variable `one_borrow` for the `RefMut<T>` smart pointer returned
-from `borrow_mut`. Then we create another mutable borrow in the same way in the
-variable `two_borrow`. This makes two mutable references in the same scope,
-which isn’t allowed. When we run the tests for our library, the code in Listing
-15-23 will compile without any errors, but the test will fail:
+Kita membuat variabel `one_borrow` untuk smart pointer `RefMut<T>` yang
+dikembalikan dari `borrow_mut`. Lalu kita membuat peminjaman mutable lain
+dengan cara yang sama pada variabel `two_borrow`. Ini membuat dua reference
+mutable dalam cakupan yang sama, yang tidak diizinkan. Ketika kita menjalankan
+tes untuk library kita, kode di Daftar 15-23 akan terkompilasi tanpa error apa
+pun, tetapi tesnya akan gagal:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-23/output.txt}}
 ```
 
-Notice that the code panicked with the message `already borrowed:
-BorrowMutError`. This is how `RefCell<T>` handles violations of the borrowing
-rules at runtime.
+Perhatikan bahwa kode tersebut panik dengan pesan `already borrowed:
+BorrowMutError`. Beginilah cara `RefCell<T>` menangani pelanggaran aturan
+borrowing saat runtime.
 
-Choosing to catch borrowing errors at runtime rather than compile time, as
-we’ve done here, means you’d potentially be finding mistakes in your code later
-in the development process: possibly not until your code was deployed to
-production. Also, your code would incur a small runtime performance penalty as
-a result of keeping track of the borrows at runtime rather than compile time.
-However, using `RefCell<T>` makes it possible to write a mock object that can
-modify itself to keep track of the messages it has seen while you’re using it
-in a context where only immutable values are allowed. You can use `RefCell<T>`
-despite its trade-offs to get more functionality than regular references
-provide.
+Memilih untuk menangkap kesalahan borrowing saat runtime alih-alih pada waktu
+kompilasi, seperti yang telah kita lakukan di sini, berarti Anda berpotensi
+menemukan kesalahan dalam kode Anda lebih lambat dalam proses pengembangan:
+bahkan mungkin tidak sampai kode Anda di-deploy ke produksi. Selain itu, kode
+Anda akan menanggung sedikit penalti performa runtime sebagai akibat dari
+pelacakan peminjaman saat runtime alih-alih pada waktu kompilasi. Namun,
+menggunakan `RefCell<T>` memungkinkan penulisan objek mock yang dapat mengubah
+dirinya sendiri untuk mencatat pesan-pesan yang telah dilihatnya saat Anda
+menggunakannya dalam konteks di mana hanya nilai immutable yang diizinkan. Anda
+dapat menggunakan `RefCell<T>` terlepas dari komprominya untuk mendapatkan
+fungsionalitas lebih dari yang disediakan oleh reference biasa.
 
-### Having Multiple Owners of Mutable Data by Combining `Rc<T>` and `RefCell<T>`
+### Memiliki Banyak Pemilik Data Mutable dengan Menggabungkan `Rc<T>` dan `RefCell<T>`
 
-A common way to use `RefCell<T>` is in combination with `Rc<T>`. Recall that
-`Rc<T>` lets you have multiple owners of some data, but it only gives immutable
-access to that data. If you have an `Rc<T>` that holds a `RefCell<T>`, you can
-get a value that can have multiple owners _and_ that you can mutate!
+Cara umum untuk menggunakan `RefCell<T>` adalah dengan menggabungkannya bersama
+`Rc<T>`. Ingat kembali bahwa `Rc<T>` memungkinkan Anda memiliki banyak pemilik
+atas suatu data, tetapi hanya memberikan akses immutable ke data tersebut. Jika
+Anda memiliki `Rc<T>` yang menampung `RefCell<T>`, Anda bisa mendapatkan nilai
+yang dapat memiliki banyak pemilik _dan_ dapat Anda ubah!
 
-For example, recall the cons list example in Listing 15-18 where we used
-`Rc<T>` to allow multiple lists to share ownership of another list. Because
-`Rc<T>` holds only immutable values, we can’t change any of the values in the
-list once we’ve created them. Let’s add in `RefCell<T>` to gain the ability to
-change the values in the lists. Listing 15-24 shows that by using a
-`RefCell<T>` in the `Cons` definition, we can modify the value stored in all
-the lists:
+Sebagai contoh, ingat kembali contoh cons list di Daftar 15-18 di mana kita
+menggunakan `Rc<T>` untuk mengizinkan beberapa daftar berbagi ownership atas
+daftar lain. Karena `Rc<T>` hanya menampung nilai immutable, kita tidak dapat
+mengubah nilai mana pun dalam daftar tersebut setelah kita membuatnya. Mari kita
+tambahkan `RefCell<T>` untuk mendapatkan kemampuan mengubah nilai dalam
+daftar-daftar tersebut. Daftar 15-24 menunjukkan bahwa dengan menggunakan
+`RefCell<T>` dalam definisi `Cons`, kita dapat memodifikasi nilai yang disimpan
+di semua daftar:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-24/src/main.rs}}
 ```
 
-<span class="caption">Listing 15-24: Using `Rc<RefCell<i32>>` to create a
-`List` that we can mutate</span>
+<span class="caption">Daftar 15-24: Menggunakan `Rc<RefCell<i32>>` untuk membuat
+`List` yang dapat kita ubah</span>
 
-We create a value that is an instance of `Rc<RefCell<i32>>` and store it in a
-variable named `value` so we can access it directly later. Then we create a
-`List` in `a` with a `Cons` variant that holds `value`. We need to clone
-`value` so both `a` and `value` have ownership of the inner `5` value rather
-than transferring ownership from `value` to `a` or having `a` borrow from
-`value`.
+Kita membuat nilai yang merupakan instance dari `Rc<RefCell<i32>>` dan
+menyimpannya dalam variabel bernama `value` sehingga kita dapat mengaksesnya
+secara langsung nanti. Kemudian kita membuat `List` di `a` dengan varian `Cons`
+yang menampung `value`. Kita perlu mengkloning `value` agar baik `a` maupun
+`value` memiliki ownership atas nilai `5` di dalamnya alih-alih mentransfer
+ownership dari `value` ke `a` atau membuat `a` meminjam dari `value`.
 
-We wrap the list `a` in an `Rc<T>` so when we create lists `b` and `c`, they
-can both refer to `a`, which is what we did in Listing 15-18.
+Kita membungkus daftar `a` dalam `Rc<T>` sehingga ketika kita membuat daftar `b`
+dan `c`, keduanya dapat merujuk ke `a`, seperti yang kita lakukan di Daftar
+15-18.
 
-After we’ve created the lists in `a`, `b`, and `c`, we want to add 10 to the
-value in `value`. We do this by calling `borrow_mut` on `value`, which uses the
-automatic dereferencing feature we discussed in Chapter 5 (see the section
-[“Where’s the `->` Operator?”][wheres-the---operator]<!-- ignore -->) to
-dereference the `Rc<T>` to the inner `RefCell<T>` value. The `borrow_mut`
-method returns a `RefMut<T>` smart pointer, and we use the dereference operator
-on it and change the inner value.
+Setelah kita membuat daftar-daftar di `a`, `b`, dan `c`, kita ingin menambahkan
+10 ke nilai di `value`. Kita melakukannya dengan memanggil `borrow_mut` pada
+`value`, yang menggunakan fitur dereferencing otomatis yang kita bahas di Bab 5
+(lihat bagian [“Di Mana Operator `->`?”][wheres-the---operator]<!-- ignore -->)
+untuk melakukan dereference pada `Rc<T>` ke nilai `RefCell<T>` di dalamnya.
+Method `borrow_mut` mengembalikan smart pointer `RefMut<T>`, dan kita
+menggunakan operator dereference padanya serta mengubah nilai di dalamnya.
 
-When we print `a`, `b`, and `c`, we can see that they all have the modified
-value of 15 rather than 5:
+Ketika kita mencetak `a`, `b`, dan `c`, kita dapat melihat bahwa semuanya
+memiliki nilai yang sudah dimodifikasi yaitu 15 alih-alih 5:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-24/output.txt}}
 ```
 
-This technique is pretty neat! By using `RefCell<T>`, we have an outwardly
-immutable `List` value. But we can use the methods on `RefCell<T>` that provide
-access to its interior mutability so we can modify our data when we need to.
-The runtime checks of the borrowing rules protect us from data races, and it’s
-sometimes worth trading a bit of speed for this flexibility in our data
-structures. Note that `RefCell<T>` does not work for multithreaded code!
-`Mutex<T>` is the thread-safe version of `RefCell<T>` and we’ll discuss
-`Mutex<T>` in Chapter 16.
+Teknik ini cukup rapi! Dengan menggunakan `RefCell<T>`, kita memiliki nilai
+`List` yang tampak immutable dari luar. Namun kita dapat menggunakan
+method-method pada `RefCell<T>` yang menyediakan akses ke mutabilitas
+interiornya sehingga kita dapat memodifikasi data kita saat dibutuhkan.
+Pemeriksaan runtime terhadap aturan borrowing melindungi kita dari data race, dan
+terkadang layak menukar sedikit kecepatan demi fleksibilitas ini dalam struktur
+data kita. Perhatikan bahwa `RefCell<T>` tidak bekerja untuk kode
+multithreaded! `Mutex<T>` adalah versi thread-safe dari `RefCell<T>` dan kami
+akan membahas `Mutex<T>` di Bab 16.
 
-[wheres-the---operator]: ch05-03-method-syntax.html#wheres-the---operator
+[wheres-the---operator]: ch05-03-method-syntax.html#di-mana-operator--

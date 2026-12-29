@@ -136,5 +136,5 @@ Jika Anda lebih terbiasa dengan bahasa dinamis, seperti Ruby, Python, atau JavaS
 
 Mengkompilasi dengan `rustc` saja tidak apa-apa untuk program sederhana, tetapi seiring berkembangnya proyek Anda, Anda pasti ingin mengelola semua opsi dan membuatnya mudah untuk membagikan kode Anda. Selanjutnya, kami akan memperkenalkan alat Cargo, yang akan membantu Anda menulis program Rust di dunia nyata.
 
-[troubleshooting]: ch01-01-installation.html#troubleshooting
+[troubleshooting]: ch01-01-installation.html#penyelesaian-masalah
 [devtools]: appendix-04-useful-development-tools.md

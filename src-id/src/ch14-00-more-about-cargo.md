@@ -1,15 +1,17 @@
-# More About Cargo and Crates.io
+# Lebih Lanjut Tentang Cargo dan Crates.io
 
-So far we’ve used only the most basic features of Cargo to build, run, and test
-our code, but it can do a lot more. In this chapter, we’ll discuss some of its
-other, more advanced features to show you how to do the following:
+Sejauh ini kita baru menggunakan fitur-fitur Cargo yang paling dasar untuk
+membangun, menjalankan, dan menguji kode kita, tetapi Cargo dapat melakukan jauh
+lebih banyak lagi. Dalam bab ini, kita akan membahas beberapa fiturnya yang
+lain dan lebih canggih untuk menunjukkan kepada Anda cara melakukan hal-hal
+berikut:
 
-* Customize your build through release profiles
-* Publish libraries on [crates.io](https://crates.io/)<!-- ignore -->
-* Organize large projects with workspaces
-* Install binaries from [crates.io](https://crates.io/)<!-- ignore -->
-* Extend Cargo using custom commands
+* Menyesuaikan build Anda melalui profil rilis (_release profile_)
+* Menerbitkan library di [crates.io](https://crates.io/)<!-- ignore -->
+* Mengatur proyek besar dengan ruang kerja (_workspace_)
+* Menginstal binari dari [crates.io](https://crates.io/)<!-- ignore -->
+* Memperluas Cargo menggunakan perintah khusus
 
-Cargo can do even more than the functionality we cover in this chapter, so for
-a full explanation of all its features, see [its
-documentation](https://doc.rust-lang.org/cargo/).
+Cargo dapat melakukan lebih banyak lagi daripada fungsionalitas yang kita
+bahas di bab ini, jadi untuk penjelasan lengkap mengenai semua fiturnya, lihat
+[dokumentasinya](https://doc.rust-lang.org/cargo/).

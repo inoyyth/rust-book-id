@@ -102,7 +102,7 @@ Kesalahan mengatakan kami tidak diizinkan untuk mengubah tipe variabel:
 
 Sekarang setelah kita menjelajahi cara kerja variabel, mari kita lihat lebih banyak tipe data yang dapat mereka miliki.
 
-[comparing-the-guess-to-the-secret-number]: ch02-00-guessing-game-tutorial.html#comparing-the-guess-to-the-secret-number
-[data-types]: ch03-02-data-types.html#data-types
-[storing-values-with-variables]: ch02-00-guessing-game-tutorial.html#storing-values-with-variables
+[comparing-the-guess-to-the-secret-number]: ch02-00-guessing-game-tutorial.html#membandingkan-tebakan-dengan-angka-rahasia
+[data-types]: ch03-02-data-types.html#tipe-data
+[storing-values-with-variables]: ch02-00-guessing-game-tutorial.html#menyimpan-nilai-dengan-variabel
 [const-eval]: ../reference/const_eval.html

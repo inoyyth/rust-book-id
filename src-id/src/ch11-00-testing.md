@@ -1,32 +1,38 @@
-# Writing Automated Tests
+# Menulis Tes Otomatis
 
-In his 1972 essay “The Humble Programmer,” Edsger W. Dijkstra said that
-“Program testing can be a very effective way to show the presence of bugs, but
-it is hopelessly inadequate for showing their absence.” That doesn’t mean we
-shouldn’t try to test as much as we can!
+Dalam esainya pada tahun 1972 berjudul “The Humble Programmer,” Edsger W.
+Dijkstra mengatakan bahwa “Pengujian program dapat menjadi cara yang sangat
+efektif untuk menunjukkan adanya bug, tetapi sama sekali tidak memadai untuk
+menunjukkan ketiadaannya.” Itu bukan berarti kita tidak boleh berusaha menguji
+sebanyak mungkin!
 
-Correctness in our programs is the extent to which our code does what we intend
-it to do. Rust is designed with a high degree of concern about the correctness
-of programs, but correctness is complex and not easy to prove. Rust’s type
-system shoulders a huge part of this burden, but the type system cannot catch
-everything. As such, Rust includes support for writing automated software tests.
+Kebenaran dalam program kita adalah sejauh mana kode kita melakukan apa yang
+kita maksudkan. Rust dirancang dengan tingkat kepedulian yang tinggi terhadap
+kebenaran program, tetapi kebenaran adalah hal yang kompleks dan tidak mudah
+dibuktikan. Sistem tipe Rust memikul sebagian besar beban ini, tetapi sistem
+tipe tidak dapat menangkap semuanya. Oleh karena itu, Rust menyertakan dukungan
+untuk menulis tes perangkat lunak otomatis.
 
-Say we write a function `add_two` that adds 2 to whatever number is passed to
-it. This function’s signature accepts an integer as a parameter and returns an
-integer as a result. When we implement and compile that function, Rust does all
-the type checking and borrow checking that you’ve learned so far to ensure
-that, for instance, we aren’t passing a `String` value or an invalid reference
-to this function. But Rust *can’t* check that this function will do precisely
-what we intend, which is return the parameter plus 2 rather than, say, the
-parameter plus 10 or the parameter minus 50! That’s where tests come in.
+Katakanlah kita menulis sebuah fungsi `add_two` yang menambahkan 2 ke angka
+apa pun yang diteruskan kepadanya. Tanda tangan (*signature*) fungsi ini
+menerima sebuah integer sebagai parameter dan mengembalikan sebuah integer
+sebagai hasil. Ketika kita mengimplementasikan dan mengompilasi fungsi
+tersebut, Rust melakukan semua pemeriksaan tipe (*type checking*) dan
+pemeriksaan pinjaman (*borrow checking*) yang telah Anda pelajari sejauh ini
+untuk memastikan bahwa, misalnya, kita tidak meneruskan nilai `String` atau
+reference yang tidak valid ke fungsi ini. Namun, Rust *tidak bisa* memeriksa
+apakah fungsi ini akan melakukan tepat seperti yang kita maksudkan, yaitu
+mengembalikan parameter ditambah 2, alih-alih, katakanlah, parameter ditambah 10
+atau parameter dikurangi 50! Di sinilah peran tes.
 
-We can write tests that assert, for example, that when we pass `3` to the
-`add_two` function, the returned value is `5`. We can run these tests whenever
-we make changes to our code to make sure any existing correct behavior has not
-changed.
+Kita dapat menulis tes yang menegaskan (*assert*), misalnya, bahwa ketika kita
+meneruskan `3` ke fungsi `add_two`, nilai yang dikembalikan adalah `5`. Kita
+dapat menjalankan tes-tes ini setiap kali kita membuat perubahan pada kode kita
+untuk memastikan perilaku benar yang sudah ada tidak berubah.
 
-Testing is a complex skill: although we can’t cover every detail about how to
-write good tests in one chapter, we’ll discuss the mechanics of Rust’s testing
-facilities. We’ll talk about the annotations and macros available to you when
-writing your tests, the default behavior and options provided for running your
-tests, and how to organize tests into unit tests and integration tests.
+Pengujian adalah keterampilan yang kompleks: meskipun kita tidak dapat membahas
+setiap detail tentang cara menulis tes yang baik dalam satu bab, kita akan
+membahas mekanisme fasilitas pengujian Rust. Kita akan membahas anotasi dan
+makro yang tersedia bagi Anda saat menulis tes, perilaku default dan opsi yang
+disediakan untuk menjalankan tes Anda, serta cara mengorganisasi tes menjadi tes
+unit dan tes integrasi.

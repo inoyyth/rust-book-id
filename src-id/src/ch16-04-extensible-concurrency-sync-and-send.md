@@ -1,90 +1,98 @@
-## Extensible Concurrency with the `Sync` and `Send` Traits
+## Konkurensi yang Dapat Diperluas dengan Trait `Sync` dan `Send`
 
-Interestingly, the Rust language has *very* few concurrency features. Almost
-every concurrency feature we’ve talked about so far in this chapter has been
-part of the standard library, not the language. Your options for handling
-concurrency are not limited to the language or the standard library; you can
-write your own concurrency features or use those written by others.
+Menariknya, bahasa Rust memiliki *sangat* sedikit fitur konkurensi. Hampir
+semua fitur konkurensi yang telah kita bahas sejauh ini di bab ini merupakan
+bagian dari pustaka standar, bukan bahasanya sendiri. Pilihan Anda untuk
+menangani konkurensi tidak terbatas pada bahasa atau pustaka standar; Anda dapat
+menulis fitur konkurensi sendiri atau menggunakan fitur yang ditulis oleh orang
+lain.
 
-However, two concurrency concepts are embedded in the language: the
-`std::marker` traits `Sync` and `Send`.
+Namun, dua konsep konkurensi tertanam di dalam bahasa ini: trait `std::marker`
+yaitu `Sync` dan `Send`.
 
-### Allowing Transference of Ownership Between Threads with `Send`
+### Mengizinkan Pemindahan Ownership Antar Thread dengan `Send`
 
-The `Send` marker trait indicates that ownership of values of the type
-implementing `Send` can be transferred between threads. Almost every Rust type
-is `Send`, but there are some exceptions, including `Rc<T>`: this cannot be
-`Send` because if you cloned an `Rc<T>` value and tried to transfer ownership
-of the clone to another thread, both threads might update the reference count
-at the same time. For this reason, `Rc<T>` is implemented for use in
-single-threaded situations where you don’t want to pay the thread-safe
-performance penalty.
+Trait penanda (_marker trait_) `Send` menunjukkan bahwa ownership dari nilai
+bertipe yang mengimplementasikan `Send` dapat ditransfer antar thread. Hampir
+setiap tipe Rust adalah `Send`, tetapi ada beberapa pengecualian, termasuk
+`Rc<T>`: tipe ini tidak dapat menjadi `Send` karena jika Anda mengkloning nilai
+`Rc<T>` dan mencoba mentransfer ownership hasil klonnya ke thread lain, kedua
+thread dapat memperbarui jumlah reference pada waktu yang bersamaan. Untuk
+alasan ini, `Rc<T>` diimplementasikan untuk digunakan dalam situasi
+single-threaded di mana Anda tidak ingin menanggung penalti performa demi
+keamanan thread.
 
-Therefore, Rust’s type system and trait bounds ensure that you can never
-accidentally send an `Rc<T>` value across threads unsafely. When we tried to do
-this in Listing 16-14, we got the error `the trait Send is not implemented for
-Rc<Mutex<i32>>`. When we switched to `Arc<T>`, which is `Send`, the code
-compiled.
+Oleh karena itu, sistem tipe dan batasan trait (_trait bound_) Rust memastikan
+bahwa Anda tidak akan pernah secara tidak sengaja mengirim nilai `Rc<T>` antar
+thread secara tidak aman. Ketika kita mencoba melakukan ini pada Daftar 16-14,
+kita mendapatkan kesalahan `the trait Send is not implemented for
+Rc<Mutex<i32>>`. Ketika kita beralih ke `Arc<T>`, yang merupakan `Send`, kode
+tersebut berhasil dikompilasi.
 
-Any type composed entirely of `Send` types is automatically marked as `Send` as
-well. Almost all primitive types are `Send`, aside from raw pointers, which
-we’ll discuss in Chapter 19.
+Tipe apa pun yang seluruhnya tersusun dari tipe-tipe `Send` secara otomatis
+ditandai sebagai `Send` juga. Hampir semua tipe primitif adalah `Send`, selain
+raw pointer, yang akan kita bahas di Bab 19.
 
-### Allowing Access from Multiple Threads with `Sync`
+### Mengizinkan Akses dari Banyak Thread dengan `Sync`
 
-The `Sync` marker trait indicates that it is safe for the type implementing
-`Sync` to be referenced from multiple threads. In other words, any type `T` is
-`Sync` if `&T` (an immutable reference to `T`) is `Send`, meaning the reference
-can be sent safely to another thread. Similar to `Send`, primitive types are
-`Sync`, and types composed entirely of types that are `Sync` are also `Sync`.
+Trait penanda `Sync` menunjukkan bahwa aman bagi tipe yang mengimplementasikan
+`Sync` untuk dirujuk dari banyak thread. Dengan kata lain, tipe `T` apa pun
+adalah `Sync` jika `&T` (reference yang tidak dapat diubah ke `T`) adalah `Send`,
+yang berarti reference tersebut dapat dikirim secara aman ke thread lain. Mirip
+dengan `Send`, tipe primitif adalah `Sync`, dan tipe yang seluruhnya tersusun
+dari tipe-tipe yang merupakan `Sync` juga merupakan `Sync`.
 
-The smart pointer `Rc<T>` is also not `Sync` for the same reasons that it’s not
-`Send`. The `RefCell<T>` type (which we talked about in Chapter 15) and the
-family of related `Cell<T>` types are not `Sync`. The implementation of borrow
-checking that `RefCell<T>` does at runtime is not thread-safe. The smart
-pointer `Mutex<T>` is `Sync` and can be used to share access with multiple
-threads as you saw in the [“Sharing a `Mutex<T>` Between Multiple
-Threads”][sharing-a-mutext-between-multiple-threads]<!-- ignore --> section.
+Smart pointer `Rc<T>` juga bukan `Sync` karena alasan yang sama mengapa ia
+bukan `Send`. Tipe `RefCell<T>` (yang kita bahas di Bab 15) dan keluarga tipe
+`Cell<T>` terkait bukanlah `Sync`. Implementasi pemeriksaan peminjaman (_borrow
+checking_) yang dilakukan `RefCell<T>` saat runtime tidak aman terhadap thread.
+Smart pointer `Mutex<T>` adalah `Sync` dan dapat digunakan untuk berbagi akses
+dengan banyak thread seperti yang Anda lihat di bagian [“Berbagi `Mutex<T>`
+Antar Beberapa Thread”][sharing-a-mutext-between-multiple-threads]<!-- ignore
+-->.
 
-### Implementing `Send` and `Sync` Manually Is Unsafe
+### Mengimplementasikan `Send` dan `Sync` Secara Manual Bersifat Unsafe
 
-Because types that are made up of `Send` and `Sync` traits are automatically
-also `Send` and `Sync`, we don’t have to implement those traits manually. As
-marker traits, they don’t even have any methods to implement. They’re just
-useful for enforcing invariants related to concurrency.
+Karena tipe yang terdiri dari trait `Send` dan `Sync` secara otomatis juga
+merupakan `Send` dan `Sync`, kita tidak perlu mengimplementasikan trait tersebut
+secara manual. Sebagai trait penanda, keduanya bahkan tidak memiliki method apa
+pun untuk diimplementasikan. Keduanya hanya berguna untuk menegakkan invarian
+yang berkaitan dengan konkurensi.
 
-Manually implementing these traits involves implementing unsafe Rust code.
-We’ll talk about using unsafe Rust code in Chapter 19; for now, the important
-information is that building new concurrent types not made up of `Send` and
-`Sync` parts requires careful thought to uphold the safety guarantees. [“The
-Rustonomicon”][nomicon] has more information about these guarantees and how to
-uphold them.
+Mengimplementasikan trait ini secara manual melibatkan penulisan kode Rust yang
+unsafe. Kita akan membahas penggunaan kode Rust unsafe di Bab 19; untuk saat
+ini, informasi pentingnya adalah bahwa membangun tipe konkuren baru yang tidak
+tersusun dari bagian-bagian `Send` dan `Sync` memerlukan pemikiran cermat untuk
+mempertahankan jaminan keamanan. [“The Rustonomicon”][nomicon] memiliki informasi
+lebih lanjut tentang jaminan-jaminan ini dan cara mempertahankannya.
 
-## Summary
+## Ringkasan
 
-This isn’t the last you’ll see of concurrency in this book: the project in
-Chapter 20 will use the concepts in this chapter in a more realistic situation
-than the smaller examples discussed here.
+Ini bukanlah kali terakhir Anda melihat konkurensi dalam buku ini: proyek pada
+Bab 20 akan menggunakan konsep-konsep di bab ini dalam situasi yang lebih
+realistis daripada contoh-contoh kecil yang dibahas di sini.
 
-As mentioned earlier, because very little of how Rust handles concurrency is
-part of the language, many concurrency solutions are implemented as crates.
-These evolve more quickly than the standard library, so be sure to search
-online for the current, state-of-the-art crates to use in multithreaded
-situations.
+Seperti yang disebutkan sebelumnya, karena sangat sedikit dari cara Rust
+menangani konkurensi merupakan bagian dari bahasa, banyak solusi konkurensi
+diimplementasikan sebagai crate. Crate-crate ini berkembang lebih cepat daripada
+pustaka standar, jadi pastikan untuk mencari secara daring crate terkini dan
+mutakhir yang digunakan dalam situasi multithreaded.
 
-The Rust standard library provides channels for message passing and smart
-pointer types, such as `Mutex<T>` and `Arc<T>`, that are safe to use in
-concurrent contexts. The type system and the borrow checker ensure that the
-code using these solutions won’t end up with data races or invalid references.
-Once you get your code to compile, you can rest assured that it will happily
-run on multiple threads without the kinds of hard-to-track-down bugs common in
-other languages. Concurrent programming is no longer a concept to be afraid of:
-go forth and make your programs concurrent, fearlessly!
+Pustaka standar Rust menyediakan channel untuk message passing dan tipe smart
+pointer, seperti `Mutex<T>` dan `Arc<T>`, yang aman digunakan dalam konteks
+konkuren. Sistem tipe dan borrow checker memastikan bahwa kode yang menggunakan
+solusi-solusi ini tidak akan berakhir dengan data race atau reference yang tidak
+valid. Begitu kode Anda berhasil dikompilasi, Anda dapat merasa tenang karena
+kode tersebut akan berjalan dengan lancar di banyak thread tanpa jenis bug yang
+sulit dilacak seperti yang umum ditemukan di bahasa lain. Pemrograman konkuren
+bukan lagi konsep yang perlu ditakuti: majulah dan buat program Anda konkuren,
+tanpa takut!
 
-Next, we’ll talk about idiomatic ways to model problems and structure solutions
-as your Rust programs get bigger. In addition, we’ll discuss how Rust’s idioms
-relate to those you might be familiar with from object-oriented programming.
+Berikutnya, kita akan membahas cara-cara idiomatis untuk memodelkan masalah dan
+menyusun solusi seiring program Rust Anda semakin besar. Selain itu, kita akan
+membahas bagaimana idiom Rust berhubungan dengan hal-hal yang mungkin sudah Anda
+kenal dari pemrograman berorientasi objek.
 
 [sharing-a-mutext-between-multiple-threads]:
-ch16-03-shared-state.html#sharing-a-mutext-between-multiple-threads
+ch16-03-shared-state.html#berbagi-mutext-antar-beberapa-thread
 [nomicon]: ../nomicon/index.html

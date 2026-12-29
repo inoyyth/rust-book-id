@@ -1,594 +1,627 @@
-## Pattern Syntax
+## Sintaks Pola
 
-In this section, we gather all the syntax valid in patterns and discuss why and
-when you might want to use each one.
+Di bagian ini, kami mengumpulkan semua sintaks yang valid dalam pola serta
+membahas mengapa dan kapan Anda mungkin ingin menggunakan masing-masingnya.
 
-### Matching Literals
+### Mencocokkan Literal
 
-As you saw in Chapter 6, you can match patterns against literals directly. The
-following code gives some examples:
+Seperti yang Anda lihat di Bab 6, Anda dapat mencocokkan pola terhadap literal
+secara langsung. Kode berikut memberikan beberapa contoh:
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/no-listing-01-literals/src/main.rs:here}}
 ```
 
-This code prints `one` because the value in `x` is 1. This syntax is useful
-when you want your code to take an action if it gets a particular concrete
-value.
+Kode ini mencetak `one` karena nilai dalam `x` adalah 1. Sintaks ini berguna
+ketika Anda ingin kode Anda mengambil tindakan jika mendapatkan nilai konkret
+tertentu.
 
-### Matching Named Variables
+### Mencocokkan Variabel Bernama
 
-Named variables are irrefutable patterns that match any value, and we’ve used
-them many times in the book. However, there is a complication when you use
-named variables in `match` expressions. Because `match` starts a new scope,
-variables declared as part of a pattern inside the `match` expression will
-shadow those with the same name outside the `match` construct, as is the case
-with all variables. In Listing 18-11, we declare a variable named `x` with the
-value `Some(5)` and a variable `y` with the value `10`. We then create a
-`match` expression on the value `x`. Look at the patterns in the match arms and
-`println!` at the end, and try to figure out what the code will print before
-running this code or reading further.
+Variabel bernama adalah pola *irrefutable* yang cocok dengan nilai apa pun, dan
+kita telah menggunakannya berkali-kali dalam buku ini. Namun, ada kerumitan
+ketika Anda menggunakan variabel bernama dalam ekspresi `match`. Karena `match`
+memulai cakupan baru, variabel yang dideklarasikan sebagai bagian dari pola di
+dalam ekspresi `match` akan membayangi (*shadow*) variabel dengan nama yang
+sama di luar konstruk `match`, sebagaimana halnya dengan semua variabel. Pada
+Daftar 18-11, kita mendeklarasikan variabel bernama `x` dengan nilai `Some(5)`
+dan variabel `y` dengan nilai `10`. Kita kemudian membuat ekspresi `match` pada
+nilai `x`. Perhatikan pola-pola di lengan `match` dan `println!` di bagian
+akhir, dan cobalah menebak apa yang akan dicetak kode sebelum menjalankannya
+atau membaca lebih lanjut.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-11/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-11: A `match` expression with an arm that
-introduces a shadowed variable `y`</span>
+<span class="caption">Daftar 18-11: Ekspresi `match` dengan sebuah lengan yang
+memperkenalkan variabel `y` yang membayangi (*shadowed*)</span>
 
-Let’s walk through what happens when the `match` expression runs. The pattern
-in the first match arm doesn’t match the defined value of `x`, so the code
-continues.
+Mari kita telusuri apa yang terjadi saat ekspresi `match` dijalankan. Pola pada
+lengan `match` pertama tidak cocok dengan nilai `x` yang telah didefinisikan,
+sehingga kode berlanjut.
 
-The pattern in the second match arm introduces a new variable named `y` that
-will match any value inside a `Some` value. Because we’re in a new scope inside
-the `match` expression, this is a new `y` variable, not the `y` we declared at
-the beginning with the value 10. This new `y` binding will match any value
-inside a `Some`, which is what we have in `x`. Therefore, this new `y` binds to
-the inner value of the `Some` in `x`. That value is `5`, so the expression for
-that arm executes and prints `Matched, y = 5`.
+Pola pada lengan `match` kedua memperkenalkan variabel baru bernama `y` yang
+akan cocok dengan nilai apa pun di dalam nilai `Some`. Karena kita berada di
+cakupan baru di dalam ekspresi `match`, ini adalah variabel `y` yang baru, bukan
+`y` yang kita deklarasikan di awal dengan nilai 10. Pengikatan `y` baru ini
+akan cocok dengan nilai apa pun di dalam `Some`, yang merupakan isi dari `x`.
+Oleh karena itu, `y` baru ini mengikat ke nilai di dalam `Some` pada `x`. Nilai
+tersebut adalah `5`, sehingga ekspresi untuk lengan tersebut dieksekusi dan
+mencetak `Matched, y = 5`.
 
-If `x` had been a `None` value instead of `Some(5)`, the patterns in the first
-two arms wouldn’t have matched, so the value would have matched to the
-underscore. We didn’t introduce the `x` variable in the pattern of the
-underscore arm, so the `x` in the expression is still the outer `x` that hasn’t
-been shadowed. In this hypothetical case, the `match` would print `Default
-case, x = None`.
+Jika `x` bernilai `None` alih-alih `Some(5)`, pola pada dua lengan pertama
+tidak akan cocok, sehingga nilainya akan cocok dengan garis bawah (*underscore*).
+Kita tidak memperkenalkan variabel `x` dalam pola lengan garis bawah, sehingga
+`x` dalam ekspresi tetap merupakan `x` bagian luar yang belum di-*shadow*.
+Dalam kasus hipotetis ini, `match` akan mencetak `Default case, x = None`.
 
-When the `match` expression is done, its scope ends, and so does the scope of
-the inner `y`. The last `println!` produces `at the end: x = Some(5), y = 10`.
+Ketika ekspresi `match` selesai, cakupannya berakhir, begitu pula cakupan `y`
+bagian dalam. `println!` terakhir menghasilkan `at the end: x = Some(5), y = 10`.
 
-To create a `match` expression that compares the values of the outer `x` and
-`y`, rather than introducing a shadowed variable, we would need to use a match
-guard conditional instead. We’ll talk about match guards later in the [“Extra
-Conditionals with Match Guards”](#extra-conditionals-with-match-guards)<!--
-ignore --> section.
+Untuk membuat ekspresi `match` yang membandingkan nilai `x` dan `y` bagian
+luar, alih-alih memperkenalkan variabel yang membayangi, kita perlu menggunakan
+kondisional *match guard* sebagai gantinya. Kita akan membahas *match guard*
+nanti di bagian [“Kondisi Tambahan dengan Match Guard”](#kondisi-tambahan-dengan-match-guard)<!--
+ignore -->.
 
-### Multiple Patterns
+### Beberapa Pola
 
-In `match` expressions, you can match multiple patterns using the `|` syntax,
-which is the pattern _or_ operator. For example, in the following code we match
-the value of `x` against the match arms, the first of which has an _or_ option,
-meaning if the value of `x` matches either of the values in that arm, that
-arm’s code will run:
+Dalam ekspresi `match`, Anda dapat mencocokkan beberapa pola menggunakan
+sintaks `|`, yang merupakan operator _or_ pola. Sebagai contoh, pada kode
+berikut kita mencocokkan nilai `x` terhadap lengan-lengan `match`, di mana
+lengan pertama memiliki opsi _or_, yang berarti jika nilai `x` cocok dengan
+salah satu nilai pada lengan tersebut, kode lengan itu akan dijalankan:
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/no-listing-02-multiple-patterns/src/main.rs:here}}
 ```
 
-This code prints `one or two`.
+Kode ini mencetak `one or two`.
 
-### Matching Ranges of Values with `..=`
+### Mencocokkan Rentang Nilai dengan `..=`
 
-The `..=` syntax allows us to match to an inclusive range of values. In the
-following code, when a pattern matches any of the values within the given
-range, that arm will execute:
+Sintaks `..=` memungkinkan kita mencocokkan rentang nilai inklusif. Pada kode
+berikut, ketika sebuah pola cocok dengan nilai mana pun di dalam rentang yang
+diberikan, lengan tersebut akan dieksekusi:
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/no-listing-03-ranges/src/main.rs:here}}
 ```
 
-If `x` is 1, 2, 3, 4, or 5, the first arm will match. This syntax is more
-convenient for multiple match values than using the `|` operator to express the
-same idea; if we were to use `|` we would have to specify `1 | 2 | 3 | 4 | 5`.
-Specifying a range is much shorter, especially if we want to match, say, any
-number between 1 and 1,000!
+Jika `x` adalah 1, 2, 3, 4, atau 5, lengan pertama akan cocok. Sintaks ini
+lebih praktis untuk banyak nilai pencocokan dibandingkan menggunakan operator
+`|` untuk mengekspresikan ide yang sama; jika kita menggunakan `|`, kita harus
+menentukan `1 | 2 | 3 | 4 | 5`. Menentukan rentang jauh lebih singkat, terutama
+jika kita ingin mencocokkan, katakanlah, angka apa pun antara 1 dan 1.000!
 
-The compiler checks that the range isn’t empty at compile time, and because the
-only types for which Rust can tell if a range is empty or not are `char` and
-numeric values, ranges are only allowed with numeric or `char` values.
+Kompiler memeriksa bahwa rentang tidak kosong pada waktu kompilasi, dan karena
+satu-satunya tipe yang dapat diketahui oleh Rust apakah rentangnya kosong atau
+tidak adalah `char` dan nilai numerik, rentang hanya diizinkan dengan nilai
+numerik atau `char`.
 
-Here is an example using ranges of `char` values:
+Berikut adalah contoh menggunakan rentang nilai `char`:
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/no-listing-04-ranges-of-char/src/main.rs:here}}
 ```
 
-Rust can tell that `'c'` is within the first pattern’s range and prints `early
-ASCII letter`.
+Rust dapat mengetahui bahwa `'c'` berada dalam rentang pola pertama dan mencetak
+`early ASCII letter`.
 
-### Destructuring to Break Apart Values
+### Destrukturisasi untuk Memecah Nilai
 
-We can also use patterns to destructure structs, enums, and tuples to use
-different parts of these values. Let’s walk through each value.
+Kita juga dapat menggunakan pola untuk mendestrukturisasi struct, enum, dan
+tuple guna menggunakan bagian-bagian berbeda dari nilai tersebut. Mari kita
+bahas masing-masing nilai tersebut.
 
-#### Destructuring Structs
+#### Destrukturisasi Struct
 
-Listing 18-12 shows a `Point` struct with two fields, `x` and `y`, that we can
-break apart using a pattern with a `let` statement.
+Daftar 18-12 menunjukkan sebuah struct `Point` dengan dua field, `x` dan `y`,
+yang dapat kita pecah menggunakan pola dengan pernyataan `let`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-12/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-12: Destructuring a struct’s fields into
-separate variables</span>
+<span class="caption">Daftar 18-12: Mendestrukturisasi field-field struct ke
+dalam variabel terpisah</span>
 
-This code creates the variables `a` and `b` that match the values of the `x`
-and `y` fields of the `p` struct. This example shows that the names of the
-variables in the pattern don’t have to match the field names of the struct.
-However, it’s common to match the variable names to the field names to make it
-easier to remember which variables came from which fields. Because of this
-common usage, and because writing `let Point { x: x, y: y } = p;` contains a
-lot of duplication, Rust has a shorthand for patterns that match struct fields:
-you only need to list the name of the struct field, and the variables created
-from the pattern will have the same names. Listing 18-13 behaves in the same
-way as the code in Listing 18-12, but the variables created in the `let`
-pattern are `x` and `y` instead of `a` and `b`.
+Kode ini membuat variabel `a` dan `b` yang cocok dengan nilai field `x` dan `y`
+dari struct `p`. Contoh ini menunjukkan bahwa nama variabel dalam pola tidak
+harus sama dengan nama field struct. Namun, merupakan hal yang umum untuk
+menyamakan nama variabel dengan nama field agar lebih mudah mengingat variabel
+mana berasal dari field mana. Karena penggunaan yang umum ini, dan karena
+menulis `let Point { x: x, y: y } = p;` mengandung banyak duplikasi, Rust
+memiliki bentuk singkat (*shorthand*) untuk pola yang mencocokkan field struct:
+Anda hanya perlu mencantumkan nama field struct tersebut, dan variabel yang
+dibuat dari pola akan memiliki nama yang sama. Daftar 18-13 berperilaku sama
+dengan kode pada Daftar 18-12, tetapi variabel yang dibuat dalam pola `let`
+adalah `x` dan `y` alih-alih `a` dan `b`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-13/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-13: Destructuring struct fields using struct
-field shorthand</span>
+<span class="caption">Daftar 18-13: Mendestrukturisasi field struct menggunakan
+bentuk singkat field struct</span>
 
-This code creates the variables `x` and `y` that match the `x` and `y` fields
-of the `p` variable. The outcome is that the variables `x` and `y` contain the
-values from the `p` struct.
+Kode ini membuat variabel `x` dan `y` yang cocok dengan field `x` dan `y` dari
+variabel `p`. Hasilnya adalah variabel `x` dan `y` berisi nilai dari struct
+`p`.
 
-We can also destructure with literal values as part of the struct pattern
-rather than creating variables for all the fields. Doing so allows us to test
-some of the fields for particular values while creating variables to
-destructure the other fields.
+Kita juga dapat melakukan destrukturisasi dengan nilai literal sebagai bagian
+dari pola struct alih-alih membuat variabel untuk semua field. Melakukan hal
+tersebut memungkinkan kita menguji beberapa field untuk nilai tertentu sembari
+membuat variabel untuk mendestrukturisasi field lainnya.
 
-In Listing 18-14, we have a `match` expression that separates `Point` values
-into three cases: points that lie directly on the `x` axis (which is true when
-`y = 0`), on the `y` axis (`x = 0`), or neither.
+Pada Daftar 18-14, kita memiliki ekspresi `match` yang memisahkan nilai `Point`
+menjadi tiga kasus: titik yang berada tepat di sumbu `x` (yang bernilai benar
+ketika `y = 0`), di sumbu `y` (`x = 0`), atau bukan keduanya.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-14/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-14: Destructuring and matching literal values
-in one pattern</span>
+<span class="caption">Daftar 18-14: Mendestrukturisasi dan mencocokkan nilai
+literal dalam satu pola</span>
 
-The first arm will match any point that lies on the `x` axis by specifying that
-the `y` field matches if its value matches the literal `0`. The pattern still
-creates an `x` variable that we can use in the code for this arm.
+Lengan pertama akan mencocokkan titik mana pun yang berada di sumbu `x` dengan
+menentukan bahwa field `y` cocok jika nilainya cocok dengan literal `0`. Pola
+tersebut tetap membuat variabel `x` yang dapat kita gunakan dalam kode untuk
+lengan ini.
 
-Similarly, the second arm matches any point on the `y` axis by specifying that
-the `x` field matches if its value is `0` and creates a variable `y` for the
-value of the `y` field. The third arm doesn’t specify any literals, so it
-matches any other `Point` and creates variables for both the `x` and `y` fields.
+Serupa dengan itu, lengan kedua mencocokkan titik mana pun di sumbu `y` dengan
+menentukan bahwa field `x` cocok jika nilainya adalah `0` dan membuat variabel
+`y` untuk nilai field `y`. Lengan ketiga tidak menentukan literal apa pun,
+sehingga mencocokkan `Point` lainnya dan membuat variabel untuk kedua field `x`
+dan `y`.
 
-In this example, the value `p` matches the second arm by virtue of `x`
-containing a 0, so this code will print `On the y axis at 7`.
+Dalam contoh ini, nilai `p` cocok dengan lengan kedua karena `x` berisi 0,
+sehingga kode ini akan mencetak `On the y axis at 7`.
 
-Remember that a `match` expression stops checking arms once it has found the
-first matching pattern, so even though `Point { x: 0, y: 0}` is on the `x` axis
-and the `y` axis, this code would only print `On the x axis at 0`.
+Ingat bahwa ekspresi `match` berhenti memeriksa lengan setelah menemukan pola
+pertama yang cocok, jadi meskipun `Point { x: 0, y: 0}` berada di sumbu `x` dan
+sumbu `y`, kode ini hanya akan mencetak `On the x axis at 0`.
 
-#### Destructuring Enums
+#### Destrukturisasi Enum
 
-We've destructured enums in this book (for example, Listing 6-5 in Chapter 6),
-but haven’t yet explicitly discussed that the pattern to destructure an enum
-corresponds to the way the data stored within the enum is defined. As an
-example, in Listing 18-15 we use the `Message` enum from Listing 6-2 and write
-a `match` with patterns that will destructure each inner value.
+Kita telah mendestrukturisasi enum di buku ini (misalnya, Daftar 6-5 di Bab 6),
+tetapi belum membahas secara eksplisit bahwa pola untuk mendestrukturisasi
+sebuah enum sesuai dengan cara data yang disimpan di dalam enum tersebut
+didefinisikan. Sebagai contoh, pada Daftar 18-15 kita menggunakan enum
+`Message` dari Daftar 6-2 dan menulis `match` dengan pola yang akan
+mendestrukturisasi setiap nilai bagian dalam.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-15/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-15: Destructuring enum variants that hold
-different kinds of values</span>
+<span class="caption">Daftar 18-15: Mendestrukturisasi varian enum yang
+menampung berbagai jenis nilai</span>
 
-This code will print `Change the color to red 0, green 160, and blue 255`. Try
-changing the value of `msg` to see the code from the other arms run.
+Kode ini akan mencetak `Change the color to red 0, green 160, and blue 255`.
+Cobalah mengubah nilai `msg` untuk melihat kode dari lengan lainnya berjalan.
 
-For enum variants without any data, like `Message::Quit`, we can’t destructure
-the value any further. We can only match on the literal `Message::Quit` value,
-and no variables are in that pattern.
+Untuk varian enum tanpa data apa pun, seperti `Message::Quit`, kita tidak dapat
+mendestrukturisasi nilainya lebih jauh. Kita hanya dapat mencocokkan pada nilai
+literal `Message::Quit`, dan tidak ada variabel dalam pola tersebut.
 
-For struct-like enum variants, such as `Message::Move`, we can use a pattern
-similar to the pattern we specify to match structs. After the variant name, we
-place curly brackets and then list the fields with variables so we break apart
-the pieces to use in the code for this arm. Here we use the shorthand form as
-we did in Listing 18-13.
+Untuk varian enum mirip struct, seperti `Message::Move`, kita dapat menggunakan
+pola yang serupa dengan pola yang kita tentukan untuk mencocokkan struct.
+Setelah nama varian, kita menempatkan tanda kurung kurawal lalu mencantumkan
+field dengan variabel sehingga kita memecah bagian-bagiannya untuk digunakan
+dalam kode lengan ini. Di sini kita menggunakan bentuk singkat seperti yang
+kita lakukan pada Daftar 18-13.
 
-For tuple-like enum variants, like `Message::Write` that holds a tuple with one
-element and `Message::ChangeColor` that holds a tuple with three elements, the
-pattern is similar to the pattern we specify to match tuples. The number of
-variables in the pattern must match the number of elements in the variant we’re
-matching.
+Untuk varian enum mirip tuple, seperti `Message::Write` yang menampung tuple
+dengan satu elemen dan `Message::ChangeColor` yang menampung tuple dengan tiga
+elemen, polanya mirip dengan pola yang kita tentukan untuk mencocokkan tuple.
+Jumlah variabel dalam pola harus cocok dengan jumlah elemen dalam varian yang
+sedang kita cocokkan.
 
-#### Destructuring Nested Structs and Enums
+#### Destrukturisasi Struct dan Enum Bersarang
 
-So far, our examples have all been matching structs or enums one level deep,
-but matching can work on nested items too! For example, we can refactor the
-code in Listing 18-15 to support RGB and HSV colors in the `ChangeColor`
-message, as shown in Listing 18-16.
+Sejauh ini, contoh kita semuanya mencocokkan struct atau enum sedalam satu
+tingkat, tetapi pencocokan dapat bekerja pada item bersarang (*nested*) juga!
+Sebagai contoh, kita dapat melakukan *refactor* kode pada Daftar 18-15 untuk
+mendukung warna RGB dan HSV dalam pesan `ChangeColor`, seperti yang ditunjukkan
+pada Daftar 18-16.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-16/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-16: Matching on nested enums</span>
+<span class="caption">Daftar 18-16: Mencocokkan pada enum bersarang</span>
 
-The pattern of the first arm in the `match` expression matches a
-`Message::ChangeColor` enum variant that contains a `Color::Rgb` variant; then
-the pattern binds to the three inner `i32` values. The pattern of the second
-arm also matches a `Message::ChangeColor` enum variant, but the inner enum
-matches `Color::Hsv` instead. We can specify these complex conditions in one
-`match` expression, even though two enums are involved.
+Pola pada lengan pertama dalam ekspresi `match` mencocokkan varian enum
+`Message::ChangeColor` yang berisi varian `Color::Rgb`; kemudian pola tersebut
+mengikat ke tiga nilai `i32` di dalamnya. Pola lengan kedua juga mencocokkan
+varian enum `Message::ChangeColor`, tetapi enum bagian dalamnya mencocokkan
+`Color::Hsv` sebagai gantinya. Kita dapat menentukan kondisi kompleks ini dalam
+satu ekspresi `match`, meskipun melibatkan dua enum.
 
-#### Destructuring Structs and Tuples
+#### Destrukturisasi Struct dan Tuple
 
-We can mix, match, and nest destructuring patterns in even more complex ways.
-The following example shows a complicated destructure where we nest structs and
-tuples inside a tuple and destructure all the primitive values out:
+Kita dapat memadukan, mencocokkan, dan menyarangkan pola destrukturisasi dengan
+cara yang lebih kompleks lagi. Contoh berikut menunjukkan destrukturisasi
+rumit di mana kita menyarangkan struct dan tuple di dalam tuple dan
+mendestrukturisasi semua nilai primitifnya:
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/no-listing-05-destructuring-structs-and-tuples/src/main.rs:here}}
 ```
 
-This code lets us break complex types into their component parts so we can use
-the values we’re interested in separately.
+Kode ini memungkinkan kita memecah tipe yang kompleks menjadi bagian-bagian
+komponennya sehingga kita dapat menggunakan nilai yang kita minati secara
+terpisah.
 
-Destructuring with patterns is a convenient way to use pieces of values, such
-as the value from each field in a struct, separately from each other.
+Destrukturisasi dengan pola adalah cara yang praktis untuk menggunakan
+potongan-potongan nilai, seperti nilai dari setiap field dalam struct, secara
+terpisah satu sama lain.
 
-### Ignoring Values in a Pattern
+### Mengabaikan Nilai dalam Pola
 
-You’ve seen that it’s sometimes useful to ignore values in a pattern, such as
-in the last arm of a `match`, to get a catchall that doesn’t actually do
-anything but does account for all remaining possible values. There are a few
-ways to ignore entire values or parts of values in a pattern: using the `_`
-pattern (which you’ve seen), using the `_` pattern within another pattern,
-using a name that starts with an underscore, or using `..` to ignore remaining
-parts of a value. Let’s explore how and why to use each of these patterns.
+Anda telah melihat bahwa terkadang berguna untuk mengabaikan nilai dalam sebuah
+pola, seperti pada lengan terakhir `match`, untuk mendapatkan penampung
+(*catchall*) yang sebenarnya tidak melakukan apa-apa tetapi menangani semua
+nilai tersisa yang mungkin ada. Ada beberapa cara untuk mengabaikan seluruh
+nilai atau bagian nilai dalam sebuah pola: menggunakan pola `_` (yang telah Anda
+lihat), menggunakan pola `_` di dalam pola lain, menggunakan nama yang dimulai
+dengan garis bawah (*underscore*), atau menggunakan `..` untuk mengabaikan sisa
+bagian suatu nilai. Mari kita jelajahi bagaimana dan mengapa menggunakan
+masing-masing pola ini.
 
-#### Ignoring an Entire Value with `_`
+#### Mengabaikan Seluruh Nilai dengan `_`
 
-We’ve used the underscore as a wildcard pattern that will match any value but
-not bind to the value. This is especially useful as the last arm in a `match`
-expression, but we can also use it in any pattern, including function
-parameters, as shown in Listing 18-17.
+Kita telah menggunakan garis bawah sebagai pola wildcard yang akan cocok dengan
+nilai apa pun tetapi tidak mengikat nilai tersebut. Ini sangat berguna sebagai
+lengan terakhir dalam ekspresi `match`, tetapi kita juga dapat menggunakannya
+dalam pola apa pun, termasuk parameter fungsi, seperti yang ditunjukkan pada
+Daftar 18-17.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-17/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-17: Using `_` in a function signature</span>
+<span class="caption">Daftar 18-17: Menggunakan `_` dalam signature fungsi</span>
 
-This code will completely ignore the value `3` passed as the first argument,
-and will print `This code only uses the y parameter: 4`.
+Kode ini akan sepenuhnya mengabaikan nilai `3` yang diteruskan sebagai argumen
+pertama, dan akan mencetak `This code only uses the y parameter: 4`.
 
-In most cases when you no longer need a particular function parameter, you
-would change the signature so it doesn’t include the unused parameter. Ignoring
-a function parameter can be especially useful in cases when, for example,
-you're implementing a trait when you need a certain type signature but the
-function body in your implementation doesn’t need one of the parameters. You
-then avoid getting a compiler warning about unused function parameters, as you
-would if you used a name instead.
+Dalam kebanyakan kasus ketika Anda tidak lagi memerlukan parameter fungsi
+tertentu, Anda akan mengubah signature-nya agar tidak menyertakan parameter
+yang tidak terpakai tersebut. Mengabaikan parameter fungsi bisa sangat berguna
+dalam kasus ketika, misalnya, Anda mengimplementasikan sebuah trait dan Anda
+memerlukan signature tipe tertentu tetapi badan fungsi dalam implementasi Anda
+tidak membutuhkan salah satu parameternya. Dengan demikian Anda terhindar dari
+peringatan kompiler tentang parameter fungsi yang tidak digunakan, seperti yang
+akan Anda dapatkan jika Anda menggunakan nama sebagai gantinya.
 
-#### Ignoring Parts of a Value with a Nested `_`
+#### Mengabaikan Bagian dari Nilai dengan `_` Bersarang
 
-We can also use `_` inside another pattern to ignore just part of a value, for
-example, when we want to test for only part of a value but have no use for the
-other parts in the corresponding code we want to run. Listing 18-18 shows code
-responsible for managing a setting’s value. The business requirements are that
-the user should not be allowed to overwrite an existing customization of a
-setting but can unset the setting and give it a value if it is currently unset.
+Kita juga dapat menggunakan `_` di dalam pola lain untuk mengabaikan hanya
+sebagian dari suatu nilai, misalnya, ketika kita hanya ingin menguji sebagian
+nilai tetapi tidak menggunakan bagian lainnya dalam kode terkait yang ingin
+kita jalankan. Daftar 18-18 menunjukkan kode yang bertanggung jawab mengelola
+nilai pengaturan. Persyaratan bisnisnya adalah pengguna tidak boleh menimpa
+penyesuaian pengaturan yang sudah ada, tetapi dapat menghapus pengaturan dan
+memberinya nilai jika saat ini belum diatur.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-18/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-18: Using an underscore within patterns that
-match `Some` variants when we don’t need to use the value inside the
+<span class="caption">Daftar 18-18: Menggunakan garis bawah di dalam pola yang
+mencocokkan varian `Some` ketika kita tidak perlu menggunakan nilai di dalam
 `Some`</span>
 
-This code will print `Can't overwrite an existing customized value` and then
-`setting is Some(5)`. In the first match arm, we don’t need to match on or use
-the values inside either `Some` variant, but we do need to test for the case
-when `setting_value` and `new_setting_value` are the `Some` variant. In that
-case, we print the reason for not changing `setting_value`, and it doesn’t get
-changed.
+Kode ini akan mencetak `Can't overwrite an existing customized value` dan
+kemudian `setting is Some(5)`. Pada lengan `match` pertama, kita tidak perlu
+mencocokkan atau menggunakan nilai di dalam kedua varian `Some`, tetapi kita
+perlu menguji kasus ketika `setting_value` dan `new_setting_value` adalah
+varian `Some`. Dalam kasus itu, kita mencetak alasan tidak mengubah
+`setting_value`, dan nilainya tidak diubah.
 
-In all other cases (if either `setting_value` or `new_setting_value` are
-`None`) expressed by the `_` pattern in the second arm, we want to allow
-`new_setting_value` to become `setting_value`.
+Dalam semua kasus lainnya (jika `setting_value` atau `new_setting_value` bernilai
+`None`) yang dinyatakan oleh pola `_` pada lengan kedua, kita ingin mengizinkan
+`new_setting_value` menjadi `setting_value`.
 
-We can also use underscores in multiple places within one pattern to ignore
-particular values. Listing 18-19 shows an example of ignoring the second and
-fourth values in a tuple of five items.
+Kita juga dapat menggunakan garis bawah di beberapa tempat dalam satu pola
+untuk mengabaikan nilai tertentu. Daftar 18-19 menunjukkan contoh mengabaikan
+nilai kedua dan keempat dalam tuple berisi lima item.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-19/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-19: Ignoring multiple parts of a tuple</span>
+<span class="caption">Daftar 18-19: Mengabaikan beberapa bagian dari sebuah
+tuple</span>
 
-This code will print `Some numbers: 2, 8, 32`, and the values 4 and 16 will be
-ignored.
+Kode ini akan mencetak `Some numbers: 2, 8, 32`, dan nilai 4 serta 16 akan
+diabaikan.
 
-#### Ignoring an Unused Variable by Starting Its Name with `_`
+#### Mengabaikan Variabel yang Tidak Digunakan dengan Memulai Namanya Menggunakan `_`
 
-If you create a variable but don’t use it anywhere, Rust will usually issue a
-warning because an unused variable could be a bug. However, sometimes it’s
-useful to be able to create a variable you won’t use yet, such as when you’re
-prototyping or just starting a project. In this situation, you can tell Rust
-not to warn you about the unused variable by starting the name of the variable
-with an underscore. In Listing 18-20, we create two unused variables, but when
-we compile this code, we should only get a warning about one of them.
+Jika Anda membuat variabel tetapi tidak menggunakannya di mana pun, Rust
+biasanya akan mengeluarkan peringatan karena variabel yang tidak digunakan bisa
+jadi merupakan bug. Namun, terkadang berguna untuk dapat membuat variabel yang
+belum akan Anda gunakan, seperti saat Anda membuat prototipe atau baru memulai
+proyek. Dalam situasi ini, Anda dapat memberi tahu Rust agar tidak memberi
+peringatan tentang variabel yang tidak digunakan dengan memulai nama variabel
+tersebut menggunakan garis bawah. Pada Daftar 18-20, kita membuat dua variabel
+yang tidak digunakan, tetapi saat mengompilasi kode ini, kita seharusnya hanya
+mendapatkan peringatan untuk salah satunya.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-20/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-20: Starting a variable name with an
-underscore to avoid getting unused variable warnings</span>
+<span class="caption">Daftar 18-20: Memulai nama variabel dengan garis bawah
+untuk menghindari peringatan variabel yang tidak digunakan</span>
 
-Here we get a warning about not using the variable `y`, but we don’t get a
-warning about not using `_x`.
+Di sini kita mendapatkan peringatan karena tidak menggunakan variabel `y`,
+tetapi kita tidak mendapatkan peringatan karena tidak menggunakan `_x`.
 
-Note that there is a subtle difference between using only `_` and using a name
-that starts with an underscore. The syntax `_x` still binds the value to the
-variable, whereas `_` doesn’t bind at all. To show a case where this
-distinction matters, Listing 18-21 will provide us with an error.
+Perhatikan bahwa ada perbedaan halus antara hanya menggunakan `_` dan
+menggunakan nama yang dimulai dengan garis bawah. Sintaks `_x` tetap mengikat
+nilai ke variabel, sedangkan `_` tidak mengikat sama sekali. Untuk menunjukkan
+kasus di mana perbedaan ini penting, Daftar 18-21 akan memberi kita sebuah
+error.
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-21/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-21: An unused variable starting with an
-underscore still binds the value, which might take ownership of the value</span>
+<span class="caption">Daftar 18-21: Variabel tidak terpakai yang dimulai dengan
+garis bawah tetap mengikat nilai, yang mungkin mengambil alih ownership dari
+nilai tersebut</span>
 
-We’ll receive an error because the `s` value will still be moved into `_s`,
-which prevents us from using `s` again. However, using the underscore by itself
-doesn’t ever bind to the value. Listing 18-22 will compile without any errors
-because `s` doesn’t get moved into `_`.
+Kita akan menerima error karena nilai `s` tetap akan dipindahkan (*moved*) ke
+dalam `_s`, yang mencegah kita menggunakan `s` lagi. Namun, menggunakan garis
+bawah itu sendiri tidak pernah mengikat ke nilai. Daftar 18-22 akan terkompilasi
+tanpa error apa pun karena `s` tidak dipindahkan ke dalam `_`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-22/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-22: Using an underscore does not bind the
-value</span>
+<span class="caption">Daftar 18-22: Menggunakan garis bawah tidak mengikat
+nilai</span>
 
-This code works just fine because we never bind `s` to anything; it isn’t moved.
+Kode ini berfungsi dengan baik karena kita tidak pernah mengikat `s` ke apa
+pun; nilainya tidak dipindahkan.
 
-#### Ignoring Remaining Parts of a Value with `..`
+#### Mengabaikan Sisa Bagian Nilai dengan `..`
 
-With values that have many parts, we can use the `..` syntax to use specific
-parts and ignore the rest, avoiding the need to list underscores for each
-ignored value. The `..` pattern ignores any parts of a value that we haven’t
-explicitly matched in the rest of the pattern. In Listing 18-23, we have a
-`Point` struct that holds a coordinate in three-dimensional space. In the
-`match` expression, we want to operate only on the `x` coordinate and ignore
-the values in the `y` and `z` fields.
+Dengan nilai yang memiliki banyak bagian, kita dapat menggunakan sintaks `..`
+untuk menggunakan bagian tertentu dan mengabaikan sisanya, menghindari
+keharusan mencantumkan garis bawah untuk setiap nilai yang diabaikan. Pola `..`
+mengabaikan bagian mana pun dari nilai yang belum kita cocokkan secara
+eksplisit di sisa pola. Pada Daftar 18-23, kita memiliki struct `Point` yang
+menampung koordinat dalam ruang tiga dimensi. Dalam ekspresi `match`, kita
+hanya ingin beroperasi pada koordinat `x` dan mengabaikan nilai pada field `y`
+dan `z`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-23/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-23: Ignoring all fields of a `Point` except
-for `x` by using `..`</span>
+<span class="caption">Daftar 18-23: Mengabaikan semua field `Point` kecuali
+`x` dengan menggunakan `..`</span>
 
-We list the `x` value and then just include the `..` pattern. This is quicker
-than having to list `y: _` and `z: _`, particularly when we’re working with
-structs that have lots of fields in situations where only one or two fields are
-relevant.
+Kita mencantumkan nilai `x` lalu cukup menyertakan pola `..`. Ini lebih cepat
+daripada harus mencantumkan `y: _` dan `z: _`, terutama ketika kita bekerja
+dengan struct yang memiliki banyak field dalam situasi di mana hanya satu atau
+dua field yang relevan.
 
-The syntax `..` will expand to as many values as it needs to be. Listing 18-24
-shows how to use `..` with a tuple.
+Sintaks `..` akan meluas menjadi sebanyak mungkin nilai yang diperlukan. Daftar
+18-24 menunjukkan cara menggunakan `..` dengan tuple.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-24/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-24: Matching only the first and last values in
-a tuple and ignoring all other values</span>
+<span class="caption">Daftar 18-24: Hanya mencocokkan nilai pertama dan
+terakhir dalam tuple serta mengabaikan semua nilai lainnya</span>
 
-In this code, the first and last value are matched with `first` and `last`. The
-`..` will match and ignore everything in the middle.
+Dalam kode ini, nilai pertama dan terakhir dicocokkan dengan `first` dan
+`last`. `..` akan mencocokkan dan mengabaikan semua yang ada di tengah.
 
-However, using `..` must be unambiguous. If it is unclear which values are
-intended for matching and which should be ignored, Rust will give us an error.
-Listing 18-25 shows an example of using `..` ambiguously, so it will not
-compile.
+Namun, penggunaan `..` harus tidak ambigu. Jika tidak jelas nilai mana yang
+dimaksudkan untuk pencocokan dan mana yang harus diabaikan, Rust akan memberi
+kita error. Daftar 18-25 menunjukkan contoh penggunaan `..` secara ambigu,
+sehingga tidak akan terkompilasi.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-25/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-25: An attempt to use `..` in an ambiguous
-way</span>
+<span class="caption">Daftar 18-25: Upaya menggunakan `..` dengan cara yang
+ambigu</span>
 
-When we compile this example, we get this error:
+Ketika kita mengompilasi contoh ini, kita mendapatkan error berikut:
 
 ```console
 {{#include ../../listings/ch18-patterns-and-matching/listing-18-25/output.txt}}
 ```
 
-It’s impossible for Rust to determine how many values in the tuple to ignore
-before matching a value with `second` and then how many further values to
-ignore thereafter. This code could mean that we want to ignore `2`, bind
-`second` to `4`, and then ignore `8`, `16`, and `32`; or that we want to ignore
-`2` and `4`, bind `second` to `8`, and then ignore `16` and `32`; and so forth.
-The variable name `second` doesn’t mean anything special to Rust, so we get a
-compiler error because using `..` in two places like this is ambiguous.
+Mustahil bagi Rust untuk menentukan berapa banyak nilai dalam tuple yang harus
+diabaikan sebelum mencocokkan nilai dengan `second` dan berapa banyak nilai
+selanjutnya yang harus diabaikan setelah itu. Kode ini bisa berarti kita ingin
+mengabaikan `2`, mengikat `second` ke `4`, lalu mengabaikan `8`, `16`, dan `32`;
+atau kita ingin mengabaikan `2` dan `4`, mengikat `second` ke `8`, lalu
+mengabaikan `16` dan `32`; dan seterusnya. Nama variabel `second` tidak
+memiliki arti khusus bagi Rust, sehingga kita mendapatkan error kompiler karena
+menggunakan `..` di dua tempat seperti ini bersifat ambigu.
 
-### Extra Conditionals with Match Guards
+### Kondisi Tambahan dengan Match Guard
 
-A _match guard_ is an additional `if` condition, specified after the pattern in
-a `match` arm, that must also match for that arm to be chosen. Match guards are
-useful for expressing more complex ideas than a pattern alone allows.
+*Match guard* adalah kondisi `if` tambahan, yang ditentukan setelah pola pada
+lengan `match`, yang juga harus cocok agar lengan tersebut dipilih. *Match
+guard* berguna untuk mengekspresikan ide yang lebih kompleks daripada yang
+dimungkinkan oleh pola saja.
 
-The condition can use variables created in the pattern. Listing 18-26 shows a
-`match` where the first arm has the pattern `Some(x)` and also has a match
-guard of `if x % 2 == 0` (which will be true if the number is even).
+Kondisi tersebut dapat menggunakan variabel yang dibuat dalam pola. Daftar
+18-26 menunjukkan `match` di mana lengan pertamanya memiliki pola `Some(x)` dan
+juga memiliki *match guard* berupa `if x % 2 == 0` (yang akan bernilai benar
+jika angkanya genap).
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-26/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-26: Adding a match guard to a pattern</span>
+<span class="caption">Daftar 18-26: Menambahkan *match guard* ke sebuah
+pola</span>
 
-This example will print `The number 4 is even`. When `num` is compared to the
-pattern in the first arm, it matches, because `Some(4)` matches `Some(x)`. Then
-the match guard checks whether the remainder of dividing `x` by 2 is equal to
-0, and because it is, the first arm is selected.
+Contoh ini akan mencetak `The number 4 is even`. Ketika `num` dibandingkan
+dengan pola pada lengan pertama, nilainya cocok, karena `Some(4)` cocok dengan
+`Some(x)`. Kemudian *match guard* memeriksa apakah sisa pembagian `x` dengan 2
+sama dengan 0, dan karena benar, lengan pertama dipilih.
 
-If `num` had been `Some(5)` instead, the match guard in the first arm would
-have been false because the remainder of 5 divided by 2 is 1, which is not
-equal to 0. Rust would then go to the second arm, which would match because the
-second arm doesn’t have a match guard and therefore matches any `Some` variant.
+Seandainya `num` bernilai `Some(5)`, *match guard* pada lengan pertama akan
+bernilai salah karena sisa pembagian 5 dengan 2 adalah 1, yang tidak sama
+dengan 0. Rust kemudian akan beralih ke lengan kedua, yang akan cocok karena
+lengan kedua tidak memiliki *match guard* dan karenanya cocok dengan varian
+`Some` mana pun.
 
-There is no way to express the `if x % 2 == 0` condition within a pattern, so
-the match guard gives us the ability to express this logic. The downside of
-this additional expressiveness is that the compiler doesn't try to check for
-exhaustiveness when match guard expressions are involved.
+Tidak ada cara untuk mengekspresikan kondisi `if x % 2 == 0` di dalam pola,
+sehingga *match guard* memberi kita kemampuan untuk mengekspresikan logika ini.
+Kelemahan dari daya ekspresi tambahan ini adalah kompiler tidak mencoba
+memeriksa kelengkapan (*exhaustiveness*) ketika ekspresi *match guard* terlibat.
 
-In Listing 18-11, we mentioned that we could use match guards to solve our
-pattern-shadowing problem. Recall that we created a new variable inside the
-pattern in the `match` expression instead of using the variable outside the
-`match`. That new variable meant we couldn’t test against the value of the
-outer variable. Listing 18-27 shows how we can use a match guard to fix this
-problem.
+Pada Daftar 18-11, kami menyebutkan bahwa kita dapat menggunakan *match guard*
+untuk menyelesaikan masalah pembayangan pola (*pattern-shadowing*). Ingat bahwa
+kita membuat variabel baru di dalam pola pada ekspresi `match` alih-alih
+menggunakan variabel di luar `match`. Variabel baru tersebut berarti kita tidak
+dapat menguji terhadap nilai variabel bagian luar. Daftar 18-27 menunjukkan
+cara kita dapat menggunakan *match guard* untuk memperbaiki masalah ini.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-27/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-27: Using a match guard to test for equality
-with an outer variable</span>
+<span class="caption">Daftar 18-27: Menggunakan *match guard* untuk menguji
+kesamaan dengan variabel luar</span>
 
-This code will now print `Default case, x = Some(5)`. The pattern in the second
-match arm doesn’t introduce a new variable `y` that would shadow the outer `y`,
-meaning we can use the outer `y` in the match guard. Instead of specifying the
-pattern as `Some(y)`, which would have shadowed the outer `y`, we specify
-`Some(n)`. This creates a new variable `n` that doesn’t shadow anything because
-there is no `n` variable outside the `match`.
+Kode ini sekarang akan mencetak `Default case, x = Some(5)`. Pola pada lengan
+`match` kedua tidak memperkenalkan variabel `y` baru yang akan membayangi `y`
+bagian luar, yang berarti kita dapat menggunakan `y` bagian luar dalam *match
+guard*. Alih-alih menentukan pola sebagai `Some(y)`, yang akan membayangi `y`
+bagian luar, kita menentukan `Some(n)`. Ini membuat variabel `n` baru yang tidak
+membayangi apa pun karena tidak ada variabel `n` di luar `match`.
 
-The match guard `if n == y` is not a pattern and therefore doesn’t introduce
-new variables. This `y` _is_ the outer `y` rather than a new shadowed `y`, and
-we can look for a value that has the same value as the outer `y` by comparing
-`n` to `y`.
+*Match guard* `if n == y` bukanlah sebuah pola dan karenanya tidak
+memperkenalkan variabel baru. `y` ini _adalah_ `y` bagian luar alih-alih `y`
+baru yang di-*shadow*, dan kita dapat mencari nilai yang memiliki nilai sama
+dengan `y` bagian luar dengan membandingkan `n` dengan `y`.
 
-You can also use the _or_ operator `|` in a match guard to specify multiple
-patterns; the match guard condition will apply to all the patterns. Listing
-18-28 shows the precedence when combining a pattern that uses `|` with a match
-guard. The important part of this example is that the `if y` match guard
-applies to `4`, `5`, _and_ `6`, even though it might look like `if y` only
-applies to `6`.
+Anda juga dapat menggunakan operator _or_ `|` dalam *match guard* untuk
+menentukan beberapa pola; kondisi *match guard* akan berlaku untuk semua pola
+tersebut. Daftar 18-28 menunjukkan prioritas (*precedence*) saat menggabungkan
+pola yang menggunakan `|` dengan *match guard*. Bagian penting dari contoh ini
+adalah bahwa *match guard* `if y` berlaku untuk `4`, `5`, _dan_ `6`, meskipun
+sekilas tampak seolah-olah `if y` hanya berlaku untuk `6`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-28/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-28: Combining multiple patterns with a match
-guard</span>
+<span class="caption">Daftar 18-28: Menggabungkan beberapa pola dengan *match
+guard*</span>
 
-The match condition states that the arm only matches if the value of `x` is
-equal to `4`, `5`, or `6` _and_ if `y` is `true`. When this code runs, the
-pattern of the first arm matches because `x` is `4`, but the match guard `if y`
-is false, so the first arm is not chosen. The code moves on to the second arm,
-which does match, and this program prints `no`. The reason is that the `if`
-condition applies to the whole pattern `4 | 5 | 6`, not only to the last value
-`6`. In other words, the precedence of a match guard in relation to a pattern
-behaves like this:
+Kondisi pencocokan menyatakan bahwa lengan hanya cocok jika nilai `x` sama
+dengan `4`, `5`, atau `6` _dan_ jika `y` bernilai `true`. Ketika kode ini
+dijalankan, pola lengan pertama cocok karena `x` adalah `4`, tetapi *match
+guard* `if y` bernilai salah, sehingga lengan pertama tidak dipilih. Kode
+berlanjut ke lengan kedua, yang cocok, dan program ini mencetak `no`. Alasannya
+adalah kondisi `if` berlaku untuk keseluruhan pola `4 | 5 | 6`, bukan hanya
+untuk nilai terakhir `6`. Dengan kata lain, prioritas *match guard* dalam
+hubungannya dengan sebuah pola berperilaku seperti ini:
 
 ```text
 (4 | 5 | 6) if y => ...
 ```
 
-rather than this:
+alih-alih seperti ini:
 
 ```text
 4 | 5 | (6 if y) => ...
 ```
 
-After running the code, the precedence behavior is evident: if the match guard
-were applied only to the final value in the list of values specified using the
-`|` operator, the arm would have matched and the program would have printed
-`yes`.
+Setelah menjalankan kode, perilaku prioritas tersebut tampak jelas: seandainya
+*match guard* hanya diterapkan pada nilai terakhir dalam daftar nilai yang
+ditentukan menggunakan operator `|`, lengan tersebut pasti sudah cocok dan
+program akan mencetak `yes`.
 
-### `@` Bindings
+### Pengikatan `@`
 
-The _at_ operator `@` lets us create a variable that holds a value at the same
-time as we’re testing that value for a pattern match. In Listing 18-29, we want
-to test that a `Message::Hello` `id` field is within the range `3..=7`. We also
-want to bind the value to the variable `id_variable` so we can use it in the
-code associated with the arm. We could name this variable `id`, the same as the
-field, but for this example we’ll use a different name.
+Operator _at_ `@` memungkinkan kita membuat variabel yang menampung nilai pada
+saat yang sama ketika kita menguji nilai tersebut untuk pencocokan pola. Pada
+Daftar 18-29, kita ingin menguji bahwa field `id` dari `Message::Hello` berada
+dalam rentang `3..=7`. Kita juga ingin mengikat nilainya ke variabel
+`id_variable` agar dapat menggunakannya dalam kode yang terkait dengan lengan
+tersebut. Kita dapat menamai variabel ini `id`, sama seperti nama field-nya,
+tetapi untuk contoh ini kita akan menggunakan nama yang berbeda.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-29/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-29: Using `@` to bind to a value in a pattern
-while also testing it</span>
+<span class="caption">Daftar 18-29: Menggunakan `@` untuk mengikat ke nilai
+dalam pola sekaligus mengujinya</span>
 
-This example will print `Found an id in range: 5`. By specifying `id_variable
-@` before the range `3..=7`, we’re capturing whatever value matched the range
-while also testing that the value matched the range pattern.
+Contoh ini akan mencetak `Found an id in range: 5`. Dengan menentukan
+`id_variable @` sebelum rentang `3..=7`, kita menangkap nilai apa pun yang
+cocok dengan rentang tersebut sekaligus menguji bahwa nilainya cocok dengan pola
+rentang.
 
-In the second arm, where we only have a range specified in the pattern, the code
-associated with the arm doesn’t have a variable that contains the actual value
-of the `id` field. The `id` field’s value could have been 10, 11, or 12, but
-the code that goes with that pattern doesn’t know which it is. The pattern code
-isn’t able to use the value from the `id` field, because we haven’t saved the
-`id` value in a variable.
+Pada lengan kedua, di mana kita hanya menentukan rentang dalam polanya, kode
+yang terkait dengan lengan tersebut tidak memiliki variabel yang berisi nilai
+sebenarnya dari field `id`. Nilai field `id` bisa saja 10, 11, atau 12, tetapi
+kode yang menyertai pola tersebut tidak mengetahui yang mana nilainya. Kode pola
+tidak dapat menggunakan nilai dari field `id`, karena kita belum menyimpan nilai
+`id` ke dalam variabel.
 
-In the last arm, where we’ve specified a variable without a range, we do have
-the value available to use in the arm’s code in a variable named `id`. The
-reason is that we’ve used the struct field shorthand syntax. But we haven’t
-applied any test to the value in the `id` field in this arm, as we did with the
-first two arms: any value would match this pattern.
+Pada lengan terakhir, di mana kita telah menentukan variabel tanpa rentang,
+nilai tersebut memang tersedia untuk digunakan dalam kode lengan pada variabel
+bernama `id`. Alasannya adalah kita telah menggunakan sintaks bentuk singkat
+field struct. Namun, kita belum menerapkan pengujian apa pun pada nilai dalam
+field `id` pada lengan ini, seperti yang kita lakukan pada dua lengan pertama:
+nilai apa pun akan cocok dengan pola ini.
 
-Using `@` lets us test a value and save it in a variable within one pattern.
+Menggunakan `@` memungkinkan kita menguji sebuah nilai dan menyimpannya ke
+dalam variabel dalam satu pola.
 
-## Summary
+## Ringkasan
 
-Rust’s patterns are very useful in distinguishing between different kinds of
-data. When used in `match` expressions, Rust ensures your patterns cover every
-possible value, or your program won’t compile. Patterns in `let` statements and
-function parameters make those constructs more useful, enabling the
-destructuring of values into smaller parts at the same time as assigning to
-variables. We can create simple or complex patterns to suit our needs.
+Pola di Rust sangat berguna dalam membedakan berbagai jenis data. Ketika
+digunakan dalam ekspresi `match`, Rust memastikan pola Anda mencakup setiap
+nilai yang mungkin ada, atau program Anda tidak akan terkompilasi. Pola dalam
+pernyataan `let` dan parameter fungsi membuat konstruk tersebut lebih berguna,
+memungkinkan destrukturisasi nilai menjadi bagian-bagian yang lebih kecil
+sekaligus menetapkannya ke variabel. Kita dapat membuat pola sederhana atau
+kompleks sesuai kebutuhan kita.
 
-Next, for the penultimate chapter of the book, we’ll look at some advanced
-aspects of a variety of Rust’s features.
+Selanjutnya, untuk bab kedua terakhir dari buku ini, kita akan melihat beberapa
+aspek lanjutan dari berbagai fitur Rust.

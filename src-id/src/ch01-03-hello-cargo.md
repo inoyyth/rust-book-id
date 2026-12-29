@@ -162,7 +162,7 @@ Anda sudah memulai awal yang baik dalam perjalanan Rust Anda! Dalam bab ini, And
 
 Ini adalah waktu yang tepat untuk membuat program yang lebih substansial agar terbiasa membaca dan menulis kode Rust. Jadi, di Bab 2, kita akan membuat program permainan tebak-tebakan. Jika Anda lebih suka memulai dengan mempelajari cara kerja konsep pemrograman umum di Rust, lihat Bab 3 lalu kembali ke Bab 2.
 
-[installation]: ch01-01-installation.html#installation
+[installation]: ch01-01-installation.html#instalasi
 [toml]: https://toml.io
 [appendix-e]: appendix-05-editions.html
 [cargo]: https://doc.rust-lang.org/cargo/

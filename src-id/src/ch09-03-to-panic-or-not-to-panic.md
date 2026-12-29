@@ -1,166 +1,188 @@
-## To `panic!` or Not to `panic!`
+## `panic!` atau jangan `panic!`
 
-So how do you decide when you should call `panic!` and when you should return
-`Result`? When code panics, there’s no way to recover. You could call `panic!`
-for any error situation, whether there’s a possible way to recover or not, but
-then you’re making the decision that a situation is unrecoverable on behalf of
-the calling code. When you choose to return a `Result` value, you give the
-calling code options. The calling code could choose to attempt to recover in a
-way that’s appropriate for its situation, or it could decide that an `Err`
-value in this case is unrecoverable, so it can call `panic!` and turn your
-recoverable error into an unrecoverable one. Therefore, returning `Result` is a
-good default choice when you’re defining a function that might fail.
+Jadi bagaimana Anda memutuskan kapan harus memanggil `panic!` dan kapan harus
+mengembalikan `Result`? Ketika kode panik, tidak ada cara untuk pulih. Anda
+dapat memanggil `panic!` untuk situasi kesalahan apa pun, baik ada cara untuk
+pulih maupun tidak, tetapi dengan begitu Anda membuat keputusan atas nama kode
+pemanggil bahwa situasi tersebut tidak dapat dipulihkan. Ketika Anda memilih
+untuk mengembalikan nilai `Result`, Anda memberi opsi kepada kode pemanggil.
+Kode pemanggil dapat memilih untuk mencoba memulihkan diri dengan cara yang
+sesuai untuk situasinya, atau dapat memutuskan bahwa nilai `Err` dalam kasus
+ini tidak dapat dipulihkan, sehingga dapat memanggil `panic!` dan mengubah
+kesalahan Anda yang dapat dipulihkan menjadi kesalahan yang tidak dapat
+dipulihkan. Oleh karena itu, mengembalikan `Result` adalah pilihan default yang
+baik ketika Anda mendefinisikan fungsi yang mungkin gagal.
 
-In situations such as examples, prototype code, and tests, it’s more
-appropriate to write code that panics instead of returning a `Result`. Let’s
-explore why, then discuss situations in which the compiler can’t tell that
-failure is impossible, but you as a human can. The chapter will conclude with
-some general guidelines on how to decide whether to panic in library code.
+Dalam situasi seperti contoh, kode prototipe, dan tes, lebih tepat menulis
+kode yang panik alih-alih mengembalikan `Result`. Mari kita jelajahi alasannya,
+lalu bahas situasi di mana kompiler tidak dapat mengetahui bahwa kegagalan
+adalah hal yang mustahil, tetapi Anda sebagai manusia mengetahuinya. Bab ini
+akan ditutup dengan beberapa panduan umum tentang cara memutuskan apakah akan
+panik di dalam kode pustaka (*library*).
 
-### Examples, Prototype Code, and Tests
+### Contoh, Kode Prototipe, dan Tes
 
-When you’re writing an example to illustrate some concept, also including robust
-error-handling code can make the example less clear. In
-examples, it’s understood that a call to a method like `unwrap` that could
-panic is meant as a placeholder for the way you’d want your application to
-handle errors, which can differ based on what the rest of your code is doing.
+Saat Anda menulis contoh untuk mengilustrasikan suatu konsep, menyertakan kode
+penanganan kesalahan yang tangguh juga dapat membuat contoh tersebut menjadi
+kurang jelas. Dalam contoh, dipahami bahwa pemanggilan ke method seperti
+`unwrap` yang dapat panik dimaksudkan sebagai penanda tempat (*placeholder*)
+untuk cara Anda ingin aplikasi Anda menangani kesalahan, yang dapat berbeda
+berdasarkan apa yang dilakukan bagian lain dari kode Anda.
 
-Similarly, the `unwrap` and `expect` methods are very handy when prototyping,
-before you’re ready to decide how to handle errors. They leave clear markers in
-your code for when you’re ready to make your program more robust.
+Demikian pula, method `unwrap` dan `expect` sangat praktis saat membuat
+prototipe, sebelum Anda siap memutuskan cara menangani kesalahan. Keduanya
+meninggalkan penanda yang jelas dalam kode Anda untuk saat Anda siap membuat
+program Anda lebih tangguh.
 
-If a method call fails in a test, you’d want the whole test to fail, even if
-that method isn’t the functionality under test. Because `panic!` is how a test
-is marked as a failure, calling `unwrap` or `expect` is exactly what should
-happen.
+Jika pemanggilan method gagal dalam sebuah tes, Anda pasti ingin seluruh tes
+tersebut gagal, meskipun method itu bukan fungsionalitas yang sedang diuji.
+Karena `panic!` adalah cara sebuah tes ditandai gagal, memanggil `unwrap` atau
+`expect` adalah hal yang tepat untuk dilakukan.
 
-### Cases in Which You Have More Information Than the Compiler
+### Kasus di Mana Anda Memiliki Informasi Lebih Banyak daripada Kompiler
 
-It would also be appropriate to call `unwrap` or `expect` when you have some
-other logic that ensures the `Result` will have an `Ok` value, but the logic
-isn’t something the compiler understands. You’ll still have a `Result` value
-that you need to handle: whatever operation you’re calling still has the
-possibility of failing in general, even though it’s logically impossible in
-your particular situation. If you can ensure by manually inspecting the code
-that you’ll never have an `Err` variant, it’s perfectly acceptable to call
-`unwrap`, and even better to document the reason you think you’ll never have an
-`Err` variant in the `expect` text. Here’s an example:
+Akan tepat juga untuk memanggil `unwrap` atau `expect` ketika Anda memiliki
+logika lain yang memastikan `Result` akan memiliki nilai `Ok`, tetapi logika
+tersebut bukan sesuatu yang dipahami oleh kompiler. Anda tetap akan memiliki
+nilai `Result` yang perlu ditangani: operasi apa pun yang Anda panggil tetap
+memiliki kemungkinan gagal secara umum, meskipun secara logis hal itu mustahil
+dalam situasi spesifik Anda. Jika Anda dapat memastikan dengan memeriksa kode
+secara manual bahwa Anda tidak akan pernah mendapatkan varian `Err`, dapat
+diterima sepenuhnya untuk memanggil `unwrap`, dan bahkan lebih baik lagi untuk
+mendokumentasikan alasan mengapa Anda yakin tidak akan pernah mendapatkan
+varian `Err` di dalam teks `expect`. Berikut contohnya:
 
 ```rust
 {{#rustdoc_include ../../listings/ch09-error-handling/no-listing-08-unwrap-that-cant-fail/src/main.rs:here}}
 ```
 
-We’re creating an `IpAddr` instance by parsing a hardcoded string. We can see
-that `127.0.0.1` is a valid IP address, so it’s acceptable to use `expect`
-here. However, having a hardcoded, valid string doesn’t change the return type
-of the `parse` method: we still get a `Result` value, and the compiler will
-still make us handle the `Result` as if the `Err` variant is a possibility
-because the compiler isn’t smart enough to see that this string is always a
-valid IP address. If the IP address string came from a user rather than being
-hardcoded into the program and therefore _did_ have a possibility of failure,
-we’d definitely want to handle the `Result` in a more robust way instead.
-Mentioning the assumption that this IP address is hardcoded will prompt us to
-change `expect` to better error handling code if in the future, we need to get
-the IP address from some other source instead.
+Kita membuat instans `IpAddr` dengan mengurai (*parsing*) string yang ditulis
+langsung (*hardcoded*). Kita dapat melihat bahwa `127.0.0.1` adalah alamat IP
+yang valid, jadi penggunaan `expect` di sini dapat diterima. Namun, memiliki
+string valid yang ditulis langsung tidak mengubah tipe kembalian dari method
+`parse`: kita tetap mendapatkan nilai `Result`, dan kompiler tetap akan memaksa
+kita menangani `Result` seolah-olah varian `Err` merupakan suatu kemungkinan,
+karena kompiler tidak cukup pintar untuk melihat bahwa string ini selalu
+merupakan alamat IP yang valid. Jika string alamat IP tersebut berasal dari
+pengguna alih-alih ditulis langsung di dalam program sehingga *memang* memiliki
+kemungkinan gagal, kita tentu ingin menangani `Result` dengan cara yang lebih
+tangguh sebagai gantinya. Menyebutkan asumsi bahwa alamat IP ini ditulis
+langsung akan mengingatkan kita untuk mengubah `expect` menjadi kode penanganan
+kesalahan yang lebih baik jika di masa depan kita perlu mengambil alamat IP
+dari sumber lain.
 
-### Guidelines for Error Handling
+### Panduan untuk Penanganan Kesalahan
 
-It’s advisable to have your code panic when it’s possible that your code
-could end up in a bad state. In this context, a _bad state_ is when some
-assumption, guarantee, contract, or invariant has been broken, such as when
-invalid values, contradictory values, or missing values are passed to your
-code—plus one or more of the following:
+Sebaiknya kode Anda panik ketika ada kemungkinan kode Anda berakhir dalam
+keadaan buruk (*bad state*). Dalam konteks ini, _keadaan buruk_ adalah ketika
+suatu asumsi, jaminan, kontrak, atau invarian telah dilanggar, seperti ketika
+nilai yang tidak valid, nilai yang bertentangan, atau nilai yang hilang
+diteruskan ke kode Anda—ditambah satu atau beberapa hal berikut:
 
-- The bad state is something that is unexpected, as opposed to something that
-  will likely happen occasionally, like a user entering data in the wrong
-  format.
-- Your code after this point needs to rely on not being in this bad state,
-  rather than checking for the problem at every step.
-- There’s not a good way to encode this information in the types you use. We’ll
-  work through an example of what we mean in the [“Encoding States and Behavior
-  as Types”][encoding]<!-- ignore --> section of Chapter 17.
+- Keadaan buruk tersebut adalah sesuatu yang tidak terduga, bukan sesuatu yang
+  kemungkinan akan terjadi sesekali, seperti pengguna memasukkan data dalam
+  format yang salah.
+- Kode Anda setelah titik ini perlu bergantung pada kondisi tidak berada dalam
+  keadaan buruk ini, alih-alih memeriksa masalahnya di setiap langkah.
+- Tidak ada cara yang baik untuk menyandikan informasi ini dalam tipe yang Anda
+  gunakan. Kita akan membahas contoh dari apa yang kami maksud di bagian
+  [“Mengodekan State dan Perilaku sebagai Tipe”][encoding]<!-- ignore --> di Bab
+  17.
 
-If someone calls your code and passes in values that don’t make sense, it’s
-best to return an error if you can so the user of the library can decide what
-they want to do in that case. However, in cases where continuing could be
-insecure or harmful, the best choice might be to call `panic!` and alert the
-person using your library to the bug in their code so they can fix it during
-development. Similarly, `panic!` is often appropriate if you’re calling
-external code that is out of your control and it returns an invalid state that
-you have no way of fixing.
+Jika seseorang memanggil kode Anda dan meneruskan nilai yang tidak masuk akal,
+sebaiknya kembalikan kesalahan jika bisa sehingga pengguna pustaka tersebut dapat
+memutuskan apa yang ingin mereka lakukan dalam kasus itu. Namun, dalam kasus di
+mana melanjutkan eksekusi bisa menjadi tidak aman atau berbahaya, pilihan
+terbaik mungkin adalah memanggil `panic!` dan memperingatkan orang yang
+menggunakan pustaka Anda mengenai bug di kode mereka agar dapat memperbaikinya
+selama pengembangan. Demikian pula, `panic!` sering kali tepat jika Anda
+memanggil kode eksternal yang berada di luar kendali Anda dan kode tersebut
+mengembalikan keadaan yang tidak valid yang tidak dapat Anda perbaiki.
 
-However, when failure is expected, it’s more appropriate to return a `Result`
-than to make a `panic!` call. Examples include a parser being given malformed
-data or an HTTP request returning a status that indicates you have hit a rate
-limit. In these cases, returning a `Result` indicates that failure is an
-expected possibility that the calling code must decide how to handle.
+Namun, ketika kegagalan sudah diperkirakan (*expected*), lebih tepat
+mengembalikan `Result` daripada memanggil `panic!`. Contohnya mencakup *parser*
+yang diberi data yang cacat (*malformed*) atau permintaan HTTP yang
+mengembalikan status yang menunjukkan bahwa Anda telah mencapai batas laju
+(*rate limit*). Dalam kasus-kasus ini, mengembalikan `Result` menandakan bahwa
+kegagalan adalah kemungkinan yang sudah diperkirakan yang harus diputuskan cara
+penanganannya oleh kode pemanggil.
 
-When your code performs an operation that could put a user at risk if it’s
-called using invalid values, your code should verify the values are valid first
-and panic if the values aren’t valid. This is mostly for safety reasons:
-attempting to operate on invalid data can expose your code to vulnerabilities.
-This is the main reason the standard library will call `panic!` if you attempt
-an out-of-bounds memory access: trying to access memory that doesn’t belong to
-the current data structure is a common security problem. Functions often have
-_contracts_: their behavior is only guaranteed if the inputs meet particular
-requirements. Panicking when the contract is violated makes sense because a
-contract violation always indicates a caller-side bug and it’s not a kind of
-error you want the calling code to have to explicitly handle. In fact, there’s
-no reasonable way for calling code to recover; the calling _programmers_ need
-to fix the code. Contracts for a function, especially when a violation will
-cause a panic, should be explained in the API documentation for the function.
+Ketika kode Anda melakukan operasi yang dapat membahayakan pengguna jika
+dipanggil menggunakan nilai yang tidak valid, kode Anda harus memverifikasi
+terlebih dahulu bahwa nilainya valid dan melakukan panik jika nilainya tidak
+valid. Ini terutama demi alasan keamanan: mencoba beroperasi pada data yang
+tidak valid dapat mengekspos kode Anda terhadap kerentanan. Inilah alasan utama
+pustaka standar akan memanggil `panic!` jika Anda mencoba mengakses memori di
+luar batas (*out-of-bounds*): mencoba mengakses memori yang bukan milik struktur
+data saat ini adalah masalah keamanan yang umum terjadi. Fungsi sering kali
+memiliki _kontrak_: perilakunya hanya dijamin jika masukannya memenuhi
+persyaratan tertentu. Melakukan panik ketika kontrak dilanggar adalah hal yang
+masuk akal karena pelanggaran kontrak selalu menunjukkan adanya bug di sisi
+pemanggil dan bukan jenis kesalahan yang Anda ingin agar harus ditangani secara
+eksplisit oleh kode pemanggil. Faktanya, tidak ada cara yang masuk akal bagi
+kode pemanggil untuk memulihkan diri; _pemrogram_ yang memanggilnya perlu
+memperbaiki kode tersebut. Kontrak untuk sebuah fungsi, terutama ketika
+pelanggaran akan menyebabkan panik, harus dijelaskan dalam dokumentasi API
+untuk fungsi tersebut.
 
-However, having lots of error checks in all of your functions would be verbose
-and annoying. Fortunately, you can use Rust’s type system (and thus the type
-checking done by the compiler) to do many of the checks for you. If your
-function has a particular type as a parameter, you can proceed with your code’s
-logic knowing that the compiler has already ensured you have a valid value. For
-example, if you have a type rather than an `Option`, your program expects to
-have _something_ rather than _nothing_. Your code then doesn’t have to handle
-two cases for the `Some` and `None` variants: it will only have one case for
-definitely having a value. Code trying to pass nothing to your function won’t
-even compile, so your function doesn’t have to check for that case at runtime.
-Another example is using an unsigned integer type such as `u32`, which ensures
-the parameter is never negative.
+Namun, memiliki banyak pemeriksaan kesalahan di semua fungsi Anda akan terasa
+bertele-tele dan menjengkelkan. Untungnya, Anda dapat menggunakan sistem tipe
+Rust (dan dengan demikian pemeriksaan tipe yang dilakukan oleh kompiler) untuk
+melakukan banyak pemeriksaan tersebut bagi Anda. Jika fungsi Anda memiliki
+tipe tertentu sebagai parameter, Anda dapat melanjutkan logika kode Anda dengan
+keyakinan bahwa kompiler telah memastikan Anda memiliki nilai yang valid.
+Misalnya, jika Anda memiliki sebuah tipe alih-alih `Option`, program Anda
+berharap memiliki _sesuatu_ alih-alih _tidak ada apa-apa_. Kode Anda kemudian
+tidak perlu menangani dua kasus untuk varian `Some` dan `None`: ia hanya akan
+memiliki satu kasus yang pasti memiliki sebuah nilai. Kode yang mencoba
+meneruskan nilai kosong ke fungsi Anda bahkan tidak akan berhasil dikompilasi,
+sehingga fungsi Anda tidak perlu memeriksa kasus tersebut pada waktu berjalan
+(*runtime*). Contoh lainnya adalah menggunakan tipe bilangan bulat tak bertanda
+(*unsigned integer*) seperti `u32`, yang memastikan parameternya tidak pernah
+negatif.
 
-### Creating Custom Types for Validation
+### Membuat Tipe Kustom untuk Validasi
 
-Let’s take the idea of using Rust’s type system to ensure we have a valid value
-one step further and look at creating a custom type for validation. Recall the
-guessing game in Chapter 2 in which our code asked the user to guess a number
-between 1 and 100. We never validated that the user’s guess was between those
-numbers before checking it against our secret number; we only validated that
-the guess was positive. In this case, the consequences were not very dire: our
-output of “Too high” or “Too low” would still be correct. But it would be a
-useful enhancement to guide the user toward valid guesses and have different
-behavior when a user guesses a number that’s out of range versus when a user
-types, for example, letters instead.
+Mari kita bawa gagasan menggunakan sistem tipe Rust untuk memastikan kita
+memiliki nilai yang valid selangkah lebih maju dan lihat cara membuat tipe
+kustom untuk validasi. Ingat kembali permainan tebak-tebakan di Bab 2 di mana
+kode kita meminta pengguna menebak angka antara 1 dan 100. Kita tidak pernah
+memvalidasi bahwa tebakan pengguna berada di antara angka-angka tersebut sebelum
+memeriksanya terhadap angka rahasia kita; kita hanya memvalidasi bahwa
+tebakannya positif. Dalam kasus tersebut, konsekuensinya tidak terlalu fatal:
+keluaran “Terlalu besar” atau “Terlalu kecil” kita tetap akan benar. Namun,
+akan menjadi peningkatan yang berguna untuk membimbing pengguna menuju tebakan
+yang valid dan memiliki perilaku yang berbeda ketika pengguna menebak angka di
+luar rentang dibandingkan ketika pengguna mengetikkan, misalnya, huruf sebagai
+gantinya.
 
-One way to do this would be to parse the guess as an `i32` instead of only a
-`u32` to allow potentially negative numbers, and then add a check for the
-number being in range, like so:
+Salah satu cara untuk melakukannya adalah mengurai tebakan sebagai `i32`
+alih-alih hanya `u32` agar memungkinkan angka yang berpotensi negatif, lalu
+menambahkan pemeriksaan untuk memastikan angkanya berada dalam rentang, seperti
+berikut:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch09-error-handling/no-listing-09-guess-out-of-range/src/main.rs:here}}
 ```
 
-The `if` expression checks whether our value is out of range, tells the user
-about the problem, and calls `continue` to start the next iteration of the loop
-and ask for another guess. After the `if` expression, we can proceed with the
-comparisons between `guess` and the secret number knowing that `guess` is
-between 1 and 100.
+Ekspresi `if` memeriksa apakah nilai kita berada di luar rentang, memberi tahu
+pengguna tentang masalah tersebut, dan memanggil `continue` untuk memulai
+iterasi perulangan berikutnya serta meminta tebakan lain. Setelah ekspresi
+`if`, kita dapat melanjutkan perbandingan antara `guess` dan angka rahasia
+dengan mengetahui bahwa `guess` berada di antara 1 dan 100.
 
-However, this is not an ideal solution: if it was absolutely critical that the
-program only operated on values between 1 and 100, and it had many functions
-with this requirement, having a check like this in every function would be
-tedious (and might impact performance).
+Namun, ini bukanlah solusi yang ideal: jika sangat krusial bahwa program hanya
+beroperasi pada nilai antara 1 dan 100, dan program memiliki banyak fungsi
+dengan persyaratan ini, memiliki pemeriksaan seperti ini di setiap fungsi akan
+membosankan (dan dapat memengaruhi performa).
 
-Instead, we can make a new type and put the validations in a function to create
-an instance of the type rather than repeating the validations everywhere. That
-way, it’s safe for functions to use the new type in their signatures and
-confidently use the values they receive. Listing 9-13 shows one way to define a
-`Guess` type that will only create an instance of `Guess` if the `new` function
-receives a value between 1 and 100.
+Sebagai gantinya, kita dapat membuat tipe baru dan menempatkan validasi tersebut
+di dalam fungsi untuk membuat instans dari tipe tersebut alih-alih mengulang
+validasi di mana-mana. Dengan begitu, aman bagi fungsi-fungsi untuk menggunakan
+tipe baru tersebut dalam tanda tangan (*signature*) mereka dan dengan percaya
+diri menggunakan nilai yang mereka terima. Daftar 9-13 menunjukkan salah satu
+cara untuk mendefinisikan tipe `Guess` yang hanya akan membuat instans `Guess`
+jika fungsi `new` menerima nilai antara 1 dan 100.
 
 <!-- Deliberately not using rustdoc_include here; the `main` function in the
 file requires the `rand` crate. We do want to include it for reader
@@ -171,53 +193,58 @@ purposes. -->
 {{#include ../../listings/ch09-error-handling/listing-09-13/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 9-13: A `Guess` type that will only continue with
-values between 1 and 100</span>
+<span class="caption">Daftar 9-13: Tipe `Guess` yang hanya akan melanjutkan
+dengan nilai antara 1 dan 100</span>
 
-First, we define a struct named `Guess` that has a field named `value` that
-holds an `i32`. This is where the number will be stored.
+Pertama, kita mendefinisikan struct bernama `Guess` yang memiliki field bernama
+`value` yang menyimpan `i32`. Di sinilah angka tersebut akan disimpan.
 
-Then we implement an associated function named `new` on `Guess` that creates
-instances of `Guess` values. The `new` function is defined to have one
-parameter named `value` of type `i32` and to return a `Guess`. The code in the
-body of the `new` function tests `value` to make sure it’s between 1 and 100.
-If `value` doesn’t pass this test, we make a `panic!` call, which will alert
-the programmer who is writing the calling code that they have a bug they need
-to fix, because creating a `Guess` with a `value` outside this range would
-violate the contract that `Guess::new` is relying on. The conditions in which
-`Guess::new` might panic should be discussed in its public-facing API
-documentation; we’ll cover documentation conventions indicating the possibility
-of a `panic!` in the API documentation that you create in Chapter 14. If
-`value` does pass the test, we create a new `Guess` with its `value` field set
-to the `value` parameter and return the `Guess`.
+Kemudian kita mengimplementasikan fungsi terkait (*associated function*) bernama
+`new` pada `Guess` yang membuat instans nilai `Guess`. Fungsi `new` didefinisikan
+memiliki satu parameter bernama `value` bertipe `i32` dan mengembalikan sebuah
+`Guess`. Kode di dalam badan fungsi `new` menguji `value` untuk memastikannya
+berada di antara 1 dan 100. Jika `value` tidak lolos pengujian ini, kita
+melakukan pemanggilan `panic!`, yang akan memberi tahu pemrogram yang menulis
+kode pemanggil bahwa mereka memiliki bug yang perlu diperbaiki, karena membuat
+`Guess` dengan `value` di luar rentang ini akan melanggar kontrak yang menjadi
+andalan `Guess::new`. Kondisi-kondisi saat `Guess::new` mungkin mengalami panik
+harus dibahas dalam dokumentasi API publiknya; kita akan membahas konvensi
+dokumentasi yang menunjukkan kemungkinan terjadinya `panic!` dalam dokumentasi
+API yang Anda buat di Bab 14. Jika `value` lolos pengujian, kita membuat `Guess`
+baru dengan field `value` yang diatur ke parameter `value` lalu mengembalikan
+`Guess` tersebut.
 
-Next, we implement a method named `value` that borrows `self`, doesn’t have any
-other parameters, and returns an `i32`. This kind of method is sometimes called
-a _getter_, because its purpose is to get some data from its fields and return
-it. This public method is necessary because the `value` field of the `Guess`
-struct is private. It’s important that the `value` field be private so code
-using the `Guess` struct is not allowed to set `value` directly: code outside
-the module _must_ use the `Guess::new` function to create an instance of
-`Guess`, thereby ensuring there’s no way for a `Guess` to have a `value` that
-hasn’t been checked by the conditions in the `Guess::new` function.
+Selanjutnya, kita mengimplementasikan method bernama `value` yang meminjam
+`self`, tidak memiliki parameter lain, dan mengembalikan `i32`. Method jenis ini
+terkadang disebut _getter_, karena tujuannya adalah mengambil beberapa data
+dari field-fieldnya dan mengembalikannya. Method publik ini diperlukan karena
+field `value` dari struct `Guess` bersifat privat. Penting agar field `value`
+bersifat privat sehingga kode yang menggunakan struct `Guess` tidak diizinkan
+mengatur `value` secara langsung: kode di luar modul _harus_ menggunakan fungsi
+`Guess::new` untuk membuat instans `Guess`, sehingga memastikan tidak ada cara
+bagi `Guess` untuk memiliki `value` yang belum diperiksa oleh kondisi-kondisi
+dalam fungsi `Guess::new`.
 
-A function that has a parameter or returns only numbers between 1 and 100 could
-then declare in its signature that it takes or returns a `Guess` rather than an
-`i32` and wouldn’t need to do any additional checks in its body.
+Sebuah fungsi yang memiliki parameter atau hanya mengembalikan angka antara 1
+dan 100 kemudian dapat mendeklarasikan dalam tanda tangannya bahwa ia menerima
+atau mengembalikan `Guess` alih-alih `i32`, dan tidak perlu melakukan
+pemeriksaan tambahan apa pun di dalam badannya.
 
-## Summary
+## Ringkasan
 
-Rust’s error handling features are designed to help you write more robust code.
-The `panic!` macro signals that your program is in a state it can’t handle and
-lets you tell the process to stop instead of trying to proceed with invalid or
-incorrect values. The `Result` enum uses Rust’s type system to indicate that
-operations might fail in a way that your code could recover from. You can use
-`Result` to tell code that calls your code that it needs to handle potential
-success or failure as well. Using `panic!` and `Result` in the appropriate
-situations will make your code more reliable in the face of inevitable problems.
+Fitur penanganan kesalahan Rust dirancang untuk membantu Anda menulis kode yang
+lebih tangguh. Makro `panic!` memberi sinyal bahwa program Anda berada dalam
+keadaan yang tidak dapat ditanganinya dan memungkinkan Anda memberi tahu proses
+untuk berhenti alih-alih mencoba melanjutkan dengan nilai yang tidak valid atau
+salah. Enum `Result` menggunakan sistem tipe Rust untuk menandakan bahwa
+operasi mungkin gagal dengan cara yang dapat dipulihkan oleh kode Anda. Anda
+dapat menggunakan `Result` untuk memberi tahu kode yang memanggil kode Anda bahwa
+ia juga perlu menangani potensi keberhasilan atau kegagalan. Menggunakan
+`panic!` dan `Result` dalam situasi yang tepat akan membuat kode Anda lebih
+andal dalam menghadapi masalah yang tak terhindarkan.
 
-Now that you’ve seen useful ways that the standard library uses generics with
-the `Option` and `Result` enums, we’ll talk about how generics work and how you
-can use them in your code.
+Sekarang setelah Anda melihat cara-cara berguna pustaka standar menggunakan
+generik dengan enum `Option` dan `Result`, kita akan membahas bagaimana generik
+bekerja dan bagaimana Anda dapat menggunakannya dalam kode Anda.
 
-[encoding]: ch17-03-oo-design-patterns.html#encoding-states-and-behavior-as-types
+[encoding]: ch17-03-oo-design-patterns.html#mengodekan-status-dan-perilaku-sebagai-tipe

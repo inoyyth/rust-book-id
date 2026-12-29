@@ -1,183 +1,199 @@
-## Controlling How Tests Are Run
+## Mengontrol Bagaimana Tes Dijalankan
 
-Just as `cargo run` compiles your code and then runs the resulting binary,
-`cargo test` compiles your code in test mode and runs the resulting test
-binary. The default behavior of the binary produced by `cargo test` is to run
-all the tests in parallel and capture output generated during test runs,
-preventing the output from being displayed and making it easier to read the
-output related to the test results. You can, however, specify command line
-options to change this default behavior.
+Sama seperti `cargo run` mengompilasi kode Anda lalu menjalankan binari yang
+dihasilkan, `cargo test` mengompilasi kode Anda dalam mode tes dan menjalankan
+binari tes yang dihasilkan. Perilaku default dari binari yang dihasilkan oleh
+`cargo test` adalah menjalankan semua tes secara paralel dan menangkap output
+yang dihasilkan selama proses pengujian, mencegah output tersebut ditampilkan
+dan mempermudah membaca output yang berkaitan dengan hasil tes. Namun, Anda
+dapat menentukan opsi baris perintah untuk mengubah perilaku default ini.
 
-Some command line options go to `cargo test`, and some go to the resulting test
-binary. To separate these two types of arguments, you list the arguments that
-go to `cargo test` followed by the separator `--` and then the ones that go to
-the test binary. Running `cargo test --help` displays the options you can use
-with `cargo test`, and running `cargo test -- --help` displays the options you
-can use after the separator.
+Beberapa opsi baris perintah ditujukan untuk `cargo test`, dan beberapa lainnya
+untuk binari tes yang dihasilkan. Untuk memisahkan kedua jenis argumen ini, Anda
+mencantumkan argumen yang ditujukan untuk `cargo test`, diikuti dengan pemisah
+`--`, dan kemudian argumen yang ditujukan untuk binari tes. Menjalankan `cargo
+test --help` menampilkan opsi yang dapat Anda gunakan dengan `cargo test`, dan
+menjalankan `cargo test -- --help` menampilkan opsi yang dapat Anda gunakan
+setelah pemisah.
 
-### Running Tests in Parallel or Consecutively
+### Menjalankan Tes secara Paralel atau Berurutan
 
-When you run multiple tests, by default they run in parallel using threads,
-meaning they finish running faster and you get feedback quicker. Because the
-tests are running at the same time, you must make sure your tests don’t depend
-on each other or on any shared state, including a shared environment, such as
-the current working directory or environment variables.
+Ketika Anda menjalankan beberapa tes, secara default tes-tes tersebut berjalan
+secara paralel menggunakan thread, yang berarti tes selesai lebih cepat dan
+Anda mendapatkan umpan balik lebih cepat. Karena tes-tes berjalan pada waktu
+yang bersamaan, Anda harus memastikan tes Anda tidak bergantung satu sama lain
+atau pada status bersama (*shared state*) apa pun, termasuk lingkungan bersama,
+seperti direktori kerja saat ini (*current working directory*) atau variabel
+lingkungan (*environment variable*).
 
-For example, say each of your tests runs some code that creates a file on disk
-named _test-output.txt_ and writes some data to that file. Then each test reads
-the data in that file and asserts that the file contains a particular value,
-which is different in each test. Because the tests run at the same time, one
-test might overwrite the file in the time between another test writing and
-reading the file. The second test will then fail, not because the code is
-incorrect but because the tests have interfered with each other while running
-in parallel. One solution is to make sure each test writes to a different file;
-another solution is to run the tests one at a time.
+Sebagai contoh, katakanlah setiap tes Anda menjalankan kode yang membuat file
+di disk bernama _test-output.txt_ dan menulis beberapa data ke file tersebut.
+Kemudian setiap tes membaca data di file itu dan menegaskan bahwa file
+tersebut berisi nilai tertentu, yang berbeda di setiap tes. Karena tes-tes
+berjalan pada saat yang sama, satu tes mungkin menimpa file tersebut di antara
+waktu tes lain menulis dan membaca file. Tes kedua kemudian akan gagal, bukan
+karena kodenya salah melainkan karena tes-tes tersebut saling mengganggu saat
+berjalan secara paralel. Satu solusi adalah memastikan setiap tes menulis ke
+file yang berbeda; solusi lainnya adalah menjalankan tes satu per satu.
 
-If you don’t want to run the tests in parallel or if you want more fine-grained
-control over the number of threads used, you can send the `--test-threads` flag
-and the number of threads you want to use to the test binary. Take a look at
-the following example:
+Jika Anda tidak ingin menjalankan tes secara paralel atau jika Anda menginginkan
+kontrol yang lebih terperinci atas jumlah thread yang digunakan, Anda dapat
+mengirimkan flag `--test-threads` beserta jumlah thread yang ingin Anda gunakan
+ke binari tes. Perhatikan contoh berikut:
 
 ```console
 $ cargo test -- --test-threads=1
 ```
 
-We set the number of test threads to `1`, telling the program not to use any
-parallelism. Running the tests using one thread will take longer than running
-them in parallel, but the tests won’t interfere with each other if they share
-state.
+Kita mengatur jumlah thread tes menjadi `1`, yang memberi tahu program untuk
+tidak menggunakan paralelisme sama sekali. Menjalankan tes menggunakan satu
+thread akan memakan waktu lebih lama daripada menjalankannya secara paralel,
+tetapi tes-tes tersebut tidak akan saling mengganggu jika berbagi status.
 
-### Showing Function Output
+### Menampilkan Output Fungsi
 
-By default, if a test passes, Rust’s test library captures anything printed to
-standard output. For example, if we call `println!` in a test and the test
-passes, we won’t see the `println!` output in the terminal; we’ll see only the
-line that indicates the test passed. If a test fails, we’ll see whatever was
-printed to standard output with the rest of the failure message.
+Secara default, jika suatu tes lulus, pustaka pengujian Rust menangkap apa pun
+yang dicetak ke standard output. Misalnya, jika kita memanggil `println!` dalam
+sebuah tes dan tes tersebut lulus, kita tidak akan melihat output `println!` di
+terminal; kita hanya akan melihat baris yang menunjukkan tes tersebut lulus.
+Jika sebuah tes gagal, kita akan melihat apa pun yang dicetak ke standard
+output bersama bagian lain dari pesan kegagalan.
 
-As an example, Listing 11-10 has a silly function that prints the value of its
-parameter and returns 10, as well as a test that passes and a test that fails.
+Sebagai contoh, Daftar 11-10 memiliki fungsi sederhana yang mencetak nilai
+parameternya dan mengembalikan 10, serta satu tes yang lulus dan satu tes yang
+gagal.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,panics,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-10/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-10: Tests for a function that calls
+<span class="caption">Daftar 11-10: Tes untuk fungsi yang memanggil
 `println!`</span>
 
-When we run these tests with `cargo test`, we’ll see the following output:
+Ketika kita menjalankan tes ini dengan `cargo test`, kita akan melihat output
+berikut:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-10/output.txt}}
 ```
 
-Note that nowhere in this output do we see `I got the value 4`, which is what
-is printed when the test that passes runs. That output has been captured. The
-output from the test that failed, `I got the value 8`, appears in the section
-of the test summary output, which also shows the cause of the test failure.
+Perhatikan bahwa tidak ada bagian dalam output ini yang menampilkan `I got
+the value 4`, yang merupakan teks yang dicetak ketika tes yang lulus berjalan.
+Output tersebut telah ditangkap. Output dari tes yang gagal, `I got the value
+8`, muncul di bagian ringkasan output tes, yang juga menampilkan penyebab
+kegagalan tes.
 
-If we want to see printed values for passing tests as well, we can tell Rust
-to also show the output of successful tests with `--show-output`.
+Jika kita ingin melihat nilai yang dicetak untuk tes yang lulus juga, kita
+dapat memberi tahu Rust untuk turut menampilkan output dari tes yang berhasil
+dengan `--show-output`.
 
 ```console
 $ cargo test -- --show-output
 ```
 
-When we run the tests in Listing 11-10 again with the `--show-output` flag, we
-see the following output:
+Ketika kita menjalankan tes pada Daftar 11-10 lagi dengan flag
+`--show-output`, kita melihat output berikut:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/output-only-01-show-output/output.txt}}
 ```
 
-### Running a Subset of Tests by Name
+### Menjalankan Sebagian Tes Berdasarkan Nama
 
-Sometimes, running a full test suite can take a long time. If you’re working on
-code in a particular area, you might want to run only the tests pertaining to
-that code. You can choose which tests to run by passing `cargo test` the name
-or names of the test(s) you want to run as an argument.
+Terkadang, menjalankan seluruh rangkaian tes (*test suite*) dapat memakan waktu
+lama. Jika Anda sedang mengerjakan kode di area tertentu, Anda mungkin hanya
+ingin menjalankan tes yang berkaitan dengan kode tersebut. Anda dapat memilih
+tes mana yang akan dijalankan dengan meneruskan nama atau nama-nama tes yang
+ingin Anda jalankan sebagai argumen ke `cargo test`.
 
-To demonstrate how to run a subset of tests, we’ll first create three tests for
-our `add_two` function, as shown in Listing 11-11, and choose which ones to run.
+Untuk mendemonstrasikan cara menjalankan sebagian tes, pertama-tama kita akan
+membuat tiga tes untuk fungsi `add_two` kita, seperti yang ditunjukkan pada
+Daftar 11-11, lalu memilih mana yang akan dijalankan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-11/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-11: Three tests with three different
-names</span>
+<span class="caption">Daftar 11-11: Tiga tes dengan tiga nama berbeda</span>
 
-If we run the tests without passing any arguments, as we saw earlier, all the
-tests will run in parallel:
+Jika kita menjalankan tes tanpa meneruskan argumen apa pun, seperti yang kita
+lihat sebelumnya, semua tes akan berjalan secara paralel:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-11/output.txt}}
 ```
 
-#### Running Single Tests
+#### Menjalankan Satu Tes
 
-We can pass the name of any test function to `cargo test` to run only that test:
+Kita dapat meneruskan nama fungsi tes mana saja ke `cargo test` untuk hanya
+menjalankan tes tersebut:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/output-only-02-single-test/output.txt}}
 ```
 
-Only the test with the name `one_hundred` ran; the other two tests didn’t match
-that name. The test output lets us know we had more tests that didn’t run by
-displaying `2 filtered out` at the end.
+Hanya tes dengan nama `one_hundred` yang berjalan; dua tes lainnya tidak cocok
+dengan nama itu. Output tes memberi tahu kita bahwa kita memiliki tes lain yang
+tidak dijalankan dengan menampilkan `2 filtered out` di bagian akhir.
 
-We can’t specify the names of multiple tests in this way; only the first value
-given to `cargo test` will be used. But there is a way to run multiple tests.
+Kita tidak dapat menentukan nama beberapa tes dengan cara ini; hanya nilai
+pertama yang diberikan ke `cargo test` yang akan digunakan. Namun, ada cara untuk
+menjalankan beberapa tes sekaligus.
 
-#### Filtering to Run Multiple Tests
+#### Memfilter untuk Menjalankan Beberapa Tes
 
-We can specify part of a test name, and any test whose name matches that value
-will be run. For example, because two of our tests’ names contain `add`, we can
-run those two by running `cargo test add`:
+Kita dapat menentukan sebagian dari nama tes, dan setiap tes yang namanya cocok
+dengan nilai tersebut akan dijalankan. Misalnya, karena dua dari nama tes kita
+mengandung `add`, kita dapat menjalankan keduanya dengan menjalankan `cargo
+test add`:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/output-only-03-multiple-tests/output.txt}}
 ```
 
-This command ran all tests with `add` in the name and filtered out the test
-named `one_hundred`. Also note that the module in which a test appears becomes
-part of the test’s name, so we can run all the tests in a module by filtering
-on the module’s name.
+Perintah ini menjalankan semua tes dengan `add` pada namanya dan menyaring
+keluar tes bernama `one_hundred`. Perhatikan juga bahwa modul tempat suatu tes
+berada menjadi bagian dari nama tes tersebut, sehingga kita dapat menjalankan
+semua tes dalam suatu modul dengan memfilter berdasarkan nama modulnya.
 
-### Ignoring Some Tests Unless Specifically Requested
+### Mengabaikan Beberapa Tes Kecuali Diminta Secara Khusus
 
-Sometimes a few specific tests can be very time-consuming to execute, so you
-might want to exclude them during most runs of `cargo test`. Rather than
-listing as arguments all tests you do want to run, you can instead annotate the
-time-consuming tests using the `ignore` attribute to exclude them, as shown
-here:
+Terkadang beberapa tes tertentu bisa memakan waktu sangat lama untuk
+dieksekusi, sehingga Anda mungkin ingin mengecualikannya pada sebagian besar
+eksekusi `cargo test`. Daripada mencantumkan semua tes yang ingin Anda jalankan
+sebagai argumen, Anda dapat menganotasi tes yang memakan waktu lama tersebut
+menggunakan atribut `ignore` untuk mengecualikannya, seperti yang ditunjukkan
+di sini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-11-ignore-a-test/src/lib.rs}}
 ```
 
-After `#[test]` we add the `#[ignore]` line to the test we want to exclude. Now
-when we run our tests, `it_works` runs, but `expensive_test` doesn’t:
+Setelah `#[test]` kita menambahkan baris `#[ignore]` pada tes yang ingin kita
+kecualikan. Sekarang ketika kita menjalankan tes kita, `it_works` berjalan,
+tetapi `expensive_test` tidak:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-11-ignore-a-test/output.txt}}
 ```
 
-The `expensive_test` function is listed as `ignored`. If we want to run only
-the ignored tests, we can use `cargo test -- --ignored`:
+Fungsi `expensive_test` tercantum sebagai `ignored`. Jika kita ingin
+menjalankan hanya tes yang diabaikan, kita dapat menggunakan `cargo test --
+--ignored`:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/output-only-04-running-ignored/output.txt}}
 ```
 
-By controlling which tests run, you can make sure your `cargo test` results
-will be fast. When you’re at a point where it makes sense to check the results
-of the `ignored` tests and you have time to wait for the results, you can run
-`cargo test -- --ignored` instead. If you want to run all tests whether they’re
-ignored or not, you can run `cargo test -- --include-ignored`.
+Dengan mengontrol tes mana yang dijalankan, Anda dapat memastikan hasil `cargo
+test` Anda tetap cepat. Ketika Anda berada pada titik di mana masuk akal untuk
+memeriksa hasil tes yang bertanda `ignored` dan Anda memiliki waktu untuk
+menunggu hasilnya, Anda dapat menjalankan `cargo test -- --ignored` sebagai
+gantinya. Jika Anda ingin menjalankan semua tes baik yang diabaikan maupun
+tidak, Anda dapat menjalankan `cargo test -- --include-ignored`.

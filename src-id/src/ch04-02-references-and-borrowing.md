@@ -1,253 +1,270 @@
-## References and Borrowing
+## Reference dan Borrowing
 
-The issue with the tuple code in Listing 4-5 is that we have to return the
-`String` to the calling function so we can still use the `String` after the
-call to `calculate_length`, because the `String` was moved into
-`calculate_length`. Instead, we can provide a reference to the `String` value.
-A _reference_ is like a pointer in that it’s an address we can follow to access
-the data stored at that address; that data is owned by some other variable.
-Unlike a pointer, a reference is guaranteed to point to a valid value of a
-particular type for the life of that reference.
+Masalah pada kode tuple di Daftar 4-5 adalah kita harus mengembalikan `String`
+ke fungsi pemanggil agar kita masih dapat menggunakan `String` tersebut setelah
+memanggil `calculate_length`, karena `String` telah di-move ke dalam
+`calculate_length`. Sebagai gantinya, kita dapat memberikan sebuah reference ke
+nilai `String` tersebut. Sebuah _reference_ mirip dengan pointer karena ia
+adalah alamat yang dapat kita ikuti untuk mengakses data yang tersimpan di
+alamat tersebut; data itu dimiliki oleh variabel lain. Tidak seperti pointer,
+sebuah reference dijamin menunjuk ke nilai yang valid dari tipe tertentu selama
+masa hidup reference tersebut.
 
-Here is how you would define and use a `calculate_length` function that has a
-reference to an object as a parameter instead of taking ownership of the value:
+Berikut adalah cara Anda mendefinisikan dan menggunakan fungsi
+`calculate_length` yang memiliki reference ke suatu objek sebagai parameter,
+alih-alih mengambil ownership dari nilai tersebut:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-07-reference/src/main.rs:all}}
 ```
 
-First, notice that all the tuple code in the variable declaration and the
-function return value is gone. Second, note that we pass `&s1` into
-`calculate_length` and, in its definition, we take `&String` rather than
-`String`. These ampersands represent _references_, and they allow you to refer
-to some value without taking ownership of it. Figure 4-5 depicts this concept.
+Pertama, perhatikan bahwa semua kode tuple pada deklarasi variabel dan nilai
+kembalian fungsi telah hilang. Kedua, perhatikan bahwa kita meneruskan `&s1` ke
+dalam `calculate_length` dan, dalam definisinya, kita menerima `&String`
+alih-alih `String`. Tanda ampersand ini merepresentasikan _reference_, dan
+memungkinkan Anda merujuk ke suatu nilai tanpa mengambil ownership-nya. Gambar
+4-5 menggambarkan konsep ini.
 
-<img alt="Three tables: the table for s contains only a pointer to the table
-for s1. The table for s1 contains the stack data for s1 and points to the
-string data on the heap." src="img/trpl04-05.svg" class="center" />
+<img alt="Tiga tabel: tabel untuk s hanya berisi pointer ke tabel untuk s1.
+Tabel untuk s1 berisi data stack untuk s1 dan menunjuk ke data string di
+heap." src="img/trpl04-05.svg" class="center" />
 
-<span class="caption">Figure 4-5: A diagram of `&String s` pointing at `String
+<span class="caption">Gambar 4-5: Diagram `&String s` yang menunjuk ke `String
 s1`</span>
 
-> Note: The opposite of referencing by using `&` is _dereferencing_, which is
-> accomplished with the dereference operator, `*`. We’ll see some uses of the
-> dereference operator in Chapter 8 and discuss details of dereferencing in
-> Chapter 15.
+> Catatan: Kebalikan dari referencing menggunakan `&` adalah _dereferencing_,
+> yang dilakukan dengan operator dereference, `*`. Kita akan melihat beberapa
+> penggunaan operator dereference di Bab 8 dan membahas detail dereferencing di
+> Bab 15.
 
-Let’s take a closer look at the function call here:
+Mari kita lihat lebih dekat pemanggilan fungsi di sini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-07-reference/src/main.rs:here}}
 ```
 
-The `&s1` syntax lets us create a reference that _refers_ to the value of `s1`
-but does not own it. Because it does not own it, the value it points to will
-not be dropped when the reference stops being used.
+Sintaks `&s1` memungkinkan kita membuat reference yang _merujuk_ ke nilai `s1`
+tetapi tidak memilikinya. Karena tidak memilikinya, nilai yang ditunjuknya
+tidak akan di-drop ketika reference tersebut berhenti digunakan.
 
-Likewise, the signature of the function uses `&` to indicate that the type of
-the parameter `s` is a reference. Let’s add some explanatory annotations:
+Demikian pula, signature fungsi menggunakan `&` untuk menunjukkan bahwa tipe
+parameter `s` adalah sebuah reference. Mari kita tambahkan beberapa anotasi
+penjelasan:
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-08-reference-with-annotations/src/main.rs:here}}
 ```
 
-The scope in which the variable `s` is valid is the same as any function
-parameter’s scope, but the value pointed to by the reference is not dropped
-when `s` stops being used, because `s` doesn’t have ownership. When functions
-have references as parameters instead of the actual values, we won’t need to
-return the values in order to give back ownership, because we never had
-ownership.
+Cakupan di mana variabel `s` valid sama dengan cakupan parameter fungsi mana
+pun, tetapi nilai yang ditunjuk oleh reference tidak di-drop ketika `s` berhenti
+digunakan, karena `s` tidak memiliki ownership. Ketika fungsi memiliki
+reference sebagai parameter alih-alih nilai sebenarnya, kita tidak perlu
+mengembalikan nilai tersebut untuk mengembalikan ownership, karena kita tidak
+pernah memiliki ownership-nya sejak awal.
 
-We call the action of creating a reference _borrowing_. As in real life, if a
-person owns something, you can borrow it from them. When you’re done, you have
-to give it back. You don’t own it.
+Kita menyebut tindakan membuat reference sebagai _borrowing_ (meminjam).
+Seperti dalam kehidupan nyata, jika seseorang memiliki sesuatu, Anda dapat
+meminjamnya dari mereka. Ketika Anda selesai, Anda harus mengembalikannya. Anda
+tidak memilikinya.
 
-So, what happens if we try to modify something we’re borrowing? Try the code in
-Listing 4-6. Spoiler alert: it doesn’t work!
+Jadi, apa yang terjadi jika kita mencoba memodifikasi sesuatu yang sedang kita
+pinjam? Coba kode di Daftar 4-6. Bocoran: kode itu tidak akan berhasil!
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/listing-04-06/src/main.rs}}
 ```
 
-<span class="caption">Listing 4-6: Attempting to modify a borrowed value</span>
+<span class="caption">Daftar 4-6: Mencoba memodifikasi nilai yang
+dipinjam</span>
 
-Here’s the error:
+Berikut adalah kesalahannya:
 
 ```console
 {{#include ../../listings/ch04-understanding-ownership/listing-04-06/output.txt}}
 ```
 
-Just as variables are immutable by default, so are references. We’re not
-allowed to modify something we have a reference to.
+Sama seperti variabel yang tidak dapat diubah (_immutable_) secara default,
+demikian pula dengan reference. Kita tidak diizinkan untuk memodifikasi sesuatu
+yang kita miliki reference-nya.
 
-### Mutable References
+### Mutable Reference
 
-We can fix the code from Listing 4-6 to allow us to modify a borrowed value
-with just a few small tweaks that use, instead, a _mutable reference_:
+Kita dapat memperbaiki kode dari Daftar 4-6 agar memungkinkan kita memodifikasi
+nilai yang dipinjam hanya dengan beberapa penyesuaian kecil yang menggunakan
+_mutable reference_ (reference yang dapat diubah):
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-09-fixes-listing-04-06/src/main.rs}}
 ```
 
-First we change `s` to be `mut`. Then we create a mutable reference with `&mut
-s` where we call the `change` function, and update the function signature to
-accept a mutable reference with `some_string: &mut String`. This makes it very
-clear that the `change` function will mutate the value it borrows.
+Pertama kita mengubah `s` menjadi `mut`. Kemudian kita membuat mutable
+reference dengan `&mut s` di tempat kita memanggil fungsi `change`, dan
+memperbarui signature fungsi untuk menerima mutable reference dengan
+`some_string: &mut String`. Ini membuat sangat jelas bahwa fungsi `change` akan
+mengubah nilai yang dipinjamnya.
 
-Mutable references have one big restriction: if you have a mutable reference to
-a value, you can have no other references to that value. This code that
-attempts to create two mutable references to `s` will fail:
+Mutable reference memiliki satu batasan besar: jika Anda memiliki sebuah
+mutable reference ke suatu nilai, Anda tidak boleh memiliki reference lain ke
+nilai tersebut. Kode yang mencoba membuat dua mutable reference ke `s` ini
+akan gagal:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-10-multiple-mut-not-allowed/src/main.rs:here}}
 ```
 
-Here’s the error:
+Berikut adalah kesalahannya:
 
 ```console
 {{#include ../../listings/ch04-understanding-ownership/no-listing-10-multiple-mut-not-allowed/output.txt}}
 ```
 
-This error says that this code is invalid because we cannot borrow `s` as
-mutable more than once at a time. The first mutable borrow is in `r1` and must
-last until it’s used in the `println!`, but between the creation of that
-mutable reference and its usage, we tried to create another mutable reference
-in `r2` that borrows the same data as `r1`.
+Kesalahan ini mengatakan bahwa kode tersebut tidak valid karena kita tidak dapat
+meminjam `s` sebagai mutable lebih dari satu kali pada saat yang bersamaan.
+Peminjaman mutable pertama ada di `r1` dan harus bertahan hingga digunakan di
+`println!`, tetapi di antara pembuatan mutable reference tersebut dan
+penggunaannya, kita mencoba membuat mutable reference lain di `r2` yang meminjam
+data yang sama dengan `r1`.
 
-The restriction preventing multiple mutable references to the same data at the
-same time allows for mutation but in a very controlled fashion. It’s something
-that new Rustaceans struggle with because most languages let you mutate
-whenever you’d like. The benefit of having this restriction is that Rust can
-prevent data races at compile time. A _data race_ is similar to a race
-condition and happens when these three behaviors occur:
+Batasan yang mencegah beberapa mutable reference ke data yang sama pada waktu
+yang bersamaan memungkinkan terjadinya mutasi namun dengan cara yang sangat
+terkontrol. Ini adalah sesuatu yang sering menyulitkan para Rustacean baru
+karena sebagian besar bahasa memungkinkan Anda melakukan mutasi kapan pun Anda
+mau. Manfaat dari memiliki batasan ini adalah Rust dapat mencegah _data race_
+pada waktu kompilasi. Sebuah _data race_ mirip dengan race condition dan
+terjadi ketika tiga perilaku berikut terjadi bersamaan:
 
-- Two or more pointers access the same data at the same time.
-- At least one of the pointers is being used to write to the data.
-- There’s no mechanism being used to synchronize access to the data.
+- Dua atau lebih pointer mengakses data yang sama pada waktu yang sama.
+- Setidaknya satu dari pointer tersebut digunakan untuk menulis ke data.
+- Tidak ada mekanisme yang digunakan untuk menyinkronkan akses ke data.
 
-Data races cause undefined behavior and can be difficult to diagnose and fix
-when you’re trying to track them down at runtime; Rust prevents this problem by
-refusing to compile code with data races!
+Data race menyebabkan perilaku tak terdefinisi (_undefined behavior_) dan bisa
+sulit didiagnosis serta diperbaiki ketika Anda mencoba melacaknya saat
+runtime; Rust mencegah masalah ini dengan menolak mengompilasi kode yang
+memiliki data race!
 
-As always, we can use curly brackets to create a new scope, allowing for
-multiple mutable references, just not _simultaneous_ ones:
+Seperti biasa, kita dapat menggunakan kurung kurawal untuk membuat cakupan baru,
+yang memungkinkan beberapa mutable reference, hanya saja bukan yang
+_bersamaan_ (_simultaneous_):
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-11-muts-in-separate-scopes/src/main.rs:here}}
 ```
 
-Rust enforces a similar rule for combining mutable and immutable references.
-This code results in an error:
+Rust memberlakukan aturan serupa untuk menggabungkan mutable reference dan
+immutable reference. Kode ini menghasilkan kesalahan:
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-12-immutable-and-mutable-not-allowed/src/main.rs:here}}
 ```
 
-Here’s the error:
+Berikut adalah kesalahannya:
 
 ```console
 {{#include ../../listings/ch04-understanding-ownership/no-listing-12-immutable-and-mutable-not-allowed/output.txt}}
 ```
 
-Whew! We _also_ cannot have a mutable reference while we have an immutable one
-to the same value.
+Wah! Kita _juga_ tidak dapat memiliki mutable reference sementara kita memiliki
+immutable reference ke nilai yang sama.
 
-Users of an immutable reference don’t expect the value to suddenly change out
-from under them! However, multiple immutable references are allowed because no
-one who is just reading the data has the ability to affect anyone else’s
-reading of the data.
+Pengguna immutable reference tidak mengharapkan nilainya tiba-tiba berubah begitu
+saja! Namun, beberapa immutable reference diperbolehkan karena tidak ada pihak
+yang hanya membaca data yang memiliki kemampuan untuk memengaruhi pembacaan
+data oleh pihak lain.
 
-Note that a reference’s scope starts from where it is introduced and continues
-through the last time that reference is used. For instance, this code will
-compile because the last usage of the immutable references, the `println!`,
-occurs before the mutable reference is introduced:
+Perhatikan bahwa cakupan suatu reference dimulai dari tempat ia diperkenalkan
+dan berlanjut hingga terakhir kali reference tersebut digunakan. Misalnya, kode
+ini akan berhasil dikompilasi karena penggunaan terakhir immutable reference,
+yaitu `println!`, terjadi sebelum mutable reference diperkenalkan:
 
 ```rust,edition2021
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-13-reference-scope-ends/src/main.rs:here}}
 ```
 
-The scopes of the immutable references `r1` and `r2` end after the `println!`
-where they are last used, which is before the mutable reference `r3` is
-created. These scopes don’t overlap, so this code is allowed: the compiler can
-tell that the reference is no longer being used at a point before the end of
-the scope.
+Cakupan immutable reference `r1` dan `r2` berakhir setelah `println!` tempat
+keduanya terakhir digunakan, yaitu sebelum mutable reference `r3` dibuat.
+Cakupan-cakupan ini tidak tumpang tindih, sehingga kode ini diperbolehkan:
+kompiler dapat mengetahui bahwa reference tersebut tidak lagi digunakan pada
+suatu titik sebelum akhir cakupan.
 
-Even though borrowing errors may be frustrating at times, remember that it’s
-the Rust compiler pointing out a potential bug early (at compile time rather
-than at runtime) and showing you exactly where the problem is. Then you don’t
-have to track down why your data isn’t what you thought it was.
+Meskipun kesalahan borrowing terkadang membuat frustrasi, ingatlah bahwa itu
+adalah kompiler Rust yang menunjukkan potensi bug lebih awal (pada waktu
+kompilasi alih-alih saat runtime) dan menunjukkan dengan tepat di mana
+masalahnya berada. Dengan begitu Anda tidak perlu melacak mengapa data Anda
+tidak sesuai dengan yang Anda kira.
 
-### Dangling References
+### Dangling Reference
 
-In languages with pointers, it’s easy to erroneously create a _dangling
-pointer_—a pointer that references a location in memory that may have been
-given to someone else—by freeing some memory while preserving a pointer to that
-memory. In Rust, by contrast, the compiler guarantees that references will
-never be dangling references: if you have a reference to some data, the
-compiler will ensure that the data will not go out of scope before the
-reference to the data does.
+Dalam bahasa yang memiliki pointer, mudah untuk secara keliru membuat _dangling
+pointer_—pointer yang merujuk ke lokasi memori yang mungkin telah diberikan
+kepada pihak lain—dengan membebaskan sebagian memori sambil mempertahankan
+pointer ke memori tersebut. Sebaliknya, di Rust, kompiler menjamin bahwa
+reference tidak akan pernah menjadi dangling reference: jika Anda memiliki
+reference ke suatu data, kompiler akan memastikan bahwa data tersebut tidak
+akan keluar dari cakupan sebelum reference ke data tersebut keluar dari
+cakupan.
 
-Let’s try to create a dangling reference to see how Rust prevents them with a
-compile-time error:
+Mari kita coba membuat dangling reference untuk melihat bagaimana Rust
+mencegahnya dengan kesalahan waktu kompilasi:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-14-dangling-reference/src/main.rs}}
 ```
 
-Here’s the error:
+Berikut adalah kesalahannya:
 
 ```console
 {{#include ../../listings/ch04-understanding-ownership/no-listing-14-dangling-reference/output.txt}}
 ```
 
-This error message refers to a feature we haven’t covered yet: lifetimes. We’ll
-discuss lifetimes in detail in Chapter 10. But, if you disregard the parts
-about lifetimes, the message does contain the key to why this code is a problem:
+Pesan kesalahan ini merujuk pada fitur yang belum kita bahas: lifetime. Kita
+akan membahas lifetime secara rinci di Bab 10. Namun, jika Anda mengabaikan
+bagian tentang lifetime, pesan tersebut memang berisi kunci mengapa kode ini
+bermasalah:
 
 ```text
 this function's return type contains a borrowed value, but there is no value
 for it to be borrowed from
 ```
 
-Let’s take a closer look at exactly what’s happening at each stage of our
-`dangle` code:
+Mari kita lihat lebih dekat apa yang sebenarnya terjadi pada setiap tahap kode
+`dangle` kita:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-15-dangling-reference-annotated/src/main.rs:here}}
 ```
 
-Because `s` is created inside `dangle`, when the code of `dangle` is finished,
-`s` will be deallocated. But we tried to return a reference to it. That means
-this reference would be pointing to an invalid `String`. That’s no good! Rust
-won’t let us do this.
+Karena `s` dibuat di dalam `dangle`, ketika kode `dangle` selesai, alokasi `s`
+akan dibebaskan. Namun kita mencoba mengembalikan reference ke variabel tersebut.
+Itu berarti reference ini akan menunjuk ke `String` yang tidak valid. Itu tidak
+baik! Rust tidak akan mengizinkan kita melakukan ini.
 
-The solution here is to return the `String` directly:
+Solusinya di sini adalah mengembalikan `String` tersebut secara langsung:
 
 ```rust
 {{#rustdoc_include ../../listings/ch04-understanding-ownership/no-listing-16-no-dangle/src/main.rs:here}}
 ```
 
-This works without any problems. Ownership is moved out, and nothing is
-deallocated.
+Ini bekerja tanpa masalah apa pun. Ownership dipindahkan keluar, dan tidak ada
+yang dibebaskan alokasinya.
 
-### The Rules of References
+### Aturan Reference
 
-Let’s recap what we’ve discussed about references:
+Mari kita rangkum apa yang telah kita bahas tentang reference:
 
-- At any given time, you can have _either_ one mutable reference _or_ any
-  number of immutable references.
-- References must always be valid.
+- Pada waktu tertentu, Anda dapat memiliki _salah satu dari_: satu mutable
+  reference _atau_ sejumlah immutable reference.
+- Reference harus selalu valid.
 
-Next, we’ll look at a different kind of reference: slices.
+Selanjutnya, kita akan melihat jenis reference yang berbeda: slice.

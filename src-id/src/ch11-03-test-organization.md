@@ -1,100 +1,105 @@
-## Test Organization
+## Organisasi Tes
 
-As mentioned at the start of the chapter, testing is a complex discipline, and
-different people use different terminology and organization. The Rust community
-thinks about tests in terms of two main categories: unit tests and integration
-tests. _Unit tests_ are small and more focused, testing one module in isolation
-at a time, and can test private interfaces. _Integration tests_ are entirely
-external to your library and use your code in the same way any other external
-code would, using only the public interface and potentially exercising multiple
-modules per test.
+Seperti yang disebutkan di awal bab ini, pengujian adalah disiplin ilmu yang
+kompleks, dan orang yang berbeda menggunakan terminologi serta organisasi yang
+berbeda pula. Komunitas Rust memandang tes dalam dua kategori utama: tes unit
+(*unit tests*) dan tes integrasi (*integration tests*). _Tes unit_ berukuran
+kecil dan lebih terfokus, menguji satu modul secara terisolasi pada satu
+waktu, serta dapat menguji antarmuka privat. _Tes integrasi_ sepenuhnya berada
+di luar pustaka Anda dan menggunakan kode Anda dengan cara yang sama seperti
+kode eksternal lainnya, hanya menggunakan antarmuka publik dan berpotensi
+menguji beberapa modul dalam setiap tes.
 
-Writing both kinds of tests is important to ensure that the pieces of your
-library are doing what you expect them to, separately and together.
+Menulis kedua jenis tes tersebut penting untuk memastikan bagian-bagian pustaka
+Anda melakukan apa yang Anda harapkan, baik secara terpisah maupun bersama-sama.
 
-### Unit Tests
+### Tes Unit
 
-The purpose of unit tests is to test each unit of code in isolation from the
-rest of the code to quickly pinpoint where code is and isn’t working as
-expected. You’ll put unit tests in the _src_ directory in each file with the
-code that they’re testing. The convention is to create a module named `tests`
-in each file to contain the test functions and to annotate the module with
-`cfg(test)`.
+Tujuan tes unit adalah untuk menguji setiap unit kode secara terisolasi dari
+kode lainnya guna menentukan dengan cepat di mana kode berfungsi dan di mana
+kode tidak berfungsi seperti yang diharapkan. Anda akan meletakkan tes unit di
+direktori _src_ pada setiap file bersama kode yang sedang diujinya. Konvensinya
+adalah membuat modul bernama `tests` di setiap file untuk menampung fungsi-fungsi
+tes dan menganotasi modul tersebut dengan `cfg(test)`.
 
-#### The Tests Module and `#[cfg(test)]`
+#### Modul Tests dan `#[cfg(test)]`
 
-The `#[cfg(test)]` annotation on the tests module tells Rust to compile and run
-the test code only when you run `cargo test`, not when you run `cargo build`.
-This saves compile time when you only want to build the library and saves space
-in the resulting compiled artifact because the tests are not included. You’ll
-see that because integration tests go in a different directory, they don’t need
-the `#[cfg(test)]` annotation. However, because unit tests go in the same files
-as the code, you’ll use `#[cfg(test)]` to specify that they shouldn’t be
-included in the compiled result.
+Anotasi `#[cfg(test)]` pada modul tests memberi tahu Rust untuk mengompilasi dan
+menjalankan kode tes hanya saat Anda menjalankan `cargo test`, bukan saat Anda
+menjalankan `cargo build`. Ini menghemat waktu kompilasi ketika Anda hanya
+ingin membangun pustaka dan menghemat ruang pada artifak hasil kompilasi karena
+tes tidak ikut disertakan. Anda akan melihat bahwa karena tes integrasi berada
+di direktori yang berbeda, tes tersebut tidak memerlukan anotasi `#[cfg(test)]`.
+Namun, karena tes unit berada dalam file yang sama dengan kodenya, Anda akan
+menggunakan `#[cfg(test)]` untuk menentukan bahwa tes tersebut tidak boleh
+disertakan dalam hasil kompilasi.
 
-Recall that when we generated the new `adder` project in the first section of
-this chapter, Cargo generated this code for us:
+Ingat kembali bahwa ketika kita membuat proyek `adder` baru di bagian pertama
+bab ini, Cargo membuatkan kode ini untuk kita:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-01/src/lib.rs}}
 ```
 
-This code is the automatically generated test module. The attribute `cfg`
-stands for _configuration_ and tells Rust that the following item should only
-be included given a certain configuration option. In this case, the
-configuration option is `test`, which is provided by Rust for compiling and
-running tests. By using the `cfg` attribute, Cargo compiles our test code only
-if we actively run the tests with `cargo test`. This includes any helper
-functions that might be within this module, in addition to the functions
-annotated with `#[test]`.
+Kode ini adalah modul tes yang dibuat secara otomatis. Atribut `cfg` merupakan
+singkatan dari _configuration_ dan memberi tahu Rust bahwa item berikutnya hanya
+boleh disertakan jika opsi konfigurasi tertentu diberikan. Dalam kasus ini,
+opsi konfigurasinya adalah `test`, yang disediakan oleh Rust untuk mengompilasi
+dan menjalankan tes. Dengan menggunakan atribut `cfg`, Cargo mengompilasi kode
+tes kita hanya jika kita secara aktif menjalankan tes dengan `cargo test`. Ini
+mencakup fungsi pembantu (*helper function*) apa pun yang mungkin ada di dalam
+modul ini, selain fungsi yang dianotasi dengan `#[test]`.
 
-#### Testing Private Functions
+#### Menguji Fungsi Privat
 
-There’s debate within the testing community about whether or not private
-functions should be tested directly, and other languages make it difficult or
-impossible to test private functions. Regardless of which testing ideology you
-adhere to, Rust’s privacy rules do allow you to test private functions.
-Consider the code in Listing 11-12 with the private function `internal_adder`.
+Ada perdebatan dalam komunitas pengujian mengenai apakah fungsi privat harus
+diuji secara langsung atau tidak, dan bahasa pemrograman lain membuat pengujian
+fungsi privat menjadi sulit atau tidak mungkin dilakukan. Terlepas dari ideologi
+pengujian mana yang Anda anut, aturan privasi Rust memang memungkinkan Anda
+untuk menguji fungsi privat. Pertimbangkan kode pada Daftar 11-12 dengan fungsi
+privat `internal_adder`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-12/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-12: Testing a private function</span>
+<span class="caption">Daftar 11-12: Menguji fungsi privat</span>
 
-Note that the `internal_adder` function is not marked as `pub`. Tests are just
-Rust code, and the `tests` module is just another module. As we discussed in
-the [“Paths for Referring to an Item in the Module Tree”][paths]<!-- ignore -->
-section, items in child modules can use the items in their ancestor modules. In
-this test, we bring all of the `test` module’s parent’s items into scope with
-`use super::*`, and then the test can call `internal_adder`. If you don’t think
-private functions should be tested, there’s nothing in Rust that will compel
-you to do so.
+Perhatikan bahwa fungsi `internal_adder` tidak ditandai sebagai `pub`. Tes
+hanyalah kode Rust, dan modul `tests` hanyalah modul biasa lainnya. Seperti
+yang kita bahas di bagian [“Jalur untuk Merujuk ke Item di Pohon
+Modul”][paths]<!-- ignore -->, item-item di dalam modul anak (*child module*)
+dapat menggunakan item-item di modul leluhurnya (*ancestor module*). Dalam tes
+ini, kita membawa semua item induk dari modul `test` ke dalam cakupan dengan
+`use super::*`, dan kemudian tes dapat memanggil `internal_adder`. Jika Anda
+berpendapat bahwa fungsi privat tidak seharusnya diuji, tidak ada hal di Rust
+yang akan memaksa Anda melakukannya.
 
-### Integration Tests
+### Tes Integrasi
 
-In Rust, integration tests are entirely external to your library. They use your
-library in the same way any other code would, which means they can only call
-functions that are part of your library’s public API. Their purpose is to test
-whether many parts of your library work together correctly. Units of code that
-work correctly on their own could have problems when integrated, so test
-coverage of the integrated code is important as well. To create integration
-tests, you first need a _tests_ directory.
+Di Rust, tes integrasi sepenuhnya berada di luar pustaka Anda. Tes ini
+menggunakan pustaka Anda dengan cara yang sama seperti kode lain menggunakannya,
+yang berarti tes integrasi hanya dapat memanggil fungsi yang merupakan bagian
+dari API publik pustaka Anda. Tujuannya adalah untuk menguji apakah banyak
+bagian dari pustaka Anda bekerja sama dengan benar. Unit-unit kode yang bekerja
+dengan benar secara mandiri bisa saja mengalami masalah saat diintegrasikan,
+sehingga cakupan tes terhadap kode yang terintegrasi juga penting. Untuk
+membuat tes integrasi, pertama-tama Anda memerlukan direktori _tests_.
 
-#### The _tests_ Directory
+#### Direktori _tests_
 
-We create a _tests_ directory at the top level of our project directory, next
-to _src_. Cargo knows to look for integration test files in this directory. We
-can then make as many test files as we want, and Cargo will compile each of the
-files as an individual crate.
+Kita membuat direktori _tests_ di tingkat teratas direktori proyek kita, di
+sebelah _src_. Cargo tahu untuk mencari file tes integrasi di direktori ini.
+Kita kemudian dapat membuat file tes sebanyak yang kita mau, dan Cargo akan
+mengompilasi setiap file tersebut sebagai crate tersendiri.
 
-Let’s create an integration test. With the code in Listing 11-12 still in the
-_src/lib.rs_ file, make a _tests_ directory, and create a new file named
-_tests/integration_test.rs_. Your directory structure should look like this:
+Mari kita buat tes integrasi. Dengan kode pada Daftar 11-12 masih berada di
+dalam file _src/lib.rs_, buatlah direktori _tests_, dan buat file baru bernama
+_tests/integration_test.rs_. Struktur direktori Anda akan terlihat seperti ini:
 
 ```text
 adder
@@ -106,98 +111,105 @@ adder
     └── integration_test.rs
 ```
 
-Enter the code in Listing 11-13 into the _tests/integration_test.rs_ file:
+Masukkan kode pada Daftar 11-13 ke dalam file _tests/integration_test.rs_:
 
-<span class="filename">Filename: tests/integration_test.rs</span>
+<span class="filename">Nama file: tests/integration_test.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-13/tests/integration_test.rs}}
 ```
 
-<span class="caption">Listing 11-13: An integration test of a function in the
-`adder` crate</span>
+<span class="caption">Daftar 11-13: Tes integrasi dari sebuah fungsi di dalam
+crate `adder`</span>
 
-Each file in the `tests` directory is a separate crate, so we need to bring our
-library into each test crate’s scope. For that reason we add `use adder` at the
-top of the code, which we didn’t need in the unit tests.
+Setiap file di direktori `tests` adalah crate terpisah, jadi kita perlu membawa
+pustaka kita ke dalam cakupan setiap crate tes. Oleh karena itu kita
+menambahkan `use adder` di bagian atas kode, yang tidak kita perlukan di dalam
+tes unit.
 
-We don’t need to annotate any code in _tests/integration_test.rs_ with
-`#[cfg(test)]`. Cargo treats the `tests` directory specially and compiles files
-in this directory only when we run `cargo test`. Run `cargo test` now:
+Kita tidak perlu menganotasi kode apa pun di _tests/integration_test.rs_ dengan
+`#[cfg(test)]`. Cargo memperlakukan direktori `tests` secara khusus dan hanya
+mengompilasi file di direktori ini ketika kita menjalankan `cargo test`.
+Jalankan `cargo test` sekarang:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-13/output.txt}}
 ```
 
-The three sections of output include the unit tests, the integration test, and
-the doc tests. Note that if any test in a section fails, the following sections
-will not be run. For example, if a unit test fails, there won’t be any output
-for integration and doc tests because those tests will only be run if all unit
-tests are passing.
+Tiga bagian output tersebut mencakup tes unit, tes integrasi, dan tes
+dokumentasi (*doc tests*). Perhatikan bahwa jika ada tes di salah satu bagian
+yang gagal, bagian-bagian berikutnya tidak akan dijalankan. Misalnya, jika
+sebuah tes unit gagal, tidak akan ada output untuk tes integrasi dan tes
+dokumentasi karena tes-tes tersebut hanya akan dijalankan jika semua tes unit
+lulus.
 
-The first section for the unit tests is the same as we’ve been seeing: one line
-for each unit test (one named `internal` that we added in Listing 11-12) and
-then a summary line for the unit tests.
+Bagian pertama untuk tes unit sama seperti yang sudah kita lihat sebelumnya:
+satu baris untuk setiap tes unit (satu bernama `internal` yang kita tambahkan di
+Daftar 11-12) dan kemudian baris ringkasan untuk tes unit.
 
-The integration tests section starts with the line `Running
-tests/integration_test.rs`. Next, there is a line for each test function in
-that integration test and a summary line for the results of the integration
-test just before the `Doc-tests adder` section starts.
+Bagian tes integrasi dimulai dengan baris `Running tests/integration_test.rs`.
+Berikutnya, ada satu baris untuk setiap fungsi tes di dalam tes integrasi
+tersebut dan baris ringkasan untuk hasil tes integrasi tepat sebelum bagian
+`Doc-tests adder` dimulai.
 
-Each integration test file has its own section, so if we add more files in the
-_tests_ directory, there will be more integration test sections.
+Setiap file tes integrasi memiliki bagiannya sendiri, jadi jika kita
+menambahkan lebih banyak file di direktori _tests_, akan ada lebih banyak bagian
+tes integrasi.
 
-We can still run a particular integration test function by specifying the test
-function’s name as an argument to `cargo test`. To run all the tests in a
-particular integration test file, use the `--test` argument of `cargo test`
-followed by the name of the file:
+Kita tetap dapat menjalankan fungsi tes integrasi tertentu dengan menentukan
+nama fungsi tes tersebut sebagai argumen ke `cargo test`. Untuk menjalankan semua
+tes di dalam file tes integrasi tertentu, gunakan argumen `--test` dari
+`cargo test` yang diikuti dengan nama filenya:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/output-only-05-single-integration/output.txt}}
 ```
 
-This command runs only the tests in the _tests/integration_test.rs_ file.
+Perintah ini hanya menjalankan tes yang ada di dalam file
+_tests/integration_test.rs_.
 
-#### Submodules in Integration Tests
+#### Submodul dalam Tes Integrasi
 
-As you add more integration tests, you might want to make more files in the
-_tests_ directory to help organize them; for example, you can group the test
-functions by the functionality they’re testing. As mentioned earlier, each file
-in the _tests_ directory is compiled as its own separate crate, which is useful
-for creating separate scopes to more closely imitate the way end users will be
-using your crate. However, this means files in the _tests_ directory don’t
-share the same behavior as files in _src_ do, as you learned in Chapter 7
-regarding how to separate code into modules and files.
+Seiring Anda menambahkan lebih banyak tes integrasi, Anda mungkin ingin membuat
+lebih banyak file di direktori _tests_ untuk membantu mengorganisasinya;
+misalnya, Anda dapat mengelompokkan fungsi-fungsi tes berdasarkan
+fungsionalitas yang diuji. Seperti yang disebutkan sebelumnya, setiap file di
+direktori _tests_ dikompilasi sebagai crate-nya sendiri yang terpisah, yang
+berguna untuk membuat cakupan terpisah agar lebih menyerupai cara pengguna akhir
+menggunakan crate Anda. Namun, ini berarti file-file di direktori _tests_ tidak
+memiliki perilaku yang sama dengan file-file di _src_, sebagaimana yang Anda
+pelajari di Bab 7 mengenai cara memisahkan kode ke dalam modul dan file.
 
-The different behavior of _tests_ directory files is most noticeable when you
-have a set of helper functions to use in multiple integration test files and
-you try to follow the steps in the [“Separating Modules into Different
-Files”][separating-modules-into-files]<!-- ignore --> section of Chapter 7 to
-extract them into a common module. For example, if we create _tests/common.rs_
-and place a function named `setup` in it, we can add some code to `setup` that
-we want to call from multiple test functions in multiple test files:
+Perbedaan perilaku file di direktori _tests_ paling terlihat ketika Anda
+memiliki sekumpulan fungsi pembantu untuk digunakan di beberapa file tes
+integrasi dan Anda mencoba mengikuti langkah-langkah di bagian [“Memisahkan
+Modul menjadi File yang Berbeda”][separating-modules-into-files]<!-- ignore -->
+pada Bab 7 untuk mengekstraknya ke dalam modul bersama. Misalnya, jika kita
+membuat _tests/common.rs_ dan menempatkan fungsi bernama `setup` di dalamnya,
+kita dapat menambahkan beberapa kode ke `setup` yang ingin kita panggil dari
+beberapa fungsi tes di beberapa file tes:
 
-<span class="filename">Filename: tests/common.rs</span>
+<span class="filename">Nama file: tests/common.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-12-shared-test-code-problem/tests/common.rs}}
 ```
 
-When we run the tests again, we’ll see a new section in the test output for the
-_common.rs_ file, even though this file doesn’t contain any test functions nor
-did we call the `setup` function from anywhere:
+Ketika kita menjalankan tes lagi, kita akan melihat bagian baru di output tes
+untuk file _common.rs_, meskipun file ini tidak berisi fungsi tes apa pun dan
+kita juga tidak memanggil fungsi `setup` dari mana pun:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-12-shared-test-code-problem/output.txt}}
 ```
 
-Having `common` appear in the test results with `running 0 tests` displayed for
-it is not what we wanted. We just wanted to share some code with the other
-integration test files.
+Kemunculan `common` di hasil tes dengan tampilan `running 0 tests` bukanlah yang
+kita inginkan. Kita hanya ingin berbagi beberapa kode dengan file tes integrasi
+lainnya.
 
-To avoid having `common` appear in the test output, instead of creating
-_tests/common.rs_, we’ll create _tests/common/mod.rs_. The project directory
-now looks like this:
+Untuk menghindari kemunculan `common` di output tes, alih-alih membuat
+_tests/common.rs_, kita akan membuat _tests/common/mod.rs_. Direktori proyek
+sekarang terlihat seperti ini:
 
 ```text
 ├── Cargo.lock
@@ -210,59 +222,61 @@ now looks like this:
     └── integration_test.rs
 ```
 
-This is the older naming convention that Rust also understands that we
-mentioned in the [“Alternate File Paths”][alt-paths]<!-- ignore --> section of
-Chapter 7. Naming the file this way tells Rust not to treat the `common` module
-as an integration test file. When we move the `setup` function code into
-_tests/common/mod.rs_ and delete the _tests/common.rs_ file, the section in the
-test output will no longer appear. Files in subdirectories of the _tests_
-directory don’t get compiled as separate crates or have sections in the test
-output.
+Ini adalah konvensi penamaan lama yang juga dipahami oleh Rust yang telah kita
+sebutkan di bagian [“Jalur File Alternatif”][alt-paths]<!-- ignore --> pada Bab
+7. Menamai file dengan cara ini memberi tahu Rust untuk tidak memperlakukan
+modul `common` sebagai file tes integrasi. Ketika kita memindahkan kode fungsi
+`setup` ke dalam _tests/common/mod.rs_ dan menghapus file _tests/common.rs_,
+bagian tersebut di output tes tidak akan muncul lagi. File di dalam subdirektori
+dari direktori _tests_ tidak dikompilasi sebagai crate terpisah ataupun memiliki
+bagian sendiri di output tes.
 
-After we’ve created _tests/common/mod.rs_, we can use it from any of the
-integration test files as a module. Here’s an example of calling the `setup`
-function from the `it_adds_two` test in _tests/integration_test.rs_:
+Setelah kita membuat _tests/common/mod.rs_, kita dapat menggunakannya dari file
+tes integrasi mana pun sebagai modul. Berikut adalah contoh pemanggilan fungsi
+`setup` dari tes `it_adds_two` di _tests/integration_test.rs_:
 
-<span class="filename">Filename: tests/integration_test.rs</span>
+<span class="filename">Nama file: tests/integration_test.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-13-fix-shared-test-code-problem/tests/integration_test.rs}}
 ```
 
-Note that the `mod common;` declaration is the same as the module declaration
-we demonstrated in Listing 7-21. Then in the test function, we can call the
-`common::setup()` function.
+Perhatikan bahwa deklarasi `mod common;` sama dengan deklarasi modul yang kita
+demonstrasikan pada Daftar 7-21. Kemudian di dalam fungsi tes, kita dapat
+memanggil fungsi `common::setup()`.
 
-#### Integration Tests for Binary Crates
+#### Tes Integrasi untuk Crate Binari
 
-If our project is a binary crate that only contains a _src/main.rs_ file and
-doesn’t have a _src/lib.rs_ file, we can’t create integration tests in the
-_tests_ directory and bring functions defined in the _src/main.rs_ file into
-scope with a `use` statement. Only library crates expose functions that other
-crates can use; binary crates are meant to be run on their own.
+Jika proyek kita adalah crate binari yang hanya berisi file _src/main.rs_ dan
+tidak memiliki file _src/lib.rs_, kita tidak dapat membuat tes integrasi di
+direktori _tests_ dan membawa fungsi yang didefinisikan dalam file
+_src/main.rs_ ke dalam cakupan dengan pernyataan `use`. Hanya crate pustaka
+yang mengekspos fungsi agar dapat digunakan oleh crate lain; crate binari
+dimaksudkan untuk dijalankan sendiri.
 
-This is one of the reasons Rust projects that provide a binary have a
-straightforward _src/main.rs_ file that calls logic that lives in the
-_src/lib.rs_ file. Using that structure, integration tests _can_ test the
-library crate with `use` to make the important functionality available.
-If the important functionality works, the small amount of code in the
-_src/main.rs_ file will work as well, and that small amount of code doesn’t
-need to be tested.
+Ini adalah salah satu alasan proyek Rust yang menyediakan binari memiliki file
+_src/main.rs_ yang sederhana yang memanggil logika yang berada di file
+_src/lib.rs_. Dengan menggunakan struktur tersebut, tes integrasi _dapat_
+menguji crate pustaka dengan `use` untuk membuat fungsionalitas pentingnya
+tersedia. Jika fungsionalitas pentingnya bekerja dengan baik, sejumlah kecil
+kode di file _src/main.rs_ juga akan bekerja, dan sejumlah kecil kode tersebut
+tidak perlu diuji.
 
-## Summary
+## Ringkasan
 
-Rust’s testing features provide a way to specify how code should function to
-ensure it continues to work as you expect, even as you make changes. Unit tests
-exercise different parts of a library separately and can test private
-implementation details. Integration tests check that many parts of the library
-work together correctly, and they use the library’s public API to test the code
-in the same way external code will use it. Even though Rust’s type system and
-ownership rules help prevent some kinds of bugs, tests are still important to
-reduce logic bugs having to do with how your code is expected to behave.
+Fitur pengujian Rust menyediakan cara untuk menentukan bagaimana kode seharusnya
+berfungsi guna memastikannya terus bekerja seperti yang Anda harapkan, bahkan
+ketika Anda membuat perubahan. Tes unit menguji berbagai bagian pustaka secara
+terpisah dan dapat menguji detail implementasi privat. Tes integrasi memeriksa
+apakah banyak bagian dari pustaka bekerja sama dengan benar, dan tes ini
+menggunakan API publik pustaka untuk menguji kode dengan cara yang sama seperti
+kode eksternal akan menggunakannya. Meskipun sistem tipe dan aturan ownership
+Rust membantu mencegah beberapa jenis bug, tes tetap penting untuk mengurangi
+bug logika yang berkaitan dengan bagaimana kode Anda diharapkan berperilaku.
 
-Let’s combine the knowledge you learned in this chapter and in previous
-chapters to work on a project!
+Mari kita gabungkan pengetahuan yang telah Anda pelajari di bab ini dan bab-bab
+sebelumnya untuk mengerjakan sebuah proyek!
 
 [paths]: ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html
 [separating-modules-into-files]: ch07-05-separating-modules-into-different-files.html
-[alt-paths]: ch07-05-separating-modules-into-different-files.html#alternate-file-paths
+[alt-paths]: ch07-05-separating-modules-into-different-files.html#jalur-file-alternatif

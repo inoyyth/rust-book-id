@@ -1,68 +1,74 @@
-## Appendix A: Keywords
+## Lampiran A: Kata Kunci
 
-The following list contains keywords that are reserved for current or future
-use by the Rust language. As such, they cannot be used as identifiers (except
-as raw identifiers as we’ll discuss in the “[Raw
-Identifiers][raw-identifiers]<!-- ignore -->” section). Identifiers are names
-of functions, variables, parameters, struct fields, modules, crates, constants,
-macros, static values, attributes, types, traits, or lifetimes.
+Daftar berikut berisi kata kunci (*keyword*) yang dicadangkan untuk penggunaan
+saat ini atau masa depan oleh bahasa Rust. Oleh karena itu, kata kunci ini tidak
+dapat digunakan sebagai pengenal (*identifier*), kecuali sebagai pengenal mentah
+(*raw identifier*) seperti yang akan kita bahas di bagian “[Raw
+Identifier][raw-identifiers]<!-- ignore -->”. Pengenal adalah nama dari fungsi,
+variabel, parameter, field struct, modul, crate, konstanta, makro, nilai
+statis, atribut, tipe, trait, atau lifetime.
 
-[raw-identifiers]: #raw-identifiers
+[raw-identifiers]: #raw-identifier
 
-### Keywords Currently in Use
+### Kata Kunci yang Sedang Digunakan
 
-The following is a list of keywords currently in use, with their functionality
-described.
+Berikut adalah daftar kata kunci yang saat ini digunakan, beserta penjelasan
+fungsionalitasnya.
 
-* `as` - perform primitive casting, disambiguate the specific trait containing
-  an item, or rename items in `use` statements
-* `async` -  return a `Future` instead of blocking the current thread
-* `await` - suspend execution until the result of a `Future` is ready
-* `break` - exit a loop immediately
-* `const` - define constant items or constant raw pointers
-* `continue` - continue to the next loop iteration
-* `crate` - in a module path, refers to the crate root
-* `dyn` - dynamic dispatch to a trait object
-* `else` - fallback for `if` and `if let` control flow constructs
-* `enum` - define an enumeration
-* `extern` - link an external function or variable
-* `false` - Boolean false literal
-* `fn` - define a function or the function pointer type
-* `for` - loop over items from an iterator, implement a trait, or specify a
-  higher-ranked lifetime
-* `if` - branch based on the result of a conditional expression
-* `impl` - implement inherent or trait functionality
-* `in` - part of `for` loop syntax
-* `let` - bind a variable
-* `loop` - loop unconditionally
-* `match` - match a value to patterns
-* `mod` - define a module
-* `move` - make a closure take ownership of all its captures
-* `mut` - denote mutability in references, raw pointers, or pattern bindings
-* `pub` - denote public visibility in struct fields, `impl` blocks, or modules
-* `ref` - bind by reference
-* `return` - return from function
-* `Self` - a type alias for the type we are defining or implementing
-* `self` - method subject or current module
-* `static` - global variable or lifetime lasting the entire program execution
-* `struct` - define a structure
-* `super` - parent module of the current module
-* `trait` - define a trait
-* `true` - Boolean true literal
-* `type` - define a type alias or associated type
-* `union` - define a [union][union]<!-- ignore -->; is only a keyword when used
-  in a union declaration
-* `unsafe` - denote unsafe code, functions, traits, or implementations
-* `use` - bring symbols into scope
-* `where` - denote clauses that constrain a type
-* `while` - loop conditionally based on the result of an expression
+* `as` - melakukan casting primitif, mendisambiguasi trait tertentu yang berisi
+  suatu item, atau mengganti nama item dalam pernyataan `use`
+* `async` - mengembalikan sebuah `Future` alih-alih memblokir thread saat ini
+* `await` - menangguhkan eksekusi hingga hasil dari sebuah `Future` siap
+* `break` - segera keluar dari loop
+* `const` - mendefinisikan item konstan atau raw pointer konstan
+* `continue` - melanjutkan ke iterasi loop berikutnya
+* `crate` - dalam jalur modul, merujuk ke root crate
+* `dyn` - dynamic dispatch ke objek trait
+* `else` - fallback untuk konstruk aliran kontrol `if` dan `if let`
+* `enum` - mendefinisikan enumerasi
+* `extern` - menautkan fungsi atau variabel eksternal
+* `false` - literal Boolean salah (*false*)
+* `fn` - mendefinisikan fungsi atau tipe pointer fungsi
+* `for` - melakukan loop atas item dari iterator, mengimplementasikan trait, atau
+  menentukan lifetime berperingkat lebih tinggi (*higher-ranked lifetime*)
+* `if` - bercabang berdasarkan hasil ekspresi kondisional
+* `impl` - mengimplementasikan fungsionalitas bawaan atau trait
+* `in` - bagian dari sintaks loop `for`
+* `let` - mengikat variabel
+* `loop` - melakukan loop tanpa syarat
+* `match` - mencocokkan nilai dengan pola
+* `mod` - mendefinisikan modul
+* `move` - membuat closure mengambil ownership atas semua tangkapannya
+* `mut` - menandakan mutabilitas pada reference, raw pointer, atau pengikatan
+  pola
+* `pub` - menandakan visibilitas publik pada field struct, blok `impl`, atau
+  modul
+* `ref` - mengikat melalui reference
+* `return` - kembali dari fungsi
+* `Self` - alias tipe untuk tipe yang sedang kita definisikan atau
+  implementasikan
+* `self` - subjek method atau modul saat ini
+* `static` - variabel global atau lifetime yang berlangsung sepanjang eksekusi
+  program
+* `struct` - mendefinisikan struktur (*struct*)
+* `super` - modul induk dari modul saat ini
+* `trait` - mendefinisikan trait
+* `true` - literal Boolean benar (*true*)
+* `type` - mendefinisikan alias tipe atau tipe terkait (*associated type*)
+* `union` - mendefinisikan [union][union]<!-- ignore -->; hanya menjadi kata
+  kunci saat digunakan dalam deklarasi union
+* `unsafe` - menandakan kode, fungsi, trait, atau implementasi yang tidak aman
+  (*unsafe*)
+* `use` - membawa simbol ke dalam cakupan
+* `where` - menandakan klausa yang membatasi tipe
+* `while` - melakukan loop secara kondisional berdasarkan hasil ekspresi
 
 [union]: ../reference/items/unions.html
 
-### Keywords Reserved for Future Use
+### Kata Kunci yang Disediakan untuk Penggunaan Masa Depan
 
-The following keywords do not yet have any functionality but are reserved by
-Rust for potential future use.
+Kata kunci berikut belum memiliki fungsionalitas apa pun, tetapi dicadangkan
+oleh Rust untuk potensi penggunaan di masa depan.
 
 * `abstract`
 * `become`
@@ -78,15 +84,16 @@ Rust for potential future use.
 * `virtual`
 * `yield`
 
-### Raw Identifiers
+### Raw Identifier
 
-*Raw identifiers* are the syntax that lets you use keywords where they wouldn’t
-normally be allowed. You use a raw identifier by prefixing a keyword with `r#`.
+*Raw identifier* (pengenal mentah) adalah sintaks yang memungkinkan Anda
+menggunakan kata kunci di tempat yang biasanya tidak diizinkan. Anda menggunakan
+raw identifier dengan memberi awalan `r#` pada kata kunci.
 
-For example, `match` is a keyword. If you try to compile the following function
-that uses `match` as its name:
+Sebagai contoh, `match` adalah sebuah kata kunci. Jika Anda mencoba mengompilasi
+fungsi berikut yang menggunakan `match` sebagai namanya:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 fn match(needle: &str, haystack: &str) -> bool {
@@ -94,7 +101,7 @@ fn match(needle: &str, haystack: &str) -> bool {
 }
 ```
 
-you’ll get this error:
+Anda akan mendapatkan error ini:
 
 ```text
 error: expected identifier, found keyword `match`
@@ -104,11 +111,11 @@ error: expected identifier, found keyword `match`
   |    ^^^^^ expected identifier, found keyword
 ```
 
-The error shows that you can’t use the keyword `match` as the function
-identifier. To use `match` as a function name, you need to use the raw
-identifier syntax, like this:
+Error tersebut menunjukkan bahwa Anda tidak dapat menggunakan kata kunci `match`
+sebagai pengenal fungsi. Untuk menggunakan `match` sebagai nama fungsi, Anda
+perlu menggunakan sintaks raw identifier, seperti ini:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 fn r#match(needle: &str, haystack: &str) -> bool {
@@ -120,18 +127,20 @@ fn main() {
 }
 ```
 
-This code will compile without any errors. Note the `r#` prefix on the function
-name in its definition as well as where the function is called in `main`.
+Kode ini akan dikompilasi tanpa error apa pun. Perhatikan awalan `r#` pada nama
+fungsi dalam definisinya serta saat fungsi tersebut dipanggil di `main`.
 
-Raw identifiers allow you to use any word you choose as an identifier, even if
-that word happens to be a reserved keyword. This gives us more freedom to
-choose identifier names, as well as lets us integrate with programs written in
-a language where these words aren’t keywords. In addition, raw identifiers
-allow you to use libraries written in a different Rust edition than your crate
-uses. For example, `try` isn’t a keyword in the 2015 edition but is in the 2018
-edition. If you depend on a library that’s written using the 2015 edition and
-has a `try` function, you’ll need to use the raw identifier syntax, `r#try` in
-this case, to call that function from your 2018 edition code. See [Appendix
-E][appendix-e]<!-- ignore --> for more information on editions.
+Raw identifier memungkinkan Anda menggunakan kata apa pun yang Anda pilih
+sebagai pengenal, meskipun kata tersebut kebetulan merupakan kata kunci yang
+dicadangkan. Ini memberi kita lebih banyak kebebasan untuk memilih nama
+pengenal, serta memungkinkan kita berintegrasi dengan program yang ditulis dalam
+bahasa di mana kata-kata tersebut bukan merupakan kata kunci. Selain itu, raw
+identifier memungkinkan Anda menggunakan pustaka yang ditulis dalam edisi Rust
+yang berbeda dari yang digunakan crate Anda. Misalnya, `try` bukan kata kunci
+di edisi 2015, tetapi merupakan kata kunci di edisi 2018. Jika Anda bergantung
+pada pustaka yang ditulis menggunakan edisi 2015 dan memiliki fungsi `try`,
+Anda perlu menggunakan sintaks raw identifier, `r#try` dalam kasus ini, untuk
+memanggil fungsi tersebut dari kode edisi 2018 Anda. Lihat [Lampiran
+E][appendix-e]<!-- ignore --> untuk informasi selengkapnya tentang edisi.
 
 [appendix-e]: appendix-05-editions.html

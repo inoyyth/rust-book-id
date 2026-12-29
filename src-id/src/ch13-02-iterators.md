@@ -1,54 +1,57 @@
-## Processing a Series of Items with Iterators
+## Memproses Serangkaian Item dengan Iterator
 
-The iterator pattern allows you to perform some task on a sequence of items in
-turn. An iterator is responsible for the logic of iterating over each item and
-determining when the sequence has finished. When you use iterators, you don’t
-have to reimplement that logic yourself.
+Pola iterator memungkinkan Anda melakukan suatu tugas pada urutan item secara
+bergantian. Iterator bertanggung jawab atas logika pengulangan (*iterating*)
+pada setiap item dan menentukan kapan urutan tersebut selesai. Saat menggunakan
+iterator, Anda tidak perlu mengimplementasikan ulang logika tersebut sendiri.
 
-In Rust, iterators are _lazy_, meaning they have no effect until you call
-methods that consume the iterator to use it up. For example, the code in
-Listing 13-10 creates an iterator over the items in the vector `v1` by calling
-the `iter` method defined on `Vec<T>`. This code by itself doesn’t do anything
-useful.
+Di Rust, iterator bersifat _malas_ (_lazy_), artinya iterator tidak memberikan
+efek apa pun sampai Anda memanggil method yang mengonsumsi iterator tersebut
+untuk menghabiskannya. Sebagai contoh, kode pada Daftar 13-10 membuat sebuah
+iterator atas item-item dalam vector `v1` dengan memanggil method `iter` yang
+didefinisikan pada `Vec<T>`. Kode ini sendiri tidak melakukan sesuatu yang
+berguna.
 
 ```rust
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-10/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 13-10: Creating an iterator</span>
+<span class="caption">Daftar 13-10: Membuat sebuah iterator</span>
 
-The iterator is stored in the `v1_iter` variable. Once we’ve created an
-iterator, we can use it in a variety of ways. In Listing 3-5 in Chapter 3, we
-iterated over an array using a `for` loop to execute some code on each of its
-items. Under the hood this implicitly created and then consumed an iterator,
-but we glossed over how exactly that works until now.
+Iterator tersebut disimpan dalam variabel `v1_iter`. Setelah membuat iterator,
+kita dapat menggunakannya dengan berbagai cara. Pada Daftar 3-5 di Bab 3, kita
+melakukan iterasi atas sebuah array menggunakan loop `for` untuk mengeksekusi
+beberapa kode pada setiap itemnya. Di balik layar, hal tersebut secara implisit
+membuat dan kemudian mengonsumsi sebuah iterator, tetapi kita melewatkan
+penjelasan tentang cara kerjanya hingga sekarang.
 
-In the example in Listing 13-11, we separate the creation of the iterator from
-the use of the iterator in the `for` loop. When the `for` loop is called using
-the iterator in `v1_iter`, each element in the iterator is used in one
-iteration of the loop, which prints out each value.
+Pada contoh di Daftar 13-11, kita memisahkan pembuatan iterator dari penggunaan
+iterator di dalam loop `for`. Ketika loop `for` dipanggil menggunakan iterator
+dalam `v1_iter`, setiap elemen di dalam iterator digunakan dalam satu iterasi
+loop, yang mencetak setiap nilainya.
 
 ```rust
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-11/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 13-11: Using an iterator in a `for` loop</span>
+<span class="caption">Daftar 13-11: Menggunakan iterator dalam loop `for`</span>
 
-In languages that don’t have iterators provided by their standard libraries,
-you would likely write this same functionality by starting a variable at index
-0, using that variable to index into the vector to get a value, and
-incrementing the variable value in a loop until it reached the total number of
-items in the vector.
+Dalam bahasa yang tidak memiliki iterator yang disediakan oleh pustaka
+standarnya, Anda kemungkinan besar akan menulis fungsionalitas yang sama ini
+dengan memulai variabel pada indeks 0, menggunakan variabel tersebut untuk
+mengindeks ke dalam vector guna mendapatkan nilai, dan menambah nilai variabel
+dalam sebuah loop hingga mencapai jumlah total item dalam vector.
 
-Iterators handle all that logic for you, cutting down on repetitive code you
-could potentially mess up. Iterators give you more flexibility to use the same
-logic with many different kinds of sequences, not just data structures you can
-index into, like vectors. Let’s examine how iterators do that.
+Iterator menangani semua logika itu untuk Anda, mengurangi kode berulang yang
+berpotensi Anda buat keliru. Iterator memberi Anda lebih banyak fleksibilitas
+untuk menggunakan logika yang sama pada berbagai jenis urutan, tidak hanya
+struktur data yang dapat Anda indeks, seperti vector. Mari kita periksa
+bagaimana iterator melakukan hal tersebut.
 
-### The `Iterator` Trait and the `next` Method
+### Trait `Iterator` dan Method `next`
 
-All iterators implement a trait named `Iterator` that is defined in the
-standard library. The definition of the trait looks like this:
+Semua iterator mengimplementasikan sebuah trait bernama `Iterator` yang
+didefinisikan di pustaka standar. Definisi trait tersebut terlihat seperti ini:
 
 ```rust
 pub trait Iterator {
@@ -60,169 +63,180 @@ pub trait Iterator {
 }
 ```
 
-Notice this definition uses some new syntax: `type Item` and `Self::Item`,
-which are defining an _associated type_ with this trait. We’ll talk about
-associated types in depth in Chapter 19. For now, all you need to know is that
-this code says implementing the `Iterator` trait requires that you also define
-an `Item` type, and this `Item` type is used in the return type of the `next`
-method. In other words, the `Item` type will be the type returned from the
-iterator.
+Perhatikan bahwa definisi ini menggunakan beberapa sintaks baru: `type Item`
+dan `Self::Item`, yang mendefinisikan *tipe terkait* (*associated type*) dengan
+trait ini. Kita akan membahas tipe terkait secara mendalam di Bab 19. Untuk
+saat ini, yang perlu Anda ketahui hanyalah kode ini menyatakan bahwa
+mengimplementasikan trait `Iterator` mengharuskan Anda juga mendefinisikan tipe
+`Item`, dan tipe `Item` ini digunakan dalam tipe kembalian method `next`. Dengan
+kata lain, tipe `Item` akan menjadi tipe yang dikembalikan dari iterator.
 
-The `Iterator` trait only requires implementors to define one method: the
-`next` method, which returns one item of the iterator at a time wrapped in
-`Some` and, when iteration is over, returns `None`.
+Trait `Iterator` hanya mengharuskan pengimplementasi untuk mendefinisikan satu
+method: method `next`, yang mengembalikan satu item dari iterator dalam satu
+waktu yang dibungkus dalam `Some` dan, ketika iterasi selesai, mengembalikan
+`None`.
 
-We can call the `next` method on iterators directly; Listing 13-12 demonstrates
-what values are returned from repeated calls to `next` on the iterator created
-from the vector.
+Kita dapat memanggil method `next` pada iterator secara langsung; Daftar 13-12
+mendemonstrasikan nilai apa yang dikembalikan dari pemanggilan berulang ke
+`next` pada iterator yang dibuat dari vector.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-12/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 13-12: Calling the `next` method on an
+<span class="caption">Daftar 13-12: Memanggil method `next` pada sebuah
 iterator</span>
 
-Note that we needed to make `v1_iter` mutable: calling the `next` method on an
-iterator changes internal state that the iterator uses to keep track of where
-it is in the sequence. In other words, this code _consumes_, or uses up, the
-iterator. Each call to `next` eats up an item from the iterator. We didn’t need
-to make `v1_iter` mutable when we used a `for` loop because the loop took
-ownership of `v1_iter` and made it mutable behind the scenes.
+Perhatikan bahwa kita perlu membuat `v1_iter` dapat diubah (*mutable*):
+memanggil method `next` pada sebuah iterator mengubah status internal yang
+digunakan iterator untuk melacak posisinya dalam urutan. Dengan kata lain, kode
+ini _mengonsumsi_, atau menghabiskan, iterator tersebut. Setiap pemanggilan ke
+`next` menghabiskan satu item dari iterator. Kita tidak perlu membuat `v1_iter`
+dapat diubah saat menggunakan loop `for` karena loop tersebut mengambil
+ownership atas `v1_iter` dan membuatnya dapat diubah di balik layar.
 
-Also note that the values we get from the calls to `next` are immutable
-references to the values in the vector. The `iter` method produces an iterator
-over immutable references. If we want to create an iterator that takes
-ownership of `v1` and returns owned values, we can call `into_iter` instead of
-`iter`. Similarly, if we want to iterate over mutable references, we can call
-`iter_mut` instead of `iter`.
+Perhatikan juga bahwa nilai yang kita dapatkan dari pemanggilan ke `next` adalah
+reference yang tidak dapat diubah (_immutable reference_) ke nilai-nilai dalam
+vector. Method `iter` menghasilkan iterator atas reference yang tidak dapat
+diubah. Jika kita ingin membuat iterator yang mengambil ownership atas `v1` dan
+mengembalikan nilai yang dimiliki (*owned values*), kita dapat memanggil
+`into_iter` alih-alih `iter`. Demikian pula, jika kita ingin melakukan iterasi
+atas reference yang dapat diubah (_mutable references_), kita dapat memanggil
+`iter_mut` alih-alih `iter`.
 
-### Methods that Consume the Iterator
+### Method yang Mengonsumsi Iterator
 
-The `Iterator` trait has a number of different methods with default
-implementations provided by the standard library; you can find out about these
-methods by looking in the standard library API documentation for the `Iterator`
-trait. Some of these methods call the `next` method in their definition, which
-is why you’re required to implement the `next` method when implementing the
-`Iterator` trait.
+Trait `Iterator` memiliki sejumlah method berbeda dengan implementasi default
+yang disediakan oleh pustaka standar; Anda dapat mencari tahu tentang
+method-method ini dengan melihat dokumentasi API pustaka standar untuk trait
+`Iterator`. Beberapa dari method ini memanggil method `next` dalam definisinya,
+itulah sebabnya Anda diharuskan mengimplementasikan method `next` saat
+mengimplementasikan trait `Iterator`.
 
-Methods that call `next` are called _consuming adaptors_, because calling them
-uses up the iterator. One example is the `sum` method, which takes ownership of
-the iterator and iterates through the items by repeatedly calling `next`, thus
-consuming the iterator. As it iterates through, it adds each item to a running
-total and returns the total when iteration is complete. Listing 13-13 has a
-test illustrating a use of the `sum` method:
+Method yang memanggil `next` disebut _consuming adaptor_ (*adaptor pengonsumsi*),
+karena memanggilnya akan menghabiskan iterator tersebut. Salah satu contohnya
+adalah method `sum`, yang mengambil ownership atas iterator dan melakukan
+iterasi melalui item-item dengan memanggil `next` berulang kali, sehingga
+mengonsumsi iterator. Saat melakukan iterasi, method ini menambahkan setiap
+item ke total berjalan dan mengembalikan totalnya ketika iterasi selesai.
+Daftar 13-13 memiliki tes yang mengilustrasikan penggunaan method `sum`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-13/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 13-13: Calling the `sum` method to get the total
-of all items in the iterator</span>
+<span class="caption">Daftar 13-13: Memanggil method `sum` untuk mendapatkan
+total dari semua item dalam iterator</span>
 
-We aren’t allowed to use `v1_iter` after the call to `sum` because `sum` takes
-ownership of the iterator we call it on.
+Kita tidak diizinkan menggunakan `v1_iter` setelah pemanggilan ke `sum` karena
+`sum` mengambil ownership atas iterator yang kita panggil dengannya.
 
-### Methods that Produce Other Iterators
+### Method yang Menghasilkan Iterator Lain
 
-_Iterator adaptors_ are methods defined on the `Iterator` trait that don’t
-consume the iterator. Instead, they produce different iterators by changing
-some aspect of the original iterator.
+_Iterator adaptor_ adalah method yang didefinisikan pada trait `Iterator` yang
+tidak mengonsumsi iterator. Sebaliknya, method ini menghasilkan iterator yang
+berbeda dengan mengubah beberapa aspek dari iterator asli.
 
-Listing 13-14 shows an example of calling the iterator adaptor method `map`,
-which takes a closure to call on each item as the items are iterated through.
-The `map` method returns a new iterator that produces the modified items. The
-closure here creates a new iterator in which each item from the vector will be
-incremented by 1:
+Daftar 13-14 menunjukkan contoh pemanggilan method iterator adaptor `map`, yang
+menerima sebuah closure untuk dipanggil pada setiap item saat item-item
+tersebut diiterasi. Method `map` mengembalikan iterator baru yang menghasilkan
+item-item yang telah dimodifikasi. Closure di sini membuat iterator baru di mana
+setiap item dari vector akan ditambah 1:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,not_desired_behavior
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-14/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 13-14: Calling the iterator adaptor `map` to
-create a new iterator</span>
+<span class="caption">Daftar 13-14: Memanggil iterator adaptor `map` untuk
+membuat iterator baru</span>
 
-However, this code produces a warning:
+Namun, kode ini menghasilkan peringatan:
 
 ```console
 {{#include ../../listings/ch13-functional-features/listing-13-14/output.txt}}
 ```
 
-The code in Listing 13-14 doesn’t do anything; the closure we’ve specified
-never gets called. The warning reminds us why: iterator adaptors are lazy, and
-we need to consume the iterator here.
+Kode pada Daftar 13-14 tidak melakukan apa pun; closure yang telah kita tentukan
+tidak pernah dipanggil. Peringatan tersebut mengingatkan kita alasannya:
+iterator adaptor bersifat malas, dan kita perlu mengonsumsi iteratornya di
+sini.
 
-To fix this warning and consume the iterator, we’ll use the `collect` method,
-which we used in Chapter 12 with `env::args` in Listing 12-1. This method
-consumes the iterator and collects the resulting values into a collection data
-type.
+Untuk memperbaiki peringatan ini dan mengonsumsi iterator, kita akan menggunakan
+method `collect`, yang telah kita gunakan di Bab 12 dengan `env::args` pada
+Daftar 12-1. Method ini mengonsumsi iterator dan mengumpulkan nilai-nilai yang
+dihasilkan ke dalam tipe data koleksi.
 
-In Listing 13-15, we collect the results of iterating over the iterator that’s
-returned from the call to `map` into a vector. This vector will end up
-containing each item from the original vector incremented by 1.
+Pada Daftar 13-15, kita mengumpulkan hasil iterasi atas iterator yang
+dikembalikan dari pemanggilan ke `map` ke dalam sebuah vector. Vector ini pada
+akhirnya akan berisi setiap item dari vector asli yang sudah ditambah 1.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-15/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 13-15: Calling the `map` method to create a new
-iterator and then calling the `collect` method to consume the new iterator and
-create a vector</span>
+<span class="caption">Daftar 13-15: Memanggil method `map` untuk membuat
+iterator baru dan kemudian memanggil method `collect` untuk mengonsumsi
+iterator baru tersebut dan membuat vector</span>
 
-Because `map` takes a closure, we can specify any operation we want to perform
-on each item. This is a great example of how closures let you customize some
-behavior while reusing the iteration behavior that the `Iterator` trait
-provides.
+Karena `map` menerima closure, kita dapat menentukan operasi apa pun yang ingin
+kita lakukan pada setiap item. Ini adalah contoh bagus tentang bagaimana
+closure memungkinkan Anda menyesuaikan beberapa perilaku sambil menggunakan
+kembali perilaku iterasi yang disediakan oleh trait `Iterator`.
 
-You can chain multiple calls to iterator adaptors to perform complex actions in
-a readable way. But because all iterators are lazy, you have to call one of the
-consuming adaptor methods to get results from calls to iterator adaptors.
+Anda dapat merangkai (*chain*) beberapa pemanggilan ke iterator adaptor untuk
+melakukan tindakan yang kompleks dengan cara yang mudah dibaca. Namun karena
+semua iterator bersifat malas, Anda harus memanggil salah satu method consuming
+adaptor untuk mendapatkan hasil dari pemanggilan iterator adaptor.
 
-### Using Closures that Capture Their Environment
+### Menggunakan Closure yang Menangkap Lingkungannya
 
-Many iterator adapters take closures as arguments, and commonly the closures
-we’ll specify as arguments to iterator adapters will be closures that capture
-their environment.
+Banyak iterator adaptor menerima closure sebagai argumen, dan biasanya closure
+yang akan kita tentukan sebagai argumen untuk iterator adaptor adalah closure
+yang menangkap lingkungannya.
 
-For this example, we’ll use the `filter` method that takes a closure. The
-closure gets an item from the iterator and returns a `bool`. If the closure
-returns `true`, the value will be included in the iteration produced by
-`filter`. If the closure returns `false`, the value won’t be included.
+Untuk contoh ini, kita akan menggunakan method `filter` yang menerima sebuah
+closure. Closure tersebut menerima item dari iterator dan mengembalikan `bool`.
+Jika closure mengembalikan `true`, nilai tersebut akan disertakan dalam iterasi
+yang dihasilkan oleh `filter`. Jika closure mengembalikan `false`, nilai
+tersebut tidak akan disertakan.
 
-In Listing 13-16, we use `filter` with a closure that captures the `shoe_size`
-variable from its environment to iterate over a collection of `Shoe` struct
-instances. It will return only shoes that are the specified size.
+Pada Daftar 13-16, kita menggunakan `filter` dengan closure yang menangkap
+variabel `shoe_size` dari lingkungannya untuk melakukan iterasi atas koleksi
+instans struct `Shoe`. Ini hanya akan mengembalikan sepatu dengan ukuran yang
+ditentukan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-16/src/lib.rs}}
 ```
 
-<span class="caption">Listing 13-16: Using the `filter` method with a closure
-that captures `shoe_size`</span>
+<span class="caption">Daftar 13-16: Menggunakan method `filter` dengan closure
+yang menangkap `shoe_size`</span>
 
-The `shoes_in_size` function takes ownership of a vector of shoes and a shoe
-size as parameters. It returns a vector containing only shoes of the specified
-size.
+Fungsi `shoes_in_size` mengambil ownership atas sebuah vector sepatu dan ukuran
+sepatu sebagai parameter. Fungsi ini mengembalikan vector yang hanya berisi
+sepatu dengan ukuran yang ditentukan.
 
-In the body of `shoes_in_size`, we call `into_iter` to create an iterator
-that takes ownership of the vector. Then we call `filter` to adapt that
-iterator into a new iterator that only contains elements for which the closure
-returns `true`.
+Di dalam isi `shoes_in_size`, kita memanggil `into_iter` untuk membuat iterator
+yang mengambil ownership atas vector tersebut. Kemudian kita memanggil
+`filter` untuk mengadaptasi iterator tersebut menjadi iterator baru yang hanya
+berisi elemen-elemen yang membuat closure mengembalikan `true`.
 
-The closure captures the `shoe_size` parameter from the environment and
-compares the value with each shoe’s size, keeping only shoes of the size
-specified. Finally, calling `collect` gathers the values returned by the
-adapted iterator into a vector that’s returned by the function.
+Closure menangkap parameter `shoe_size` dari lingkungan dan membandingkan
+nilainya dengan ukuran setiap sepatu, hanya menyimpan sepatu dengan ukuran yang
+ditentukan. Terakhir, memanggil `collect` mengumpulkan nilai-nilai yang
+dikembalikan oleh iterator yang telah diadaptasi ke dalam vector yang
+dikembalikan oleh fungsi.
 
-The test shows that when we call `shoes_in_size`, we get back only shoes
-that have the same size as the value we specified.
+Tes menunjukkan bahwa ketika kita memanggil `shoes_in_size`, kita hanya
+mendapatkan kembali sepatu yang memiliki ukuran yang sama dengan nilai yang
+kita tentukan.

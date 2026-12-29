@@ -1,42 +1,44 @@
-## Appendix D - Useful Development Tools
+## Lampiran D - Alat Pengembangan yang Berguna
 
-In this appendix, we talk about some useful development tools that the Rust
-project provides. We’ll look at automatic formatting, quick ways to apply
-warning fixes, a linter, and integrating with IDEs.
+Dalam lampiran ini, kita membahas beberapa alat pengembangan yang berguna yang
+disediakan oleh proyek Rust. Kita akan melihat pemformatan otomatis, cara cepat
+untuk menerapkan perbaikan peringatan, linter, dan integrasi dengan IDE.
 
-### Automatic Formatting with `rustfmt`
+### Pemformatan Otomatis dengan `rustfmt`
 
-The `rustfmt` tool reformats your code according to the community code style.
-Many collaborative projects use `rustfmt` to prevent arguments about which
-style to use when writing Rust: everyone formats their code using the tool.
+Alat `rustfmt` memformat ulang kode Anda sesuai dengan gaya kode komunitas.
+Banyak proyek kolaboratif menggunakan `rustfmt` untuk mencegah perdebatan
+tentang gaya mana yang harus digunakan saat menulis Rust: semua orang memformat
+kode mereka menggunakan alat ini.
 
-To install `rustfmt`, enter the following:
+Untuk menginstal `rustfmt`, masukkan perintah berikut:
 
 ```console
 $ rustup component add rustfmt
 ```
 
-This command gives you `rustfmt` and `cargo-fmt`, similar to how Rust gives you
-both `rustc` and `cargo`. To format any Cargo project, enter the following:
+Perintah ini memberi Anda `rustfmt` dan `cargo-fmt`, mirip dengan bagaimana Rust
+memberi Anda `rustc` dan `cargo`. Untuk memformat proyek Cargo apa pun, masukkan
+perintah berikut:
 
 ```console
 $ cargo fmt
 ```
 
-Running this command reformats all the Rust code in the current crate. This
-should only change the code style, not the code semantics. For more information
-on `rustfmt`, see [its documentation][rustfmt].
+Menjalankan perintah ini akan memformat ulang semua kode Rust di crate saat ini.
+Ini seharusnya hanya mengubah gaya kode, bukan semantik kode. Untuk informasi
+selengkapnya tentang `rustfmt`, lihat [dokumentasinya][rustfmt].
 
 [rustfmt]: https://github.com/rust-lang/rustfmt
 
-### Fix Your Code with `rustfix`
+### Perbaiki Kode Anda dengan `rustfix`
 
-The rustfix tool is included with Rust installations and can automatically fix
-compiler warnings that have a clear way to correct the problem that’s likely
-what you want. It’s likely you’ve seen compiler warnings before. For example,
-consider this code:
+Alat rustfix disertakan dengan instalasi Rust dan dapat secara otomatis
+memperbaiki peringatan kompiler yang memiliki cara yang jelas untuk mengoreksi
+masalah yang kemungkinan besar Anda inginkan. Kemungkinan Anda pernah melihat
+peringatan kompiler sebelumnya. Misalnya, perhatikan kode ini:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 fn do_something() {}
@@ -48,8 +50,9 @@ fn main() {
 }
 ```
 
-Here, we’re calling the `do_something` function 100 times, but we never use the
-variable `i` in the body of the `for` loop. Rust warns us about that:
+Di sini, kita memanggil fungsi `do_something` 100 kali, tetapi kita tidak pernah
+menggunakan variabel `i` di dalam badan loop `for`. Rust memperingatkan kita
+tentang hal itu:
 
 ```console
 $ cargo build
@@ -65,10 +68,10 @@ warning: unused variable: `i`
     Finished dev [unoptimized + debuginfo] target(s) in 0.50s
 ```
 
-The warning suggests that we use `_i` as a name instead: the underscore
-indicates that we intend for this variable to be unused. We can automatically
-apply that suggestion using the `rustfix` tool by running the command `cargo
-fix`:
+Peringatan tersebut menyarankan agar kita menggunakan `_i` sebagai namanya:
+garis bawah menunjukkan bahwa kita memang sengaja membiarkan variabel ini
+tidak digunakan. Kita dapat secara otomatis menerapkan saran tersebut
+menggunakan alat `rustfix` dengan menjalankan perintah `cargo fix`:
 
 ```console
 $ cargo fix
@@ -77,10 +80,10 @@ $ cargo fix
     Finished dev [unoptimized + debuginfo] target(s) in 0.59s
 ```
 
-When we look at *src/main.rs* again, we’ll see that `cargo fix` has changed the
-code:
+Ketika kita melihat *src/main.rs* lagi, kita akan melihat bahwa `cargo fix`
+telah mengubah kode tersebut:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 fn do_something() {}
@@ -92,32 +95,34 @@ fn main() {
 }
 ```
 
-The `for` loop variable is now named `_i`, and the warning no longer appears.
+Variabel loop `for` sekarang bernama `_i`, dan peringatan tersebut tidak lagi
+muncul.
 
-You can also use the `cargo fix` command to transition your code between
-different Rust editions. Editions are covered in Appendix E.
+Anda juga dapat menggunakan perintah `cargo fix` untuk mentransisikan kode Anda
+antar edisi Rust yang berbeda. Edisi dibahas di Lampiran E.
 
-### More Lints with Clippy
+### Lebih Banyak Lint dengan Clippy
 
-The Clippy tool is a collection of lints to analyze your code so you can catch
-common mistakes and improve your Rust code.
+Alat Clippy adalah kumpulan lint untuk menganalisis kode Anda sehingga Anda
+dapat menangkap kesalahan umum dan meningkatkan kualitas kode Rust Anda.
 
-To install Clippy, enter the following:
+Untuk menginstal Clippy, masukkan perintah berikut:
 
 ```console
 $ rustup component add clippy
 ```
 
-To run Clippy’s lints on any Cargo project, enter the following:
+Untuk menjalankan lint Clippy pada proyek Cargo apa pun, masukkan perintah
+berikut:
 
 ```console
 $ cargo clippy
 ```
 
-For example, say you write a program that uses an approximation of a
-mathematical constant, such as pi, as this program does:
+Sebagai contoh, misalkan Anda menulis program yang menggunakan pendekatan nilai
+konstanta matematika, seperti pi, seperti yang dilakukan program ini:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 fn main() {
@@ -127,7 +132,7 @@ fn main() {
 }
 ```
 
-Running `cargo clippy` on this project results in this error:
+Menjalankan `cargo clippy` pada proyek ini menghasilkan error berikut:
 
 ```text
 error: approximate value of `f{32, 64}::consts::PI` found
@@ -141,12 +146,13 @@ error: approximate value of `f{32, 64}::consts::PI` found
   = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#approx_constant
 ```
 
-This error lets you know that Rust already has a more precise `PI` constant
-defined, and that your program would be more correct if you used the constant
-instead. You would then change your code to use the `PI` constant. The
-following code doesn’t result in any errors or warnings from Clippy:
+Error ini memberi tahu Anda bahwa Rust sudah memiliki konstanta `PI` yang lebih
+presisi yang telah didefinisikan, dan bahwa program Anda akan lebih tepat jika
+Anda menggunakan konstanta tersebut sebagai gantinya. Anda kemudian dapat
+mengubah kode Anda untuk menggunakan konstanta `PI`. Kode berikut tidak
+menghasilkan error atau peringatan apa pun dari Clippy:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 fn main() {
@@ -156,25 +162,27 @@ fn main() {
 }
 ```
 
-For more information on Clippy, see [its documentation][clippy].
+Untuk informasi selengkapnya tentang Clippy, lihat [dokumentasinya][clippy].
 
 [clippy]: https://github.com/rust-lang/rust-clippy
 
-### IDE Integration Using `rust-analyzer`
+### Integrasi IDE Menggunakan `rust-analyzer`
 
-To help IDE integration, the Rust community recommends using
-[`rust-analyzer`][rust-analyzer]<!-- ignore -->. This tool is a set of
-compiler-centric utilities that speaks the [Language Server Protocol][lsp]<!--
-ignore -->, which is a specification for IDEs and programming languages to
-communicate with each other. Different clients can use `rust-analyzer`, such as
-[the Rust analyzer plug-in for Visual Studio Code][vscode].
+Untuk membantu integrasi IDE, komunitas Rust merekomendasikan penggunaan
+[`rust-analyzer`][rust-analyzer]<!-- ignore -->. Alat ini adalah seperangkat
+utilitas yang berpusat pada kompiler yang menggunakan [Language Server
+Protocol][lsp]<!-- ignore -->, yaitu spesifikasi bagi IDE dan bahasa pemrograman
+untuk berkomunikasi satu sama lain. Klien yang berbeda dapat menggunakan
+`rust-analyzer`, seperti [plug-in Rust analyzer untuk Visual Studio
+Code][vscode].
 
 [lsp]: http://langserver.org/
 [vscode]: https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer
 
-Visit the `rust-analyzer` project’s [home page][rust-analyzer]<!-- ignore -->
-for installation instructions, then install the language server support in your
-particular IDE. Your IDE will gain abilities such as autocompletion, jump to
-definition, and inline errors.
+Kunjungi [halaman beranda][rust-analyzer]<!-- ignore --> proyek `rust-analyzer`
+untuk petunjuk instalasi, lalu instal dukungan server bahasa di IDE pilihan
+Anda. IDE Anda akan mendapatkan kemampuan seperti pelengkapan otomatis
+(*autocompletion*), lompat ke definisi (*jump to definition*), dan error sebaris
+(*inline errors*).
 
 [rust-analyzer]: https://rust-analyzer.github.io

@@ -1,180 +1,195 @@
-## Working with Environment Variables
+## Bekerja dengan Environment Variable
 
-We’ll improve `minigrep` by adding an extra feature: an option for
-case-insensitive searching that the user can turn on via an environment
-variable. We could make this feature a command line option and require that
-users enter it each time they want it to apply, but by instead making it an
-environment variable, we allow our users to set the environment variable once
-and have all their searches be case insensitive in that terminal session.
+Kita akan menyempurnakan `minigrep` dengan menambahkan fitur tambahan: opsi
+pencarian tidak peka huruf besar/kecil (_case-insensitive_) yang dapat
+diaktifkan oleh pengguna melalui _environment variable_. Kita bisa saja
+menjadikan fitur ini opsi baris perintah dan mengharuskan pengguna
+memasukkannya setiap kali ingin menerapkannya, tetapi dengan menjadikannya
+_environment variable_, kita memungkinkan pengguna menyetel _environment
+variable_ satu kali saja sehingga semua pencarian mereka menjadi tidak peka
+huruf besar/kecil selama sesi terminal tersebut.
 
-### Writing a Failing Test for the Case-Insensitive `search` Function
+### Menulis Tes yang Gagal untuk Fungsi `search` Tidak Peka Huruf Besar/Kecil
 
-We first add a new `search_case_insensitive` function that will be called when
-the environment variable has a value. We’ll continue to follow the TDD process,
-so the first step is again to write a failing test. We’ll add a new test for
-the new `search_case_insensitive` function and rename our old test from
-`one_result` to `case_sensitive` to clarify the differences between the two
-tests, as shown in Listing 12-20.
+Pertama-tama kita tambahkan fungsi `search_case_insensitive` baru yang akan
+dipanggil ketika _environment variable_ memiliki nilai. Kita akan terus
+mengikuti proses TDD, sehingga langkah pertamanya kembali adalah menulis tes
+yang gagal. Kita akan menambahkan tes baru untuk fungsi
+`search_case_insensitive` yang baru dan mengganti nama tes lama kita dari
+`one_result` menjadi `case_sensitive` untuk memperjelas perbedaan di antara
+kedua tes tersebut, seperti yang ditunjukkan pada Daftar 12-20.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-20/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 12-20: Adding a new failing test for the
-case-insensitive function we’re about to add</span>
+<span class="caption">Daftar 12-20: Menambahkan tes baru yang gagal untuk fungsi
+tidak peka huruf besar/kecil yang akan segera kita tambahkan</span>
 
-Note that we’ve edited the old test’s `contents` too. We’ve added a new line
-with the text `"Duct tape."` using a capital D that shouldn’t match the query
-`"duct"` when we’re searching in a case-sensitive manner. Changing the old test
-in this way helps ensure that we don’t accidentally break the case-sensitive
-search functionality that we’ve already implemented. This test should pass now
-and should continue to pass as we work on the case-insensitive search.
+Perhatikan bahwa kita juga telah menyunting `contents` pada tes lama. Kita
+menambahkan baris baru dengan teks `"Duct tape."` menggunakan huruf D kapital
+yang seharusnya tidak cocok dengan kueri `"duct"` saat kita melakukan pencarian
+secara peka huruf besar/kecil (_case-sensitive_). Mengubah tes lama dengan cara
+ini membantu memastikan bahwa kita tidak secara tidak sengaja merusak
+fungsionalitas pencarian peka huruf besar/kecil yang telah kita implementasikan.
+Tes ini seharusnya lulus sekarang dan harus terus lulus saat kita mengerjakan
+pencarian tidak peka huruf besar/kecil.
 
-The new test for the case-_insensitive_ search uses `"rUsT"` as its query. In
-the `search_case_insensitive` function we’re about to add, the query `"rUsT"`
-should match the line containing `"Rust:"` with a capital R and match the line
-`"Trust me."` even though both have different casing from the query. This is
-our failing test, and it will fail to compile because we haven’t yet defined
-the `search_case_insensitive` function. Feel free to add a skeleton
-implementation that always returns an empty vector, similar to the way we did
-for the `search` function in Listing 12-16 to see the test compile and fail.
+Tes baru untuk pencarian _tidak peka huruf besar/kecil_ menggunakan `"rUsT"`
+sebagai kuerinya. Pada fungsi `search_case_insensitive` yang akan kita
+tambahkan, kueri `"rUsT"` seharusnya cocok dengan baris yang berisi `"Rust:"`
+dengan huruf R kapital dan cocok dengan baris `"Trust me."` meskipun keduanya
+memiliki huruf besar/kecil yang berbeda dari kueri. Ini adalah tes kita yang
+gagal, dan tes ini akan gagal dikompilasi karena kita belum mendefinisikan
+fungsi `search_case_insensitive`. Silakan tambahkan kerangka implementasi yang
+selalu mengembalikan vector kosong, mirip dengan cara kita melakukannya untuk
+fungsi `search` di Daftar 12-16 agar dapat melihat tes terkompilasi dan gagal.
 
-### Implementing the `search_case_insensitive` Function
+### Mengimplementasikan Fungsi `search_case_insensitive`
 
-The `search_case_insensitive` function, shown in Listing 12-21, will be almost
-the same as the `search` function. The only difference is that we’ll lowercase
-the `query` and each `line` so whatever the case of the input arguments,
-they’ll be the same case when we check whether the line contains the query.
+Fungsi `search_case_insensitive`, yang ditunjukkan pada Daftar 12-21, hampir
+sama dengan fungsi `search`. Satu-satunya perbedaan adalah kita akan mengubah
+`query` dan setiap `line` menjadi huruf kecil sehingga apa pun huruf besar/kecil
+dari argumen inputnya, keduanya akan memiliki kapitalisasi yang sama saat kita
+memeriksa apakah baris tersebut berisi kueri.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-21/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 12-21: Defining the `search_case_insensitive`
-function to lowercase the query and the line before comparing them</span>
+<span class="caption">Daftar 12-21: Mendefinisikan fungsi
+`search_case_insensitive` untuk mengubah kueri dan baris menjadi huruf kecil
+sebelum membandingkannya</span>
 
-First, we lowercase the `query` string and store it in a shadowed variable with
-the same name. Calling `to_lowercase` on the query is necessary so no
-matter whether the user’s query is `"rust"`, `"RUST"`, `"Rust"`, or `"rUsT"`,
-we’ll treat the query as if it were `"rust"` and be insensitive to the case.
-While `to_lowercase` will handle basic Unicode, it won’t be 100% accurate. If
-we were writing a real application, we’d want to do a bit more work here, but
-this section is about environment variables, not Unicode, so we’ll leave it at
-that here.
+Pertama, kita mengubah string `query` menjadi huruf kecil dan menyimpannya dalam
+variabel ter-shadow dengan nama yang sama. Memanggil `to_lowercase` pada kueri
+diperlukan agar tidak peduli apakah kueri pengguna berupa `"rust"`, `"RUST"`,
+`"Rust"`, atau `"rUsT"`, kita akan memperlakukan kueri tersebut seolah-olah
+berupa `"rust"` dan menjadi tidak peka terhadap huruf besar/kecil. Meskipun
+`to_lowercase` menangani Unicode dasar, hasilnya tidak akan 100% akurat. Jika
+kita menulis aplikasi nyata, kita perlu melakukan sedikit pekerjaan ekstra di
+sini, tetapi bagian ini membahas _environment variable_, bukan Unicode, jadi kita
+cukupkan sampai di sini.
 
-Note that `query` is now a `String` rather than a string slice, because calling
-`to_lowercase` creates new data rather than referencing existing data. Say the
-query is `"rUsT"`, as an example: that string slice doesn’t contain a lowercase
-`u` or `t` for us to use, so we have to allocate a new `String` containing
-`"rust"`. When we pass `query` as an argument to the `contains` method now, we
-need to add an ampersand because the signature of `contains` is defined to take
-a string slice.
+Perhatikan bahwa `query` kini bertipe `String` dan bukan lagi string slice,
+karena pemanggilan `to_lowercase` menciptakan data baru alih-alih mereferensikan
+data yang sudah ada. Katakanlah kuerinya `"rUsT"`, sebagai contoh: string slice
+tersebut tidak mengandung huruf kecil `u` atau `t` untuk kita gunakan, sehingga
+kita harus mengalokasikan `String` baru yang berisi `"rust"`. Ketika kita
+meneruskan `query` sebagai argumen ke method `contains` sekarang, kita perlu
+menambahkan tanda ampersand karena tanda tangan `contains` didefinisikan untuk
+menerima string slice.
 
-Next, we add a call to `to_lowercase` on each `line` to lowercase all
-characters. Now that we’ve converted `line` and `query` to lowercase, we’ll
-find matches no matter what the case of the query is.
+Selanjutnya, kita menambahkan pemanggilan `to_lowercase` pada setiap `line`
+untuk mengubah semua karakter menjadi huruf kecil. Sekarang setelah kita
+mengonversi `line` dan `query` ke huruf kecil, kita akan menemukan kecocokan apa
+pun huruf besar/kecil pada kuerinya.
 
-Let’s see if this implementation passes the tests:
+Mari kita lihat apakah implementasi ini meluluskan tes:
 
 ```console
 {{#include ../../listings/ch12-an-io-project/listing-12-21/output.txt}}
 ```
 
-Great! They passed. Now, let’s call the new `search_case_insensitive` function
-from the `run` function. First, we’ll add a configuration option to the
-`Config` struct to switch between case-sensitive and case-insensitive search.
-Adding this field will cause compiler errors because we aren’t initializing
-this field anywhere yet:
+Bagus! Tesnya lulus. Sekarang, mari kita panggil fungsi `search_case_insensitive`
+yang baru dari fungsi `run`. Pertama, kita akan menambahkan opsi konfigurasi ke
+struct `Config` untuk beralih antara pencarian peka huruf besar/kecil dan tidak
+peka huruf besar/kecil. Menambahkan field ini akan menyebabkan kesalahan
+kompilasi karena kita belum menginisialisasi field ini di mana pun:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-22/src/lib.rs:here}}
 ```
 
-We added the `ignore_case` field that holds a Boolean. Next, we need the `run`
-function to check the `ignore_case` field’s value and use that to decide
-whether to call the `search` function or the `search_case_insensitive`
-function, as shown in Listing 12-22. This still won’t compile yet.
+Kita menambahkan field `ignore_case` yang menampung nilai Boolean. Selanjutnya,
+kita memerlukan fungsi `run` untuk memeriksa nilai field `ignore_case` dan
+menggunakannya untuk memutuskan apakah akan memanggil fungsi `search` atau
+fungsi `search_case_insensitive`, seperti yang ditunjukkan pada Daftar 12-22.
+Kode ini masih belum dapat dikompilasi.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-22/src/lib.rs:there}}
 ```
 
-<span class="caption">Listing 12-22: Calling either `search` or
-`search_case_insensitive` based on the value in `config.ignore_case`</span>
+<span class="caption">Daftar 12-22: Memanggil `search` atau
+`search_case_insensitive` berdasarkan nilai pada `config.ignore_case`</span>
 
-Finally, we need to check for the environment variable. The functions for
-working with environment variables are in the `env` module in the standard
-library, so we bring that module into scope at the top of _src/lib.rs_. Then
-we’ll use the `var` function from the `env` module to check to see if any value
-has been set for an environment variable named `IGNORE_CASE`, as shown in
-Listing 12-23.
+Terakhir, kita perlu memeriksa _environment variable_. Fungsi-fungsi untuk
+bekerja dengan _environment variable_ berada di modul `env` pada pustaka
+standar, jadi kita bawa modul tersebut ke dalam cakupan di bagian atas
+_src/lib.rs_. Kemudian kita akan menggunakan fungsi `var` dari modul `env`
+untuk memeriksa apakah ada nilai yang telah disetel untuk _environment variable_
+bernama `IGNORE_CASE`, seperti yang ditunjukkan pada Daftar 12-23.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-23/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 12-23: Checking for any value in an environment
-variable named `IGNORE_CASE`</span>
+<span class="caption">Daftar 12-23: Memeriksa adanya nilai apa pun dalam
+_environment variable_ bernama `IGNORE_CASE`</span>
 
-Here, we create a new variable `ignore_case`. To set its value, we call the
-`env::var` function and pass it the name of the `IGNORE_CASE` environment
-variable. The `env::var` function returns a `Result` that will be the
-successful `Ok` variant that contains the value of the environment variable if
-the environment variable is set to any value. It will return the `Err` variant
-if the environment variable is not set.
+Di sini, kita membuat variabel baru `ignore_case`. Untuk menetapkan nilainya,
+kita memanggil fungsi `env::var` dan meneruskan nama _environment variable_
+`IGNORE_CASE`. Fungsi `env::var` mengembalikan `Result` yang akan berupa varian
+berhasil `Ok` berisi nilai _environment variable_ tersebut jika _environment
+variable_ disetel ke nilai apa pun. Fungsi ini akan mengembalikan varian `Err`
+jika _environment variable_ tersebut tidak disetel.
 
-We’re using the `is_ok` method on the `Result` to check whether the environment
-variable is set, which means the program should do a case-insensitive search.
-If the `IGNORE_CASE` environment variable isn’t set to anything, `is_ok` will
-return false and the program will perform a case-sensitive search. We don’t
-care about the _value_ of the environment variable, just whether it’s set or
-unset, so we’re checking `is_ok` rather than using `unwrap`, `expect`, or any
-of the other methods we’ve seen on `Result`.
+Kita menggunakan method `is_ok` pada `Result` untuk memeriksa apakah _environment
+variable_ disetel, yang berarti program harus melakukan pencarian tidak peka
+huruf besar/kecil. Jika _environment variable_ `IGNORE_CASE` tidak disetel ke
+apa pun, `is_ok` akan mengembalikan false dan program akan melakukan pencarian
+peka huruf besar/kecil. Kita tidak peduli dengan _nilai_ dari _environment
+variable_ tersebut, hanya apakah ia disetel atau tidak, jadi kita memeriksa
+`is_ok` alih-alih menggunakan `unwrap`, `expect`, atau method lain yang pernah
+kita lihat pada `Result`.
 
-We pass the value in the `ignore_case` variable to the `Config` instance so the
-`run` function can read that value and decide whether to call
-`search_case_insensitive` or `search`, as we implemented in Listing 12-22.
+Kita meneruskan nilai di dalam variabel `ignore_case` ke instance `Config`
+sehingga fungsi `run` dapat membaca nilai tersebut dan memutuskan apakah akan
+memanggil `search_case_insensitive` atau `search`, seperti yang kita
+implementasikan pada Daftar 12-22.
 
-Let’s give it a try! First, we’ll run our program without the environment
-variable set and with the query `to`, which should match any line that contains
-the word “to” in all lowercase:
+Mari kita coba! Pertama, kita akan menjalankan program kita tanpa menyetel
+_environment variable_ dan dengan kueri `to`, yang seharusnya cocok dengan baris
+mana pun yang mengandung kata “to” dalam huruf kecil semua:
 
 ```console
 {{#include ../../listings/ch12-an-io-project/listing-12-23/output.txt}}
 ```
 
-Looks like that still works! Now, let’s run the program with `IGNORE_CASE`
-set to `1` but with the same query `to`.
+Tampaknya masih berfungsi! Sekarang, mari kita jalankan program dengan
+`IGNORE_CASE` disetel ke `1` tetapi dengan kueri `to` yang sama.
 
 ```console
 $ IGNORE_CASE=1 cargo run -- to poem.txt
 ```
 
-If you’re using PowerShell, you will need to set the environment variable and
-run the program as separate commands:
+Jika Anda menggunakan PowerShell, Anda perlu menyetel _environment variable_ dan
+menjalankan program sebagai dua perintah terpisah:
 
 ```console
 PS> $Env:IGNORE_CASE=1; cargo run -- to poem.txt
 ```
 
-This will make `IGNORE_CASE` persist for the remainder of your shell
-session. It can be unset with the `Remove-Item` cmdlet:
+Hal ini akan membuat `IGNORE_CASE` tetap ada selama sisa sesi shell Anda.
+Variabel tersebut dapat dihapus penyetelannya dengan cmdlet `Remove-Item`:
 
 ```console
 PS> Remove-Item Env:IGNORE_CASE
 ```
 
-We should get lines that contain “to” that might have uppercase letters:
+Kita seharusnya mendapatkan baris-baris yang mengandung “to” yang mungkin
+memiliki huruf kapital:
 
 <!-- manual-regeneration
 cd listings/ch12-an-io-project/listing-12-23
@@ -189,18 +204,20 @@ To tell your name the livelong day
 To an admiring bog!
 ```
 
-Excellent, we also got lines containing “To”! Our `minigrep` program can now do
-case-insensitive searching controlled by an environment variable. Now you know
-how to manage options set using either command line arguments or environment
-variables.
+Luar biasa, kita juga mendapatkan baris yang mengandung “To”! Program
+`minigrep` kita kini dapat melakukan pencarian tidak peka huruf besar/kecil yang
+dikendalikan oleh _environment variable_. Sekarang Anda tahu cara mengelola opsi
+yang disetel menggunakan argumen baris perintah ataupun _environment variable_.
 
-Some programs allow arguments _and_ environment variables for the same
-configuration. In those cases, the programs decide that one or the other takes
-precedence. For another exercise on your own, try controlling case sensitivity
-through either a command line argument or an environment variable. Decide
-whether the command line argument or the environment variable should take
-precedence if the program is run with one set to case sensitive and one set to
-ignore case.
+Beberapa program mengizinkan argumen _dan_ _environment variable_ untuk
+konfigurasi yang sama. Dalam kasus tersebut, program memutuskan bahwa salah
+satunya lebih diprioritaskan. Sebagai latihan tambahan secara mandiri, cobalah
+mengendalikan kepekaan huruf besar/kecil melalui argumen baris perintah ataupun
+_environment variable_. Putuskan apakah argumen baris perintah atau _environment
+variable_ yang harus diprioritaskan jika program dijalankan dengan satu opsi
+disetel menjadi peka huruf besar/kecil dan satu lagi disetel menjadi abaikan
+huruf besar/kecil.
 
-The `std::env` module contains many more useful features for dealing with
-environment variables: check out its documentation to see what is available.
+Modul `std::env` berisi banyak fitur lain yang berguna untuk menangani
+_environment variable_: periksa dokumentasinya untuk melihat apa saja yang
+tersedia.

@@ -1,178 +1,190 @@
-## Improving Our I/O Project
+## Meningkatkan Proyek I/O Kami
 
-With this new knowledge about iterators, we can improve the I/O project in
-Chapter 12 by using iterators to make places in the code clearer and more
-concise. Let’s look at how iterators can improve our implementation of the
-`Config::build` function and the `search` function.
+Dengan pengetahuan baru tentang iterator ini, kita dapat meningkatkan proyek
+I/O di Bab 12 dengan menggunakan iterator untuk membuat beberapa bagian kode
+menjadi lebih jelas dan ringkas. Mari kita lihat bagaimana iterator dapat
+meningkatkan implementasi fungsi `Config::build` dan fungsi `search`.
 
-### Removing a `clone` Using an Iterator
+### Menghapus `clone` Menggunakan Iterator
 
-In Listing 12-6, we added code that took a slice of `String` values and created
-an instance of the `Config` struct by indexing into the slice and cloning the
-values, allowing the `Config` struct to own those values. In Listing 13-17,
-we’ve reproduced the implementation of the `Config::build` function as it was
-in Listing 12-23:
+Pada Daftar 12-6, kita menambahkan kode yang mengambil sebuah slice berisi nilai
+`String` dan membuat instans struct `Config` dengan mengindeks ke dalam slice
+dan mengkloning nilai-nilainya, sehingga struct `Config` dapat memiliki nilai
+tersebut. Pada Daftar 13-17, kami telah mereproduksi implementasi fungsi
+`Config::build` seperti pada Daftar 12-23:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-12-23-reproduced/src/lib.rs:ch13}}
 ```
 
-<span class="caption">Listing 13-17: Reproduction of the `Config::build`
-function from Listing 12-23</span>
+<span class="caption">Daftar 13-17: Reproduksi fungsi `Config::build` dari
+Daftar 12-23</span>
 
-At the time, we said not to worry about the inefficient `clone` calls because
-we would remove them in the future. Well, that time is now!
+Saat itu, kami mengatakan agar tidak khawatir tentang pemanggilan `clone` yang
+tidak efisien karena kita akan menghapusnya di masa mendatang. Nah, sekaranglah
+waktunya!
 
-We needed `clone` here because we have a slice with `String` elements in the
-parameter `args`, but the `build` function doesn’t own `args`. To return
-ownership of a `Config` instance, we had to clone the values from the `query`
-and `file_path` fields of `Config` so the `Config` instance can own its values.
+Kita membutuhkan `clone` di sini karena kita memiliki slice dengan elemen
+`String` di dalam parameter `args`, tetapi fungsi `build` tidak memiliki
+ownership atas `args`. Untuk mengembalikan ownership dari sebuah instans
+`Config`, kita harus mengkloning nilai-nilai dari field `query` dan `file_path`
+pada `Config` sehingga instans `Config` dapat memiliki nilai-nilainya sendiri.
 
-With our new knowledge about iterators, we can change the `build` function to
-take ownership of an iterator as its argument instead of borrowing a slice.
-We’ll use the iterator functionality instead of the code that checks the length
-of the slice and indexes into specific locations. This will clarify what the
-`Config::build` function is doing because the iterator will access the values.
+Dengan pengetahuan baru kita tentang iterator, kita dapat mengubah fungsi
+`build` untuk mengambil ownership atas sebuah iterator sebagai argumennya
+alih-alih meminjam sebuah slice. Kita akan menggunakan fungsionalitas iterator
+sebagai ganti kode yang memeriksa panjang slice dan mengindeks ke lokasi
+tertentu. Ini akan memperjelas apa yang dilakukan oleh fungsi `Config::build`
+karena iterator tersebut yang akan mengakses nilai-nilainya.
 
-Once `Config::build` takes ownership of the iterator and stops using indexing
-operations that borrow, we can move the `String` values from the iterator into
-`Config` rather than calling `clone` and making a new allocation.
+Setelah `Config::build` mengambil ownership atas iterator dan berhenti
+menggunakan operasi pengindeksan yang meminjam, kita dapat memindahkan nilai
+`String` dari iterator ke dalam `Config` alih-alih memanggil `clone` dan
+membuat alokasi baru.
 
-#### Using the Returned Iterator Directly
+#### Menggunakan Iterator yang Dikembalikan Secara Langsung
 
-Open your I/O project’s _src/main.rs_ file, which should look like this:
+Bukalah file _src/main.rs_ proyek I/O Anda, yang seharusnya terlihat seperti
+ini:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-12-24-reproduced/src/main.rs:ch13}}
 ```
 
-We’ll first change the start of the `main` function that we had in Listing
-12-24 to the code in Listing 13-18, which this time uses an iterator. This
-won’t compile until we update `Config::build` as well.
+Pertama-tama, kita akan mengubah bagian awal fungsi `main` yang ada pada Daftar
+12-24 menjadi kode di Daftar 13-18, yang kali ini menggunakan iterator. Kode ini
+tidak akan bisa dikompilasi sebelum kita memperbarui `Config::build` juga.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-18/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 13-18: Passing the return value of `env::args` to
+<span class="caption">Daftar 13-18: Meneruskan nilai kembalian `env::args` ke
 `Config::build`</span>
 
-The `env::args` function returns an iterator! Rather than collecting the
-iterator values into a vector and then passing a slice to `Config::build`, now
-we’re passing ownership of the iterator returned from `env::args` to
-`Config::build` directly.
+Fungsi `env::args` mengembalikan sebuah iterator! Alih-alih mengumpulkan nilai
+iterator ke dalam vector dan kemudian meneruskan slice ke `Config::build`,
+sekarang kita meneruskan ownership atas iterator yang dikembalikan dari
+`env::args` secara langsung ke `Config::build`.
 
-Next, we need to update the definition of `Config::build`. In your I/O
-project’s _src/lib.rs_ file, let’s change the signature of `Config::build` to
-look like Listing 13-19. This still won’t compile because we need to update the
-function body.
+Berikutnya, kita perlu memperbarui definisi `Config::build`. Di file
+_src/lib.rs_ proyek I/O Anda, mari kita ubah signature dari `Config::build`
+agar terlihat seperti Daftar 13-19. Ini masih belum bisa dikompilasi karena
+kita perlu memperbarui isi fungsinya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-19/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 13-19: Updating the signature of `Config::build`
-to expect an iterator</span>
+<span class="caption">Daftar 13-19: Memperbarui signature `Config::build` agar
+mengharapkan sebuah iterator</span>
 
-The standard library documentation for the `env::args` function shows that the
-type of the iterator it returns is `std::env::Args`, and that type implements
-the `Iterator` trait and returns `String` values.
+Dokumentasi pustaka standar untuk fungsi `env::args` menunjukkan bahwa tipe
+iterator yang dikembalikannya adalah `std::env::Args`, dan tipe tersebut
+mengimplementasikan trait `Iterator` serta mengembalikan nilai `String`.
 
-We’ve updated the signature of the `Config::build` function so the parameter
-`args` has a generic type with the trait bounds `impl Iterator<Item = String>`
-instead of `&[String]`. This usage of the `impl Trait` syntax we discussed in
-the [“Traits as Parameters”][impl-trait]<!-- ignore --> section of Chapter 10
-means that `args` can be any type that implements the `Iterator` type and
-returns `String` items.
+Kita telah memperbarui signature fungsi `Config::build` sehingga parameter
+`args` memiliki tipe generik dengan batas trait `impl Iterator<Item = String>`
+alih-alih `&[String]`. Penggunaan sintaks `impl Trait` yang telah kita bahas di
+bagian [“Trait sebagai Parameter”][impl-trait]<!-- ignore --> pada Bab 10 ini
+berarti bahwa `args` dapat berupa tipe apa pun yang mengimplementasikan tipe
+`Iterator` dan mengembalikan item `String`.
 
-Because we’re taking ownership of `args` and we’ll be mutating `args` by
-iterating over it, we can add the `mut` keyword into the specification of the
-`args` parameter to make it mutable.
+Karena kita mengambil ownership atas `args` dan kita akan mengubah (`mutate`)
+`args` dengan melakukan iterasi di atasnya, kita dapat menambahkan kata kunci
+`mut` ke dalam spesifikasi parameter `args` agar dapat diubah (*mutable*).
 
-#### Using `Iterator` Trait Methods Instead of Indexing
+#### Menggunakan Method Trait `Iterator` Alih-alih Pengindeksan
 
-Next, we’ll fix the body of `Config::build`. Because `args` implements the
-`Iterator` trait, we know we can call the `next` method on it! Listing 13-20
-updates the code from Listing 12-23 to use the `next` method:
+Berikutnya, kita akan memperbaiki isi `Config::build`. Karena `args`
+mengimplementasikan trait `Iterator`, kita tahu bahwa kita dapat memanggil
+method `next` padanya! Daftar 13-20 memperbarui kode dari Daftar 12-23 untuk
+menggunakan method `next`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-20/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 13-20: Changing the body of `Config::build` to use
-iterator methods</span>
+<span class="caption">Daftar 13-20: Mengubah isi `Config::build` untuk
+menggunakan method iterator</span>
 
-Remember that the first value in the return value of `env::args` is the name of
-the program. We want to ignore that and get to the next value, so first we call
-`next` and do nothing with the return value. Second, we call `next` to get the
-value we want to put in the `query` field of `Config`. If `next` returns a
-`Some`, we use a `match` to extract the value. If it returns `None`, it means
-not enough arguments were given and we return early with an `Err` value. We do
-the same thing for the `file_path` value.
+Ingat bahwa nilai pertama dalam nilai kembalian `env::args` adalah nama
+programnya. Kita ingin mengabaikan nilai tersebut dan beralih ke nilai
+berikutnya, jadi pertama kita memanggil `next` dan tidak melakukan apa pun
+dengan nilai kembaliannya. Kedua, kita memanggil `next` untuk mendapatkan nilai
+yang ingin kita masukkan ke dalam field `query` milik `Config`. Jika `next`
+mengembalikan `Some`, kita menggunakan `match` untuk mengekstrak nilainya. Jika
+mengembalikan `None`, itu berarti tidak cukup argumen yang diberikan dan kita
+kembali lebih awal (*return early*) dengan nilai `Err`. Kita melakukan hal yang
+sama untuk nilai `file_path`.
 
-### Making Code Clearer with Iterator Adaptors
+### Membuat Kode Lebih Jelas dengan Iterator Adaptor
 
-We can also take advantage of iterators in the `search` function in our I/O
-project, which is reproduced here in Listing 13-21 as it was in Listing 12-19:
+Kita juga dapat memanfaatkan iterator di dalam fungsi `search` pada proyek I/O
+kita, yang direproduksi di sini pada Daftar 13-21 sebagaimana adanya di Daftar
+12-19:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-19/src/lib.rs:ch13}}
 ```
 
-<span class="caption">Listing 13-21: The implementation of the `search`
-function from Listing 12-19</span>
+<span class="caption">Daftar 13-21: Implementasi fungsi `search` dari Daftar
+12-19</span>
 
-We can write this code in a more concise way using iterator adaptor methods.
-Doing so also lets us avoid having a mutable intermediate `results` vector. The
-functional programming style prefers to minimize the amount of mutable state to
-make code clearer. Removing the mutable state might enable a future enhancement
-to make searching happen in parallel, because we wouldn’t have to manage
-concurrent access to the `results` vector. Listing 13-22 shows this change:
+Kita dapat menulis kode ini dengan cara yang lebih ringkas menggunakan method
+iterator adaptor. Melakukannya juga memungkinkan kita menghindari keberadaan
+vector perantara `results` yang dapat diubah (*mutable*). Gaya pemrograman
+fungsional lebih suka meminimalkan jumlah status yang dapat diubah (*mutable
+state*) agar kode lebih jelas. Menghapus status yang dapat diubah dapat
+memungkinkan peningkatan di masa mendatang agar pencarian terjadi secara
+paralel, karena kita tidak perlu mengelola akses bersamaan (*concurrent access*)
+ke vector `results`. Daftar 13-22 menunjukkan perubahan ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch13-functional-features/listing-13-22/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 13-22: Using iterator adaptor methods in the
-implementation of the `search` function</span>
+<span class="caption">Daftar 13-22: Menggunakan method iterator adaptor dalam
+implementasi fungsi `search`</span>
 
-Recall that the purpose of the `search` function is to return all lines in
-`contents` that contain the `query`. Similar to the `filter` example in Listing
-13-16, this code uses the `filter` adaptor to keep only the lines that
-`line.contains(query)` returns `true` for. We then collect the matching lines
-into another vector with `collect`. Much simpler! Feel free to make the same
-change to use iterator methods in the `search_case_insensitive` function as
-well.
+Ingat bahwa tujuan fungsi `search` adalah mengembalikan semua baris dalam
+`contents` yang berisi `query`. Mirip dengan contoh `filter` pada Daftar 13-16,
+kode ini menggunakan adaptor `filter` untuk hanya menyimpan baris-baris yang
+membuat `line.contains(query)` mengembalikan `true`. Kita kemudian mengumpulkan
+baris-baris yang cocok ke dalam vector lain dengan `collect`. Jauh lebih
+sederhana! Jangan ragu untuk membuat perubahan yang sama guna menggunakan
+method iterator pada fungsi `search_case_insensitive` juga.
 
-### Choosing Between Loops or Iterators
+### Memilih Antara Loop atau Iterator
 
-The next logical question is which style you should choose in your own code and
-why: the original implementation in Listing 13-21 or the version using
-iterators in Listing 13-22. Most Rust programmers prefer to use the iterator
-style. It’s a bit tougher to get the hang of at first, but once you get a feel
-for the various iterator adaptors and what they do, iterators can be easier to
-understand. Instead of fiddling with the various bits of looping and building
-new vectors, the code focuses on the high-level objective of the loop. This
-abstracts away some of the commonplace code so it’s easier to see the concepts
-that are unique to this code, such as the filtering condition each element in
-the iterator must pass.
+Pertanyaan logis berikutnya adalah gaya mana yang harus Anda pilih dalam kode
+Anda sendiri dan mengapa: implementasi asli di Daftar 13-21 atau versi yang
+menggunakan iterator di Daftar 13-22. Sebagian besar pemrogram Rust lebih
+memilih menggunakan gaya iterator. Awalnya memang sedikit lebih sulit untuk
+dikuasai, tetapi begitu Anda memahami berbagai iterator adaptor dan apa yang
+mereka lakukan, iterator bisa lebih mudah dipahami. Alih-alih berkutat dengan
+berbagai detail perulangan dan pembuatan vector baru, kode berfokus pada tujuan
+tingkat tinggi dari loop tersebut. Hal ini mengabstraksi beberapa kode umum
+sehingga lebih mudah melihat konsep-konsep yang unik untuk kode ini, seperti
+kondisi penyaringan (*filtering condition*) yang harus dilewati setiap elemen
+dalam iterator.
 
-But are the two implementations truly equivalent? The intuitive assumption
-might be that the more low-level loop will be faster. Let’s talk about
-performance.
+Namun, apakah kedua implementasi tersebut benar-benar setara? Asumsi
+intuitifnya mungkin adalah bahwa loop tingkat rendah akan lebih cepat. Mari
+kita bahas tentang performa.
 
-[impl-trait]: ch10-02-traits.html#traits-as-parameters
+[impl-trait]: ch10-02-traits.html#trait-sebagai-parameter

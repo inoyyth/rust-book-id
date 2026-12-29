@@ -1,108 +1,111 @@
-## Writing Error Messages to Standard Error Instead of Standard Output
+## Menulis Pesan Kesalahan ke Standard Error Alih-alih Standard Output
 
-At the moment, we’re writing all of our output to the terminal using the
-`println!` macro. In most terminals, there are two kinds of output: _standard
-output_ (`stdout`) for general information and _standard error_ (`stderr`) for
-error messages. This distinction enables users to choose to direct the
-successful output of a program to a file but still print error messages to the
-screen.
+Saat ini, kita menulis semua output kita ke terminal menggunakan makro
+`println!`. Di sebagian besar terminal, ada dua jenis output: _standard output_
+(`stdout`) untuk informasi umum dan _standard error_ (`stderr`) untuk pesan
+kesalahan. Pembedaan ini memungkinkan pengguna memilih untuk mengarahkan output
+program yang berhasil ke sebuah file namun tetap mencetak pesan kesalahan ke
+layar.
 
-The `println!` macro is only capable of printing to standard output, so we
-have to use something else to print to standard error.
+Makro `println!` hanya mampu mencetak ke _standard output_, sehingga kita harus
+menggunakan sesuatu yang lain untuk mencetak ke _standard error_.
 
-### Checking Where Errors Are Written
+### Memeriksa Tempat Kesalahan Ditulis
 
-First, let’s observe how the content printed by `minigrep` is currently being
-written to standard output, including any error messages we want to write to
-standard error instead. We’ll do that by redirecting the standard output stream
-to a file while intentionally causing an error. We won’t redirect the standard
-error stream, so any content sent to standard error will continue to display on
-the screen.
+Pertama, mari kita amati bagaimana konten yang dicetak oleh `minigrep` saat ini
+ditulis ke _standard output_, termasuk pesan kesalahan apa pun yang ingin kita
+tulis ke _standard error_ sebagai gantinya. Kita akan melakukannya dengan
+mengalihkan aliran _standard output_ ke sebuah file sambil sengaja memicu
+kesalahan. Kita tidak akan mengalihkan aliran _standard error_, sehingga konten
+apa pun yang dikirim ke _standard error_ akan tetap tampil di layar.
 
-Command line programs are expected to send error messages to the standard error
-stream so we can still see error messages on the screen even if we redirect the
-standard output stream to a file. Our program is not currently well-behaved:
-we’re about to see that it saves the error message output to a file instead!
+Program baris perintah diharapkan mengirim pesan kesalahan ke aliran _standard
+error_ agar kita tetap dapat melihat pesan kesalahan di layar meskipun kita
+mengalihkan aliran _standard output_ ke sebuah file. Program kita saat ini
+belum berperilaku semestinya: kita akan segera melihat bahwa program kita justru
+menyimpan output pesan kesalahan ke dalam file!
 
-To demonstrate this behavior, we’ll run the program with `>` and the file path,
-_output.txt_, that we want to redirect the standard output stream to. We won’t
-pass any arguments, which should cause an error:
+Untuk mendemonstrasikan perilaku ini, kita akan menjalankan program dengan `>`
+dan jalur file, _output.txt_, tempat kita ingin mengalihkan aliran _standard
+output_. Kita tidak akan mengirimkan argumen apa pun, yang seharusnya memicu
+kesalahan:
 
 ```console
 $ cargo run > output.txt
 ```
 
-The `>` syntax tells the shell to write the contents of standard output to
-_output.txt_ instead of the screen. We didn’t see the error message we were
-expecting printed to the screen, so that means it must have ended up in the
-file. This is what _output.txt_ contains:
+Sintaks `>` memberi tahu shell untuk menulis isi _standard output_ ke
+_output.txt_ alih-alih ke layar. Kita tidak melihat pesan kesalahan yang kita
+harapkan tercetak di layar, sehingga itu berarti pesan tersebut pasti berakhir
+di dalam file. Inilah isi dari _output.txt_:
 
 ```text
 Problem parsing arguments: not enough arguments
 ```
 
-Yup, our error message is being printed to standard output. It’s much more
-useful for error messages like this to be printed to standard error so only
-data from a successful run ends up in the file. We’ll change that.
+Ya, pesan kesalahan kita sedang dicetak ke _standard output_. Jauh lebih berguna
+jika pesan kesalahan seperti ini dicetak ke _standard error_ agar hanya data
+dari eksekusi yang berhasil yang masuk ke dalam file. Kita akan mengubahnya.
 
-### Printing Errors to Standard Error
+### Mencetak Kesalahan ke Standard Error
 
-We’ll use the code in Listing 12-24 to change how error messages are printed.
-Because of the refactoring we did earlier in this chapter, all the code that
-prints error messages is in one function, `main`. The standard library provides
-the `eprintln!` macro that prints to the standard error stream, so let’s change
-the two places we were calling `println!` to print errors to use `eprintln!`
-instead.
+Kita akan menggunakan kode pada Daftar 12-24 untuk mengubah cara pesan kesalahan
+dicetak. Berkat refactoring yang kita lakukan sebelumnya di bab ini, semua kode
+yang mencetak pesan kesalahan berada di satu fungsi, yaitu `main`. Pustaka
+standar menyediakan makro `eprintln!` yang mencetak ke aliran _standard error_,
+jadi mari kita ubah dua tempat saat kita memanggil `println!` untuk mencetak
+kesalahan agar menggunakan `eprintln!` sebagai gantinya.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch12-an-io-project/listing-12-24/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 12-24: Writing error messages to standard error
-instead of standard output using `eprintln!`</span>
+<span class="caption">Daftar 12-24: Menulis pesan kesalahan ke standard error
+alih-alih standard output menggunakan `eprintln!`</span>
 
-Let’s now run the program again in the same way, without any arguments and
-redirecting standard output with `>`:
+Mari kita jalankan kembali program dengan cara yang sama, tanpa argumen apa pun
+dan mengalihkan _standard output_ dengan `>`:
 
 ```console
 $ cargo run > output.txt
 Problem parsing arguments: not enough arguments
 ```
 
-Now we see the error onscreen and _output.txt_ contains nothing, which is the
-behavior we expect of command line programs.
+Sekarang kita melihat kesalahannya di layar dan _output.txt_ tidak berisi apa
+pun, yang merupakan perilaku yang kita harapkan dari program baris perintah.
 
-Let’s run the program again with arguments that don’t cause an error but still
-redirect standard output to a file, like so:
+Mari kita jalankan program lagi dengan argumen yang tidak menyebabkan kesalahan
+namun tetap mengalihkan _standard output_ ke file, seperti berikut:
 
 ```console
 $ cargo run -- to poem.txt > output.txt
 ```
 
-We won’t see any output to the terminal, and _output.txt_ will contain our
-results:
+Kita tidak akan melihat output apa pun di terminal, dan _output.txt_ akan
+berisi hasil kita:
 
-<span class="filename">Filename: output.txt</span>
+<span class="filename">Nama file: output.txt</span>
 
 ```text
 Are you nobody, too?
 How dreary to be somebody!
 ```
 
-This demonstrates that we’re now using standard output for successful output
-and standard error for error output as appropriate.
+Hal ini menunjukkan bahwa kita sekarang menggunakan _standard output_ untuk
+output yang berhasil dan _standard error_ untuk output kesalahan sebagaimana
+mestinya.
 
-## Summary
+## Ringkasan
 
-This chapter recapped some of the major concepts you’ve learned so far and
-covered how to perform common I/O operations in Rust. By using command line
-arguments, files, environment variables, and the `eprintln!` macro for printing
-errors, you’re now prepared to write command line applications. Combined with
-the concepts in previous chapters, your code will be well organized, store data
-effectively in the appropriate data structures, handle errors nicely, and be
-well tested.
+Bab ini merangkum beberapa konsep utama yang telah Anda pelajari sejauh ini dan
+membahas cara melakukan operasi I/O umum di Rust. Dengan menggunakan argumen
+baris perintah, file, _environment variable_, dan makro `eprintln!` untuk
+mencetak kesalahan, Anda kini siap menulis aplikasi baris perintah. Dipadukan
+dengan konsep-konsep di bab-bab sebelumnya, kode Anda akan terorganisasi dengan
+baik, menyimpan data secara efektif dalam struktur data yang tepat, menangani
+kesalahan dengan baik, dan teruji dengan baik.
 
-Next, we’ll explore some Rust features that were influenced by functional
-languages: closures and iterators.
+Selanjutnya, kita akan mengeksplorasi beberapa fitur Rust yang dipengaruhi oleh
+bahasa pemrograman fungsional: closure dan iterator.

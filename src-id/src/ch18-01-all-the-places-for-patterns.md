@@ -1,15 +1,16 @@
-## All the Places Patterns Can Be Used
+## Semua Tempat Pola Dapat Digunakan
 
-Patterns pop up in a number of places in Rust, and you’ve been using them a lot
-without realizing it! This section discusses all the places where patterns are
-valid.
+Pola muncul di sejumlah tempat di Rust, dan Anda telah banyak menggunakannya
+tanpa menyadarinya! Bagian ini membahas semua tempat di mana pola valid
+digunakan.
 
-### `match` Arms
+### Lengan `match`
 
-As discussed in Chapter 6, we use patterns in the arms of `match` expressions.
-Formally, `match` expressions are defined as the keyword `match`, a value to
-match on, and one or more match arms that consist of a pattern and an
-expression to run if the value matches that arm’s pattern, like this:
+Seperti yang dibahas di Bab 6, kita menggunakan pola pada lengan-lengan ekspresi
+`match`. Secara formal, ekspresi `match` didefinisikan sebagai kata kunci
+`match`, nilai yang akan dicocokkan, dan satu atau lebih lengan pencocokan yang
+terdiri dari sebuah pola serta ekspresi yang dijalankan jika nilai cocok dengan
+pola lengan tersebut, seperti ini:
 
 ```text
 match VALUE {
@@ -19,8 +20,8 @@ match VALUE {
 }
 ```
 
-For example, here's the `match` expression from Listing 6-5 that matches on an
-`Option<i32>` value in the variable `x`:
+Sebagai contoh, berikut adalah ekspresi `match` dari Daftar 6-5 yang
+mencocokkan nilai `Option<i32>` dalam variabel `x`:
 
 ```rust,ignore
 match x {
@@ -29,221 +30,231 @@ match x {
 }
 ```
 
-The patterns in this `match` expression are the `None` and `Some(i)` on the
-left of each arrow.
+Pola dalam ekspresi `match` ini adalah `None` dan `Some(i)` di sebelah kiri
+masing-masing tanda panah.
 
-One requirement for `match` expressions is that they need to be _exhaustive_ in
-the sense that all possibilities for the value in the `match` expression must
-be accounted for. One way to ensure you’ve covered every possibility is to have
-a catchall pattern for the last arm: for example, a variable name matching any
-value can never fail and thus covers every remaining case.
+Salah satu syarat ekspresi `match` adalah sifatnya harus _exhaustive_
+(menyeluruh), artinya semua kemungkinan nilai dalam ekspresi `match` harus
+ditangani. Salah satu cara untuk memastikan Anda telah mencakup setiap
+kemungkinan adalah dengan memiliki pola penampung (_catchall_) untuk lengan
+terakhir: misalnya, nama variabel yang cocok dengan nilai apa pun tidak akan
+pernah gagal sehingga mencakup setiap kasus yang tersisa.
 
-The particular pattern `_` will match anything, but it never binds to a
-variable, so it’s often used in the last match arm. The `_` pattern can be
-useful when you want to ignore any value not specified, for example. We’ll
-cover the `_` pattern in more detail in the [“Ignoring Values in a
-Pattern”][ignoring-values-in-a-pattern]<!-- ignore --> section later in this
-chapter.
+Pola khusus `_` akan cocok dengan apa saja, tetapi tidak pernah mengikat ke
+variabel mana pun, sehingga sering digunakan pada lengan `match` terakhir.
+Pola `_` berguna ketika Anda ingin mengabaikan nilai apa pun yang tidak
+ditentukan, misalnya. Kita akan membahas pola `_` secara lebih rinci di bagian
+[“Mengabaikan Nilai dalam Pola”][ignoring-values-in-a-pattern]<!-- ignore -->
+nanti di bab ini.
 
-### Conditional `if let` Expressions
+### Ekspresi Kondisional `if let`
 
-In Chapter 6 we discussed how to use `if let` expressions mainly as a shorter
-way to write the equivalent of a `match` that only matches one case.
-Optionally, `if let` can have a corresponding `else` containing code to run if
-the pattern in the `if let` doesn’t match.
+Di Bab 6 kita membahas cara menggunakan ekspresi `if let` terutama sebagai cara
+yang lebih singkat untuk menulis padanan `match` yang hanya mencocokkan satu
+kasus. Secara opsional, `if let` dapat memiliki pasangan `else` yang berisi kode
+untuk dijalankan jika pola dalam `if let` tidak cocok.
 
-Listing 18-1 shows that it’s also possible to mix and match `if let`, `else
-if`, and `else if let` expressions. Doing so gives us more flexibility than a
-`match` expression in which we can express only one value to compare with the
-patterns. Also, Rust doesn't require that the conditions in a series of `if
-let`, `else if`, `else if let` arms relate to each other.
+Daftar 18-1 menunjukkan bahwa Anda juga dapat menggabungkan ekspresi `if let`,
+`else if`, dan `else if let`. Melakukan hal ini memberi kita lebih banyak
+fleksibilitas dibandingkan ekspresi `match` yang hanya dapat mengekspresikan
+satu nilai untuk dibandingkan dengan pola-pola. Selain itu, Rust tidak
+mengharuskan kondisi dalam rangkaian lengan `if let`, `else if`, `else if let`
+saling berhubungan satu sama lain.
 
-The code in Listing 18-1 determines what color to make your background based on
-a series of checks for several conditions. For this example, we’ve created
-variables with hardcoded values that a real program might receive from user
-input.
+Kode pada Daftar 18-1 menentukan warna latar belakang Anda berdasarkan
+serangkaian pemeriksaan untuk beberapa kondisi. Untuk contoh ini, kami telah
+membuat variabel dengan nilai yang di-*hardcode* yang pada program nyata
+mungkin diterima dari input pengguna.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-01/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-1: Mixing `if let`, `else if`, `else if let`,
-and `else`</span>
+<span class="caption">Daftar 18-1: Menggabungkan `if let`, `else if`,
+`else if let`, dan `else`</span>
 
-If the user specifies a favorite color, that color is used as the background.
-If no favorite color is specified and today is Tuesday, the background color is
-green. Otherwise, if the user specifies their age as a string and we can parse
-it as a number successfully, the color is either purple or orange depending on
-the value of the number. If none of these conditions apply, the background
-color is blue.
+Jika pengguna menentukan warna favorit, warna tersebut digunakan sebagai latar
+belakang. Jika tidak ada warna favorit yang ditentukan dan hari ini adalah
+Selasa, warna latar belakangnya adalah hijau. Jika tidak, apabila pengguna
+menentukan usianya sebagai string dan kita berhasil mem-parsing-nya sebagai
+angka, warnanya bisa ungu atau oranye bergantung pada nilai angka tersebut. Jika
+tidak ada kondisi yang terpenuhi, warna latar belakangnya adalah biru.
 
-This conditional structure lets us support complex requirements. With the
-hardcoded values we have here, this example will print `Using purple as the
-background color`.
+Struktur kondisional ini memungkinkan kita mendukung kebutuhan yang kompleks.
+Dengan nilai yang di-*hardcode* di sini, contoh ini akan mencetak `Using purple
+as the background color`.
 
-You can see that `if let` can also introduce shadowed variables in the same way
-that `match` arms can: the line `if let Ok(age) = age` introduces a new
-shadowed `age` variable that contains the value inside the `Ok` variant. This
-means we need to place the `if age > 30` condition within that block: we can’t
-combine these two conditions into `if let Ok(age) = age && age > 30`. The
-shadowed `age` we want to compare to 30 isn’t valid until the new scope starts
-with the curly bracket.
+Anda dapat melihat bahwa `if let` juga dapat memperkenalkan variabel yang
+di-*shadow* dengan cara yang sama seperti lengan `match`: baris `if let Ok(age)
+= age` memperkenalkan variabel `age` baru yang membayangi (*shadow*) variabel
+sebelumnya, yang berisi nilai di dalam varian `Ok`. Ini berarti kita perlu
+menempatkan kondisi `if age > 30` di dalam blok tersebut: kita tidak dapat
+menggabungkan kedua kondisi ini menjadi `if let Ok(age) = age && age > 30`.
+Variabel `age` yang di-*shadow* yang ingin kita bandingkan dengan 30 belum
+berlaku sampai cakupan baru dimulai dengan tanda kurung kurawal.
 
-The downside of using `if let` expressions is that the compiler doesn’t check
-for exhaustiveness, whereas with `match` expressions it does. If we omitted the
-last `else` block and therefore missed handling some cases, the compiler would
-not alert us to the possible logic bug.
+Kelemahan menggunakan ekspresi `if let` adalah kompiler tidak memeriksa
+kelengkapan (*exhaustiveness*), sedangkan pada ekspresi `match` hal itu
+diperiksa. Jika kita menghilangkan blok `else` terakhir dan karenanya melewatkan
+penanganan beberapa kasus, kompiler tidak akan memperingatkan kita tentang
+kemungkinan bug logika tersebut.
 
-### `while let` Conditional Loops
+### Loop Kondisional `while let`
 
-Similar in construction to `if let`, the `while let` conditional loop allows a
-`while` loop to run for as long as a pattern continues to match. In Listing
-18-2 we code a `while let` loop that uses a vector as a stack and prints the
-values in the vector in the opposite order in which they were pushed.
+Mirip konstruksinya dengan `if let`, loop kondisional `while let` memungkinkan
+loop `while` berjalan selama suatu pola terus cocok. Pada Daftar 18-2 kita
+menulis loop `while let` yang menggunakan vector sebagai stack dan mencetak
+nilai-nilai dalam vector dengan urutan terbalik dari urutan saat nilai tersebut
+dimasukkan.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-02/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-2: Using a `while let` loop to print values
-for as long as `stack.pop()` returns `Some`</span>
+<span class="caption">Daftar 18-2: Menggunakan loop `while let` untuk mencetak
+nilai selama `stack.pop()` mengembalikan `Some`</span>
 
-This example prints 3, 2, and then 1. The `pop` method takes the last element
-out of the vector and returns `Some(value)`. If the vector is empty, `pop`
-returns `None`. The `while` loop continues running the code in its block as
-long as `pop` returns `Some`. When `pop` returns `None`, the loop stops. We can
-use `while let` to pop every element off our stack.
+Contoh ini mencetak 3, 2, lalu 1. Method `pop` mengambil elemen terakhir dari
+vector dan mengembalikan `Some(value)`. Jika vector kosong, `pop` mengembalikan
+`None`. Loop `while` terus menjalankan kode di dalam bloknya selama `pop`
+mengembalikan `Some`. Ketika `pop` mengembalikan `None`, loop berhenti. Kita
+dapat menggunakan `while let` untuk mengeluarkan setiap elemen dari stack kita.
 
-### `for` Loops
+### Loop `for`
 
-In a `for` loop, the value that directly follows the keyword `for` is a
-pattern. For example, in `for x in y` the `x` is the pattern. Listing 18-3
-demonstrates how to use a pattern in a `for` loop to destructure, or break
-apart, a tuple as part of the `for` loop.
+Dalam loop `for`, nilai yang langsung mengikuti kata kunci `for` adalah sebuah
+pola. Misalnya, pada `for x in y`, `x` adalah polanya. Daftar 18-3 menunjukkan
+cara menggunakan pola dalam loop `for` untuk mendestrukturisasi, atau memecah,
+sebuah tuple sebagai bagian dari loop `for`.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-03/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-3: Using a pattern in a `for` loop to
-destructure a tuple</span>
+<span class="caption">Daftar 18-3: Menggunakan pola dalam loop `for` untuk
+mendestrukturisasi tuple</span>
 
-The code in Listing 18-3 will print the following:
+Kode pada Daftar 18-3 akan mencetak output berikut:
 
 ```console
 {{#include ../../listings/ch18-patterns-and-matching/listing-18-03/output.txt}}
 ```
 
-We adapt an iterator using the `enumerate` method so it produces a value and
-the index for that value, placed into a tuple. The first value produced is the
-tuple `(0, 'a')`. When this value is matched to the pattern `(index, value)`,
-`index` will be `0` and `value` will be `'a'`, printing the first line of the
-output.
+Kita mengadaptasi iterator menggunakan method `enumerate` sehingga menghasilkan
+sebuah nilai beserta indeks untuk nilai tersebut, yang ditempatkan ke dalam
+tuple. Nilai pertama yang dihasilkan adalah tuple `(0, 'a')`. Ketika nilai ini
+dicocokkan dengan pola `(index, value)`, `index` akan bernilai `0` dan `value`
+akan bernilai `'a'`, mencetak baris pertama dari output.
 
-### `let` Statements
+### Pernyataan `let`
 
-Prior to this chapter, we had only explicitly discussed using patterns with
-`match` and `if let`, but in fact, we’ve used patterns in other places as well,
-including in `let` statements. For example, consider this straightforward
-variable assignment with `let`:
+Sebelum bab ini, kita hanya membahas secara eksplisit penggunaan pola dengan
+`match` dan `if let`, namun faktanya kita telah menggunakan pola di tempat lain
+juga, termasuk dalam pernyataan `let`. Sebagai contoh, perhatikan penetapan
+variabel sederhana dengan `let` ini:
 
 ```rust
 let x = 5;
 ```
 
-Every time you've used a `let` statement like this you've been using patterns,
-although you might not have realized it! More formally, a `let` statement looks
-like this:
+Setiap kali Anda menggunakan pernyataan `let` seperti ini, Anda sebenarnya
+telah menggunakan pola, meskipun Anda mungkin tidak menyadarinya! Secara lebih
+formal, pernyataan `let` terlihat seperti ini:
 
 ```text
 let PATTERN = EXPRESSION;
 ```
 
-In statements like `let x = 5;` with a variable name in the `PATTERN` slot, the
-variable name is just a particularly simple form of a pattern. Rust compares
-the expression against the pattern and assigns any names it finds. So in the
-`let x = 5;` example, `x` is a pattern that means “bind what matches here to
-the variable `x`.” Because the name `x` is the whole pattern, this pattern
-effectively means “bind everything to the variable `x`, whatever the value is.”
+Dalam pernyataan seperti `let x = 5;` dengan nama variabel di posisi `PATTERN`,
+nama variabel tersebut hanyalah bentuk pola yang sangat sederhana. Rust
+membandingkan ekspresi dengan pola dan menetapkan nama apa pun yang
+ditemukannya. Jadi dalam contoh `let x = 5;`, `x` adalah pola yang berarti
+“ikat apa yang cocok di sini ke variabel `x`.” Karena nama `x` adalah
+keseluruhan pola, pola ini secara efektif berarti “ikat semuanya ke variabel
+`x`, apa pun nilainya.”
 
-To see the pattern matching aspect of `let` more clearly, consider Listing
-18-4, which uses a pattern with `let` to destructure a tuple.
+Untuk melihat aspek pencocokan pola dari `let` secara lebih jelas, perhatikan
+Daftar 18-4, yang menggunakan pola dengan `let` untuk mendestrukturisasi
+sebuah tuple.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-04/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-4: Using a pattern to destructure a tuple and
-create three variables at once</span>
+<span class="caption">Daftar 18-4: Menggunakan pola untuk mendestrukturisasi
+tuple dan membuat tiga variabel sekaligus</span>
 
-Here, we match a tuple against a pattern. Rust compares the value `(1, 2, 3)`
-to the pattern `(x, y, z)` and sees that the value matches the pattern, so Rust
-binds `1` to `x`, `2` to `y`, and `3` to `z`. You can think of this tuple
-pattern as nesting three individual variable patterns inside it.
+Di sini, kita mencocokkan tuple dengan sebuah pola. Rust membandingkan nilai
+`(1, 2, 3)` dengan pola `(x, y, z)` dan melihat bahwa nilainya cocok dengan
+pola, sehingga Rust mengikat `1` ke `x`, `2` ke `y`, dan `3` ke `z`. Anda dapat
+membayangkan pola tuple ini sebagai penyarangan tiga pola variabel individual
+di dalamnya.
 
-If the number of elements in the pattern doesn’t match the number of elements
-in the tuple, the overall type won’t match and we’ll get a compiler error. For
-example, Listing 18-5 shows an attempt to destructure a tuple with three
-elements into two variables, which won’t work.
+Jika jumlah elemen dalam pola tidak cocok dengan jumlah elemen dalam tuple,
+tipe keseluruhannya tidak akan cocok dan kita akan mendapatkan error kompiler.
+Sebagai contoh, Daftar 18-5 menunjukkan upaya mendestrukturisasi tuple dengan
+tiga elemen ke dalam dua variabel, yang tidak akan berhasil.
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-05/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-5: Incorrectly constructing a pattern whose
-variables don’t match the number of elements in the tuple</span>
+<span class="caption">Daftar 18-5: Membangun pola secara keliru dengan jumlah
+variabel yang tidak cocok dengan jumlah elemen dalam tuple</span>
 
-Attempting to compile this code results in this type error:
+Mencoba mengompilasi kode ini menghasilkan error tipe berikut:
 
 ```console
 {{#include ../../listings/ch18-patterns-and-matching/listing-18-05/output.txt}}
 ```
 
-To fix the error, we could ignore one or more of the values in the tuple using
-`_` or `..`, as you’ll see in the [“Ignoring Values in a
-Pattern”][ignoring-values-in-a-pattern]<!-- ignore --> section. If the problem
-is that we have too many variables in the pattern, the solution is to make the
-types match by removing variables so the number of variables equals the number
-of elements in the tuple.
+Untuk memperbaiki error tersebut, kita dapat mengabaikan satu atau lebih nilai
+dalam tuple menggunakan `_` atau `..`, seperti yang akan Anda lihat di bagian
+[“Mengabaikan Nilai dalam Pola”][ignoring-values-in-a-pattern]<!-- ignore -->.
+Jika masalahnya adalah kita memiliki terlalu banyak variabel dalam pola,
+solusinya adalah mencocokkan tipenya dengan menghapus variabel sehingga jumlah
+variabel sama dengan jumlah elemen dalam tuple.
 
-### Function Parameters
+### Parameter Fungsi
 
-Function parameters can also be patterns. The code in Listing 18-6, which
-declares a function named `foo` that takes one parameter named `x` of type
-`i32`, should by now look familiar.
+Parameter fungsi juga dapat berupa pola. Kode pada Daftar 18-6, yang
+mendeklarasikan fungsi bernama `foo` yang menerima satu parameter bernama `x`
+bertipe `i32`, seharusnya sekarang sudah terlihat familiar.
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-06/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 18-6: A function signature uses patterns in the
-parameters</span>
+<span class="caption">Daftar 18-6: Signature fungsi menggunakan pola pada
+parameternya</span>
 
-The `x` part is a pattern! As we did with `let`, we could match a tuple in a
-function’s arguments to the pattern. Listing 18-7 splits the values in a tuple
-as we pass it to a function.
+Bagian `x` adalah sebuah pola! Seperti yang kita lakukan dengan `let`, kita
+dapat mencocokkan tuple pada argumen fungsi dengan pola tersebut. Daftar 18-7
+memecah nilai-nilai dalam sebuah tuple saat kita meneruskannya ke sebuah
+fungsi.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch18-patterns-and-matching/listing-18-07/src/main.rs}}
 ```
 
-<span class="caption">Listing 18-7: A function with parameters that destructure
-a tuple</span>
+<span class="caption">Daftar 18-7: Fungsi dengan parameter yang
+mendestrukturisasi sebuah tuple</span>
 
-This code prints `Current location: (3, 5)`. The values `&(3, 5)` match the
-pattern `&(x, y)`, so `x` is the value `3` and `y` is the value `5`.
+Kode ini mencetak `Current location: (3, 5)`. Nilai `&(3, 5)` cocok dengan
+pola `&(x, y)`, sehingga `x` bernilai `3` dan `y` bernilai `5`.
 
-We can also use patterns in closure parameter lists in the same way as in
-function parameter lists, because closures are similar to functions, as
-discussed in Chapter 13.
+Kita juga dapat menggunakan pola dalam daftar parameter closure dengan cara yang
+sama seperti pada daftar parameter fungsi, karena closure mirip dengan fungsi,
+seperti yang dibahas di Bab 13.
 
-At this point, you’ve seen several ways of using patterns, but patterns don’t
-work the same in every place we can use them. In some places, the patterns must
-be irrefutable; in other circumstances, they can be refutable. We’ll discuss
-these two concepts next.
+Sampai di sini, Anda telah melihat beberapa cara menggunakan pola, tetapi pola
+tidak bekerja sama di setiap tempat kita dapat menggunakannya. Di beberapa
+tempat, pola harus bersifat *irrefutable* (tidak dapat disanggah); dalam situasi
+lain, pola dapat bersifat *refutable* (dapat disanggah). Kita akan membahas
+kedua konsep ini selanjutnya.
 
-[ignoring-values-in-a-pattern]: ch18-03-pattern-syntax.html#ignoring-values-in-a-pattern
+[ignoring-values-in-a-pattern]: ch18-03-pattern-syntax.html#mengabaikan-nilai-dalam-pola

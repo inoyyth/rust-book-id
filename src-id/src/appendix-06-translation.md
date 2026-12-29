@@ -1,7 +1,8 @@
-## Appendix F: Translations of the Book
+## Lampiran F: Terjemahan Buku
 
-For resources in languages other than English. Most are still in progress; see
-[the Translations label][label] to help or let us know about a new translation!
+Untuk sumber daya dalam bahasa selain bahasa Inggris. Sebagian besar masih
+dalam proses pengerjaan; lihat [label Translations][label] untuk membantu atau
+memberi tahu kami tentang terjemahan baru!
 
 [label]: https://github.com/rust-lang/book/issues?q=is%3Aopen+is%3Aissue+label%3ATranslations
 
@@ -10,7 +11,7 @@ For resources in languages other than English. Most are still in progress; see
 - [简体中文](https://github.com/KaiserY/trpl-zh-cn)
 - [正體中文](https://github.com/rust-tw/book-tw)
 - [Українська](https://github.com/pavloslav/rust-book-uk-ua)
-- [Español](https://github.com/thecodix/book), [alternate](https://github.com/ManRR/rust-book-es)
+- [Español](https://github.com/thecodix/book), [alternatif](https://github.com/ManRR/rust-book-es)
 - [Italiano](https://github.com/EmanueleGurini/book_it)
 - [Русский](https://github.com/rust-lang-ru/book)
 - [한국어](https://github.com/rinthel/rust-lang-book-ko)

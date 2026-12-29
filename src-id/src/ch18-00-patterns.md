@@ -1,29 +1,32 @@
-# Patterns and Matching
+# Pola dan Pencocokan
 
-*Patterns* are a special syntax in Rust for matching against the structure of
-types, both complex and simple. Using patterns in conjunction with `match`
-expressions and other constructs gives you more control over a program’s
-control flow. A pattern consists of some combination of the following:
+*Pola* adalah sintaks khusus di Rust untuk mencocokkan struktur suatu tipe, baik
+yang kompleks maupun sederhana. Menggunakan pola bersama dengan ekspresi
+`match` dan konstruk lainnya memberi Anda kendali lebih besar atas aliran
+kontrol program. Sebuah pola terdiri dari beberapa kombinasi berikut:
 
-* Literals
-* Destructured arrays, enums, structs, or tuples
-* Variables
-* Wildcards
-* Placeholders
+* Literal
+* Array, enum, struct, atau tuple yang didestrukturisasi
+* Variabel
+* Wildcard
+* Placeholder
 
-Some example patterns include `x`, `(a, 3)`, and `Some(Color::Red)`. In the
-contexts in which patterns are valid, these components describe the shape of
-data. Our program then matches values against the patterns to determine whether
-it has the correct shape of data to continue running a particular piece of code.
+Beberapa contoh pola meliputi `x`, `(a, 3)`, dan `Some(Color::Red)`. Dalam
+konteks tempat pola valid digunakan, komponen-komponen ini menggambarkan bentuk
+data. Program kita kemudian mencocokkan nilai dengan pola tersebut untuk
+menentukan apakah nilainya memiliki bentuk data yang tepat guna melanjutkan
+eksekusi bagian kode tertentu.
 
-To use a pattern, we compare it to some value. If the pattern matches the
-value, we use the value parts in our code. Recall the `match` expressions in
-Chapter 6 that used patterns, such as the coin-sorting machine example. If the
-value fits the shape of the pattern, we can use the named pieces. If it
-doesn’t, the code associated with the pattern won’t run.
+Untuk menggunakan sebuah pola, kita membandingkannya dengan suatu nilai. Jika
+pola tersebut cocok dengan nilainya, kita menggunakan bagian-bagian nilai
+tersebut dalam kode kita. Ingat kembali ekspresi `match` di Bab 6 yang
+menggunakan pola, seperti contoh mesin penyortir koin. Jika nilainya sesuai
+dengan bentuk pola, kita dapat menggunakan bagian-bagian yang diberi nama. Jika
+tidak, kode yang terkait dengan pola tersebut tidak akan dijalankan.
 
-This chapter is a reference on all things related to patterns. We’ll cover the
-valid places to use patterns, the difference between refutable and irrefutable
-patterns, and the different kinds of pattern syntax that you might see. By the
-end of the chapter, you’ll know how to use patterns to express many concepts in
-a clear way.
+Bab ini merupakan referensi untuk segala hal yang berkaitan dengan pola. Kita
+akan membahas tempat-tempat yang valid untuk menggunakan pola, perbedaan antara
+pola *refutable* (dapat disanggah) dan *irrefutable* (tidak dapat disanggah),
+serta berbagai jenis sintaks pola yang mungkin Anda temui. Di akhir bab ini,
+Anda akan mengetahui cara menggunakan pola untuk mengekspresikan banyak konsep
+dengan cara yang jelas.

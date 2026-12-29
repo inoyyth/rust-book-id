@@ -1,111 +1,120 @@
-## Unrecoverable Errors with `panic!`
+## Kesalahan yang Tidak Dapat Dipulihkan dengan `panic!`
 
-Sometimes, bad things happen in your code, and there’s nothing you can do about
-it. In these cases, Rust has the `panic!` macro. There are two ways to cause a
-panic in practice: by taking an action that causes our code to panic (such as
-accessing an array past the end) or by explicitly calling the `panic!` macro.
-In both cases, we cause a panic in our program. By default, these panics will
-print a failure message, unwind, clean up the stack, and quit. Via an
-environment variable, you can also have Rust display the call stack when a
-panic occurs to make it easier to track down the source of the panic.
+Terkadang, hal buruk terjadi di dalam kode Anda, dan tidak ada yang bisa Anda
+lakukan untuk mengatasinya. Dalam kasus seperti ini, Rust memiliki makro
+`panic!`. Ada dua cara untuk menyebabkan kepanikan dalam praktik: dengan
+melakukan tindakan yang membuat kode kita panik (seperti mengakses array
+melewati batas akhirnya) atau dengan memanggil makro `panic!` secara eksplisit.
+Dalam kedua kasus tersebut, kita menyebabkan kepanikan di dalam program kita.
+Secara default, kepanikan ini akan mencetak pesan kegagalan, melakukan *unwind*,
+membersihkan *stack*, lalu keluar. Melalui sebuah variabel lingkungan
+(*environment variable*), Anda juga dapat meminta Rust menampilkan *call
+stack* saat terjadi panik agar lebih mudah melacak sumber kepanikan tersebut.
 
-> ### Unwinding the Stack or Aborting in Response to a Panic
+> ### Melakukan Unwind pada Stack atau Menghentikan Paksa (Abort) sebagai Respons terhadap Panik
 >
-> By default, when a panic occurs, the program starts _unwinding_, which
-> means Rust walks back up the stack and cleans up the data from each function
-> it encounters. However, this walking back and cleanup is a lot of work. Rust,
-> therefore, allows you to choose the alternative of immediately _aborting_,
-> which ends the program without cleaning up.
+> Secara default, ketika terjadi panik, program mulai melakukan _unwinding_,
+> yang berarti Rust menelusuri balik *stack* dan membersihkan data dari setiap
+> fungsi yang ditemuinya. Namun, penelusuran balik dan pembersihan ini memakan
+> banyak pekerjaan. Oleh karena itu, Rust memungkinkan Anda memilih alternatif
+> untuk langsung melakukan _aborting_, yang mengakhiri program tanpa melakukan
+> pembersihan.
 >
-> Memory that the program was using will then need to be cleaned
-> up by the operating system. If in your project you need to make the resulting
-> binary as small as possible, you can switch from unwinding to aborting upon a
-> panic by adding `panic = 'abort'` to the appropriate `[profile]` sections in
-> your _Cargo.toml_ file. For example, if you want to abort on panic in release
-> mode, add this:
+> Memori yang tadinya digunakan oleh program kemudian harus dibersihkan oleh
+> sistem operasi. Jika dalam proyek Anda perlu membuat biner hasil kompilasi
+> sekecil mungkin, Anda dapat beralih dari *unwinding* ke *aborting* saat
+> terjadi panik dengan menambahkan `panic = 'abort'` ke bagian `[profile]` yang
+> sesuai di file _Cargo.toml_ Anda. Misalnya, jika Anda ingin langsung
+> menghentikan program saat panik dalam mode rilis (*release*), tambahkan ini:
 >
 > ```toml
 > [profile.release]
 > panic = 'abort'
 > ```
 
-Let’s try calling `panic!` in a simple program:
+Mari kita coba memanggil `panic!` dalam program sederhana:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,should_panic,panics
 {{#rustdoc_include ../../listings/ch09-error-handling/no-listing-01-panic/src/main.rs}}
 ```
 
-When you run the program, you’ll see something like this:
+Saat Anda menjalankan program tersebut, Anda akan melihat sesuatu seperti ini:
 
 ```console
 {{#include ../../listings/ch09-error-handling/no-listing-01-panic/output.txt}}
 ```
 
-The call to `panic!` causes the error message contained in the last two lines.
-The first line shows our panic message and the place in our source code where
-the panic occurred: _src/main.rs:2:5_ indicates that it’s the second line,
-fifth character of our _src/main.rs_ file.
+Pemanggilan `panic!` menyebabkan pesan kesalahan yang tercantum pada dua baris
+terakhir. Baris pertama menampilkan pesan panik kita dan lokasi dalam kode
+sumber tempat terjadinya panik: _src/main.rs:2:5_ menunjukkan bahwa itu berada
+di baris kedua, karakter kelima dari file _src/main.rs_ kita.
 
-In this case, the line indicated is part of our code, and if we go to that
-line, we see the `panic!` macro call. In other cases, the `panic!` call might
-be in code that our code calls, and the filename and line number reported by
-the error message will be someone else’s code where the `panic!` macro is
-called, not the line of our code that eventually led to the `panic!` call. We
-can use the backtrace of the functions the `panic!` call came from to figure
-out the part of our code that is causing the problem. We’ll discuss backtraces
-in more detail next.
+Dalam kasus ini, baris yang ditunjukkan adalah bagian dari kode kita, dan jika
+kita pergi ke baris tersebut, kita melihat pemanggilan makro `panic!`. Dalam
+kasus lain, pemanggilan `panic!` mungkin berada di dalam kode yang dipanggil
+oleh kode kita, dan nama file serta nomor baris yang dilaporkan oleh pesan
+kesalahan akan berupa kode milik orang lain tempat makro `panic!` dipanggil,
+bukan baris kode kita yang pada akhirnya memicu pemanggilan `panic!` tersebut.
+Kita dapat menggunakan *backtrace* dari fungsi-fungsi yang menjadi asal
+pemanggilan `panic!` untuk menemukan bagian kode kita yang menyebabkan masalah.
+Kita akan membahas *backtrace* secara lebih rinci berikutnya.
 
-### Using a `panic!` Backtrace
+### Menggunakan Backtrace `panic!`
 
-Let’s look at another example to see what it’s like when a `panic!` call comes
-from a library because of a bug in our code instead of from our code calling
-the macro directly. Listing 9-1 has some code that attempts to access an
-index in a vector beyond the range of valid indexes.
+Mari kita lihat contoh lain untuk mengetahui seperti apa rasanya ketika
+pemanggilan `panic!` berasal dari sebuah pustaka (*library*) karena adanya bug
+di dalam kode kita, bukan karena kode kita memanggil makro tersebut secara
+langsung. Daftar 9-1 memiliki kode yang mencoba mengakses indeks dalam sebuah
+vector di luar rentang indeks yang valid.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,should_panic,panics
 {{#rustdoc_include ../../listings/ch09-error-handling/listing-09-01/src/main.rs}}
 ```
 
-<span class="caption">Listing 9-1: Attempting to access an element beyond the
-end of a vector, which will cause a call to `panic!`</span>
+<span class="caption">Daftar 9-1: Mencoba mengakses elemen melewati batas akhir
+vector, yang akan menyebabkan pemanggilan ke `panic!`</span>
 
-Here, we’re attempting to access the 100th element of our vector (which is at
-index 99 because indexing starts at zero), but the vector has only 3 elements.
-In this situation, Rust will panic. Using `[]` is supposed to return an
-element, but if you pass an invalid index, there’s no element that Rust could
-return here that would be correct.
+Di sini, kita mencoba mengakses elemen ke-100 dari vector kita (yang berada di
+indeks 99 karena pengindeksan dimulai dari nol), padahal vector tersebut hanya
+memiliki 3 elemen. Dalam situasi ini, Rust akan panik. Penggunaan `[]` seharusnya
+mengembalikan sebuah elemen, tetapi jika Anda memberikan indeks yang tidak
+valid, tidak ada elemen yang dapat dikembalikan Rust di sini yang benar.
 
-In C, attempting to read beyond the end of a data structure is undefined
-behavior. You might get whatever is at the location in memory that would
-correspond to that element in the data structure, even though the memory
-doesn’t belong to that structure. This is called a _buffer overread_ and can
-lead to security vulnerabilities if an attacker is able to manipulate the index
-in such a way as to read data they shouldn’t be allowed to that is stored after
-the data structure.
+Dalam bahasa C, mencoba membaca melewati batas akhir struktur data adalah
+perilaku tidak terdefinisi (*undefined behavior*). Anda mungkin mendapatkan apa
+pun yang ada di lokasi memori yang berkorespondensi dengan elemen tersebut
+dalam struktur data, meskipun memori itu bukan milik struktur data tersebut. Ini
+disebut _buffer overread_ dan dapat menyebabkan kerentanan keamanan jika
+penyerang mampu memanipulasi indeks sedemikian rupa sehingga dapat membaca data
+yang seharusnya tidak boleh mereka akses yang tersimpan setelah struktur data
+tersebut.
 
-To protect your program from this sort of vulnerability, if you try to read an
-element at an index that doesn’t exist, Rust will stop execution and refuse to
-continue. Let’s try it and see:
+Untuk melindungi program Anda dari kerentanan semacam ini, jika Anda mencoba
+membaca elemen pada indeks yang tidak ada, Rust akan menghentikan eksekusi dan
+menolak untuk melanjutkan. Mari kita coba dan lihat hasilnya:
 
 ```console
 {{#include ../../listings/ch09-error-handling/listing-09-01/output.txt}}
 ```
 
-This error points at line 4 of our `main.rs` where we attempt to access index 99. The next note line tells us that we can set the `RUST_BACKTRACE`
-environment variable to get a backtrace of exactly what happened to cause the
-error. A _backtrace_ is a list of all the functions that have been called to
-get to this point. Backtraces in Rust work as they do in other languages: the
-key to reading the backtrace is to start from the top and read until you see
-files you wrote. That’s the spot where the problem originated. The lines above
-that spot are code that your code has called; the lines below are code that
-called your code. These before-and-after lines might include core Rust code,
-standard library code, or crates that you’re using. Let’s try getting a
-backtrace by setting the `RUST_BACKTRACE` environment variable to any value
-except 0. Listing 9-2 shows output similar to what you’ll see.
+Kesalahan ini menunjuk ke baris 4 pada `main.rs` kita tempat kita mencoba
+mengakses indeks 99. Baris catatan berikutnya memberi tahu kita bahwa kita dapat
+mengatur variabel lingkungan `RUST_BACKTRACE` untuk mendapatkan *backtrace*
+mengenai apa tepatnya yang terjadi hingga menyebabkan kesalahan tersebut.
+Sebuah _backtrace_ adalah daftar semua fungsi yang telah dipanggil untuk sampai
+ke titik ini. *Backtrace* di Rust bekerja sebagaimana di bahasa lain: kunci
+untuk membaca *backtrace* adalah memulai dari atas dan membaca hingga Anda
+melihat file yang Anda tulis sendiri. Itulah titik tempat masalah berasal.
+Baris-baris di atas titik tersebut adalah kode yang dipanggil oleh kode Anda;
+baris-baris di bawahnya adalah kode yang memanggil kode Anda. Baris sebelum dan
+sesudah ini mungkin mencakup kode inti Rust, kode pustaka standar, atau crate
+yang Anda gunakan. Mari kita coba mendapatkan *backtrace* dengan mengatur
+variabel lingkungan `RUST_BACKTRACE` ke nilai apa pun selain 0. Daftar 9-2
+menunjukkan keluaran yang serupa dengan apa yang akan Anda lihat.
 
 <!-- manual-regeneration
 cd listings/ch09-error-handling/listing-09-01
@@ -137,27 +146,31 @@ stack backtrace:
 note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
 ```
 
-<span class="caption">Listing 9-2: The backtrace generated by a call to
-`panic!` displayed when the environment variable `RUST_BACKTRACE` is set</span>
+<span class="caption">Daftar 9-2: *Backtrace* yang dihasilkan oleh pemanggilan
+`panic!` yang ditampilkan ketika variabel lingkungan `RUST_BACKTRACE`
+diatur</span>
 
-That’s a lot of output! The exact output you see might be different depending
-on your operating system and Rust version. In order to get backtraces with this
-information, debug symbols must be enabled. Debug symbols are enabled by
-default when using `cargo build` or `cargo run` without the `--release` flag,
-as we have here.
+Itu keluaran yang cukup panjang! Keluaran persis yang Anda lihat mungkin
+berbeda tergantung pada sistem operasi dan versi Rust Anda. Agar bisa
+mendapatkan *backtrace* dengan informasi ini, simbol debug (*debug symbols*)
+harus diaktifkan. Simbol debug diaktifkan secara default saat menggunakan
+`cargo build` atau `cargo run` tanpa flag `--release`, seperti yang kita lakukan
+di sini.
 
-In the output in Listing 9-2, line 6 of the backtrace points to the line in our
-project that’s causing the problem: line 4 of _src/main.rs_. If we don’t want
-our program to panic, we should start our investigation at the location pointed
-to by the first line mentioning a file we wrote. In Listing 9-1, where we
-deliberately wrote code that would panic, the way to fix the panic is to not
-request an element beyond the range of the vector indexes. When your code
-panics in the future, you’ll need to figure out what action the code is taking
-with what values to cause the panic and what the code should do instead.
+Pada keluaran di Daftar 9-2, baris 6 dari *backtrace* menunjuk ke baris dalam
+proyek kita yang menyebabkan masalah: baris 4 dari _src/main.rs_. Jika kita
+tidak ingin program kita panik, kita harus memulai penyelidikan dari lokasi yang
+ditunjuk oleh baris pertama yang menyebutkan file yang kita tulis. Pada Daftar
+9-1, tempat kita sengaja menulis kode yang akan panik, cara memperbaiki
+kepanikan tersebut adalah dengan tidak meminta elemen di luar rentang indeks
+vector. Ketika kode Anda panik di masa mendatang, Anda perlu mencari tahu
+tindakan apa yang diambil kode dengan nilai apa hingga menyebabkan panik, serta
+apa yang seharusnya dilakukan kode sebagai gantinya.
 
-We’ll come back to `panic!` and when we should and should not use `panic!` to
-handle error conditions in the [“To `panic!` or Not to
-`panic!`”][to-panic-or-not-to-panic]<!-- ignore --> section later in this
-chapter. Next, we’ll look at how to recover from an error using `Result`.
+Kita akan kembali membahas `panic!` dan kapan kita harus serta tidak boleh
+menggunakan `panic!` untuk menangani kondisi kesalahan di bagian
+[“`panic!` atau jangan `panic!`”][to-panic-or-not-to-panic]<!-- ignore --> nanti
+di bab ini. Selanjutnya, kita akan melihat cara memulihkan diri dari kesalahan
+menggunakan `Result`.
 
-[to-panic-or-not-to-panic]: ch09-03-to-panic-or-not-to-panic.html#to-panic-or-not-to-panic
+[to-panic-or-not-to-panic]: ch09-03-to-panic-or-not-to-panic.html#panic-atau-jangan-panic

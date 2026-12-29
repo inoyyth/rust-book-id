@@ -1,300 +1,316 @@
-## Treating Smart Pointers Like Regular References with the `Deref` Trait
+## Memperlakukan Smart Pointer Seperti Reference Biasa dengan Trait `Deref`
 
-Implementing the `Deref` trait allows you to customize the behavior of the
-_dereference operator_ `*` (not to be confused with the multiplication or glob
-operator). By implementing `Deref` in such a way that a smart pointer can be
-treated like a regular reference, you can write code that operates on
-references and use that code with smart pointers too.
+Mengimplementasikan trait `Deref` memungkinkan Anda menyesuaikan perilaku
+_operator dereference_ `*` (jangan tertukar dengan operator perkalian atau
+glob). Dengan mengimplementasikan `Deref` sedemikian rupa sehingga smart
+pointer dapat diperlakukan seperti reference biasa, Anda dapat menulis kode
+yang beroperasi pada reference dan menggunakan kode tersebut dengan smart
+pointer juga.
 
-Let’s first look at how the dereference operator works with regular references.
-Then we’ll try to define a custom type that behaves like `Box<T>`, and see why
-the dereference operator doesn’t work like a reference on our newly defined
-type. We’ll explore how implementing the `Deref` trait makes it possible for
-smart pointers to work in ways similar to references. Then we’ll look at
-Rust’s _deref coercion_ feature and how it lets us work with either references
-or smart pointers.
+Pertama-tama mari kita lihat bagaimana operator dereference bekerja dengan
+reference biasa. Kemudian kita akan mencoba mendefinisikan tipe khusus yang
+berperilaku seperti `Box<T>`, dan melihat mengapa operator dereference tidak
+bekerja seperti reference pada tipe yang baru kita definisikan tersebut. Kita
+akan mengeksplorasi bagaimana mengimplementasikan trait `Deref` memungkinkan
+smart pointer bekerja dengan cara yang mirip dengan reference. Kemudian kita
+akan melihat fitur _deref coercion_ dari Rust dan bagaimana fitur ini
+memungkinkan kita bekerja dengan reference maupun smart pointer.
 
-> Note: there’s one big difference between the `MyBox<T>` type we’re about to
-> build and the real `Box<T>`: our version will not store its data on the heap.
-> We are focusing this example on `Deref`, so where the data is actually stored
-> is less important than the pointer-like behavior.
+> Catatan: ada satu perbedaan besar antara tipe `MyBox<T>` yang akan kita
+> bangun dengan `Box<T>` yang asli: versi kita tidak akan menyimpan datanya di
+> heap. Kita memfokuskan contoh ini pada `Deref`, jadi di mana data sebenarnya
+> disimpan tidak sepenting perilaku yang menyerupai pointer.
 
 <!-- Old link, do not remove -->
 
 <a id="following-the-pointer-to-the-value-with-the-dereference-operator"></a>
 
-### Following the Pointer to the Value
+### Mengikuti Pointer ke Nilainya
 
-A regular reference is a type of pointer, and one way to think of a pointer is
-as an arrow to a value stored somewhere else. In Listing 15-6, we create a
-reference to an `i32` value and then use the dereference operator to follow the
-reference to the value:
+Reference biasa adalah sejenis pointer, dan salah satu cara membayangkan
+pointer adalah sebagai panah menuju nilai yang disimpan di tempat lain. Dalam
+Daftar 15-6, kita membuat reference ke nilai `i32` lalu menggunakan operator
+dereference untuk mengikuti reference tersebut ke nilainya:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-06/src/main.rs}}
 ```
 
-<span class="caption">Listing 15-6: Using the dereference operator to follow a
-reference to an `i32` value</span>
+<span class="caption">Daftar 15-6: Menggunakan operator dereference untuk
+mengikuti reference ke nilai `i32`</span>
 
-The variable `x` holds an `i32` value `5`. We set `y` equal to a reference to
-`x`. We can assert that `x` is equal to `5`. However, if we want to make an
-assertion about the value in `y`, we have to use `*y` to follow the reference
-to the value it’s pointing to (hence _dereference_) so the compiler can compare
-the actual value. Once we dereference `y`, we have access to the integer value
-`y` is pointing to that we can compare with `5`.
+Variabel `x` menampung nilai `i32` yaitu `5`. Kita menyetel `y` sama dengan
+reference ke `x`. Kita dapat menegaskan (_assert_) bahwa `x` sama dengan `5`.
+Namun, jika kita ingin membuat asersi tentang nilai di dalam `y`, kita harus
+menggunakan `*y` untuk mengikuti reference ke nilai yang ditunjuknya (karenanya
+disebut _dereference_) agar kompiler dapat membandingkan nilai yang sebenarnya.
+Setelah kita melakukan dereference pada `y`, kita memiliki akses ke nilai
+integer yang ditunjuk `y` yang dapat kita bandingkan dengan `5`.
 
-If we tried to write `assert_eq!(5, y);` instead, we would get this compilation
-error:
+Jika kita mencoba menulis `assert_eq!(5, y);` sebagai gantinya, kita akan
+mendapatkan error kompilasi berikut:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/output-only-01-comparing-to-reference/output.txt}}
 ```
 
-Comparing a number and a reference to a number isn’t allowed because they’re
-different types. We must use the dereference operator to follow the reference
-to the value it’s pointing to.
+Membandingkan sebuah angka dan reference ke sebuah angka tidak diizinkan
+karena keduanya adalah tipe yang berbeda. Kita harus menggunakan operator
+dereference untuk mengikuti reference ke nilai yang ditunjuknya.
 
-### Using `Box<T>` Like a Reference
+### Menggunakan `Box<T>` Seperti Reference
 
-We can rewrite the code in Listing 15-6 to use a `Box<T>` instead of a
-reference; the dereference operator used on the `Box<T>` in Listing 15-7
-functions in the same way as the dereference operator used on the reference in
-Listing 15-6:
+Kita dapat menulis ulang kode di Daftar 15-6 untuk menggunakan `Box<T>`
+alih-alih reference; operator dereference yang digunakan pada `Box<T>` di
+Daftar 15-7 berfungsi dengan cara yang sama seperti operator dereference yang
+digunakan pada reference di Daftar 15-6:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-07/src/main.rs}}
 ```
 
-<span class="caption">Listing 15-7: Using the dereference operator on a
+<span class="caption">Daftar 15-7: Menggunakan operator dereference pada
 `Box<i32>`</span>
 
-The main difference between Listing 15-7 and Listing 15-6 is that here we set
-`y` to be an instance of a `Box<T>` pointing to a copied value of `x` rather
-than a reference pointing to the value of `x`. In the last assertion, we can
-use the dereference operator to follow the pointer of the `Box<T>` in the same
-way that we did when `y` was a reference. Next, we’ll explore what is special
-about `Box<T>` that enables us to use the dereference operator by defining our
-own type.
+Perbedaan utama antara Daftar 15-7 dan Daftar 15-6 adalah bahwa di sini kita
+menyetel `y` menjadi instance dari `Box<T>` yang menunjuk ke salinan nilai `x`
+alih-alih reference yang menunjuk ke nilai `x`. Pada asersi terakhir, kita
+dapat menggunakan operator dereference untuk mengikuti pointer dari `Box<T>`
+dengan cara yang sama seperti ketika `y` adalah sebuah reference. Selanjutnya,
+kita akan mengeksplorasi apa yang istimewa tentang `Box<T>` sehingga
+memungkinkan kita menggunakan operator dereference dengan mendefinisikan tipe
+kita sendiri.
 
-### Defining Our Own Smart Pointer
+### Mendefinisikan Smart Pointer Kita Sendiri
 
-Let’s build a smart pointer similar to the `Box<T>` type provided by the
-standard library to experience how smart pointers behave differently from
-references by default. Then we’ll look at how to add the ability to use the
-dereference operator.
+Mari kita bangun smart pointer yang mirip dengan tipe `Box<T>` yang disediakan
+oleh pustaka standar untuk merasakan bagaimana smart pointer berperilaku berbeda
+dari reference secara default. Lalu kita akan melihat cara menambahkan
+kemampuan untuk menggunakan operator dereference.
 
-The `Box<T>` type is ultimately defined as a tuple struct with one element, so
-Listing 15-8 defines a `MyBox<T>` type in the same way. We’ll also define a
-`new` function to match the `new` function defined on `Box<T>`.
+Tipe `Box<T>` pada akhirnya didefinisikan sebagai tuple struct dengan satu
+elemen, jadi Daftar 15-8 mendefinisikan tipe `MyBox<T>` dengan cara yang sama.
+Kita juga akan mendefinisikan fungsi `new` agar sesuai dengan fungsi `new` yang
+didefinisikan pada `Box<T>`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-08/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-8: Defining a `MyBox<T>` type</span>
+<span class="caption">Daftar 15-8: Mendefinisikan tipe `MyBox<T>`</span>
 
-We define a struct named `MyBox` and declare a generic parameter `T`, because
-we want our type to hold values of any type. The `MyBox` type is a tuple struct
-with one element of type `T`. The `MyBox::new` function takes one parameter of
-type `T` and returns a `MyBox` instance that holds the value passed in.
+Kita mendefinisikan struct bernama `MyBox` dan mendeklarasikan parameter
+generik `T`, karena kita ingin tipe kita dapat menampung nilai dari tipe apa
+pun. Tipe `MyBox` adalah tuple struct dengan satu elemen bertipe `T`. Fungsi
+`MyBox::new` menerima satu parameter bertipe `T` dan mengembalikan instance
+`MyBox` yang menampung nilai yang diteruskan.
 
-Let’s try adding the `main` function in Listing 15-7 to Listing 15-8 and
-changing it to use the `MyBox<T>` type we’ve defined instead of `Box<T>`. The
-code in Listing 15-9 won’t compile because Rust doesn’t know how to dereference
-`MyBox`.
+Mari kita coba menambahkan fungsi `main` di Daftar 15-7 ke Daftar 15-8 dan
+mengubahnya agar menggunakan tipe `MyBox<T>` yang telah kita definisikan
+alih-alih `Box<T>`. Kode di Daftar 15-9 tidak akan terkompilasi karena Rust
+tidak tahu cara melakukan dereference pada `MyBox`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-09/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-9: Attempting to use `MyBox<T>` in the same
-way we used references and `Box<T>`</span>
+<span class="caption">Daftar 15-9: Mencoba menggunakan `MyBox<T>` dengan cara
+yang sama seperti kita menggunakan reference dan `Box<T>`</span>
 
-Here’s the resulting compilation error:
+Berikut adalah error kompilasi yang dihasilkan:
 
 ```console
 {{#include ../../listings/ch15-smart-pointers/listing-15-09/output.txt}}
 ```
 
-Our `MyBox<T>` type can’t be dereferenced because we haven’t implemented that
-ability on our type. To enable dereferencing with the `*` operator, we
-implement the `Deref` trait.
+Tipe `MyBox<T>` kita tidak dapat di-dereference karena kita belum
+mengimplementasikan kemampuan tersebut pada tipe kita. Untuk mengaktifkan
+dereferencing dengan operator `*`, kita mengimplementasikan trait `Deref`.
 
-### Treating a Type Like a Reference by Implementing the `Deref` Trait
+### Memperlakukan Tipe Seperti Reference dengan Mengimplementasikan Trait `Deref`
 
-As discussed in the [“Implementing a Trait on a Type”][impl-trait]<!-- ignore
---> section of Chapter 10, to implement a trait, we need to provide
-implementations for the trait’s required methods. The `Deref` trait, provided
-by the standard library, requires us to implement one method named `deref` that
-borrows `self` and returns a reference to the inner data. Listing 15-10
-contains an implementation of `Deref` to add to the definition of `MyBox`:
+Seperti yang dibahas di bagian [“Mengimplementasikan Trait pada suatu
+Tipe”][impl-trait]<!-- ignore --> pada Bab 10, untuk mengimplementasikan suatu
+trait, kita perlu menyediakan implementasi untuk method yang diwajibkan oleh
+trait tersebut. Trait `Deref`, yang disediakan oleh pustaka standar,
+mengharuskan kita mengimplementasikan satu method bernama `deref` yang meminjam
+`self` dan mengembalikan reference ke data di dalamnya. Daftar 15-10 berisi
+implementasi `Deref` untuk ditambahkan ke definisi `MyBox`:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-10/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-10: Implementing `Deref` on `MyBox<T>`</span>
+<span class="caption">Daftar 15-10: Mengimplementasikan `Deref` pada
+`MyBox<T>`</span>
 
-The `type Target = T;` syntax defines an associated type for the `Deref`
-trait to use. Associated types are a slightly different way of declaring a
-generic parameter, but you don’t need to worry about them for now; we’ll cover
-them in more detail in Chapter 19.
+Sintaks `type Target = T;` mendefinisikan _associated type_ untuk digunakan oleh
+trait `Deref`. Associated type adalah cara yang sedikit berbeda dalam
+mendeklarasikan parameter generik, tetapi Anda tidak perlu mengkhawatirkannya
+untuk saat ini; kami akan membahasnya lebih rinci di Bab 19.
 
-We fill in the body of the `deref` method with `&self.0` so `deref` returns a
-reference to the value we want to access with the `*` operator; recall from the
-[“Using Tuple Structs without Named Fields to Create Different
-Types”][tuple-structs]<!-- ignore --> section of Chapter 5 that `.0` accesses
-the first value in a tuple struct. The `main` function in Listing 15-9 that
-calls `*` on the `MyBox<T>` value now compiles, and the assertions pass!
+Kita mengisi badan method `deref` dengan `&self.0` sehingga `deref`
+mengembalikan reference ke nilai yang ingin kita akses dengan operator `*`;
+ingat kembali dari bagian [“Menggunakan Tuple Struct tanpa Field Bernama untuk
+Membuat Tipe Berbeda”][tuple-structs]<!-- ignore --> pada Bab 5 bahwa `.0`
+mengakses nilai pertama dalam tuple struct. Fungsi `main` di Daftar 15-9 yang
+memanggil `*` pada nilai `MyBox<T>` sekarang dapat dikompilasi, dan asersinya
+lolos!
 
-Without the `Deref` trait, the compiler can only dereference `&` references.
-The `deref` method gives the compiler the ability to take a value of any type
-that implements `Deref` and call the `deref` method to get a `&` reference that
-it knows how to dereference.
+Tanpa trait `Deref`, kompiler hanya dapat melakukan dereference pada reference
+`&`. Method `deref` memberi kompiler kemampuan untuk mengambil nilai dari tipe
+apa pun yang mengimplementasikan `Deref` dan memanggil method `deref` untuk
+mendapatkan reference `&` yang diketahuinya cara melakukan dereference-nya.
 
-When we entered `*y` in Listing 15-9, behind the scenes Rust actually ran this
-code:
+Ketika kita menuliskan `*y` di Daftar 15-9, di balik layar Rust sebenarnya
+menjalankan kode ini:
 
 ```rust,ignore
 *(y.deref())
 ```
 
-Rust substitutes the `*` operator with a call to the `deref` method and then a
-plain dereference so we don’t have to think about whether or not we need to
-call the `deref` method. This Rust feature lets us write code that functions
-identically whether we have a regular reference or a type that implements
-`Deref`.
+Rust mengganti operator `*` dengan pemanggilan ke method `deref` lalu
+dereference biasa sehingga kita tidak perlu memikirkan apakah kita perlu
+memanggil method `deref` atau tidak. Fitur Rust ini memungkinkan kita menulis
+kode yang berfungsi secara identik baik saat kita memiliki reference biasa
+maupun tipe yang mengimplementasikan `Deref`.
 
-The reason the `deref` method returns a reference to a value, and that the
-plain dereference outside the parentheses in `*(y.deref())` is still necessary,
-is to do with the ownership system. If the `deref` method returned the value
-directly instead of a reference to the value, the value would be moved out of
-`self`. We don’t want to take ownership of the inner value inside `MyBox<T>` in
-this case or in most cases where we use the dereference operator.
+Alasan method `deref` mengembalikan reference ke suatu nilai, dan mengapa
+dereference biasa di luar tanda kurung pada `*(y.deref())` tetap diperlukan,
+berkaitan dengan sistem ownership. Jika method `deref` mengembalikan nilainya
+secara langsung alih-alih reference ke nilai tersebut, nilai itu akan dipindahkan
+(_moved_) keluar dari `self`. Kita tidak ingin mengambil ownership atas nilai
+internal di dalam `MyBox<T>` dalam kasus ini atau dalam sebagian besar kasus di
+mana kita menggunakan operator dereference.
 
-Note that the `*` operator is replaced with a call to the `deref` method and
-then a call to the `*` operator just once, each time we use a `*` in our code.
-Because the substitution of the `*` operator does not recurse infinitely, we
-end up with data of type `i32`, which matches the `5` in `assert_eq!` in
-Listing 15-9.
+Perhatikan bahwa operator `*` diganti dengan satu kali pemanggilan ke method
+`deref` lalu satu kali pemanggilan ke operator `*`, setiap kali kita menggunakan
+`*` dalam kode kita. Karena substitusi operator `*` tidak melakukan rekursi
+tanpa batas, kita berakhir dengan data bertipe `i32`, yang cocok dengan `5`
+dalam `assert_eq!` di Daftar 15-9.
 
-### Implicit Deref Coercions with Functions and Methods
+### Deref Coercion Implisit dengan Fungsi dan Method
 
-_Deref coercion_ converts a reference to a type that implements the `Deref`
-trait into a reference to another type. For example, deref coercion can convert
-`&String` to `&str` because `String` implements the `Deref` trait such that it
-returns `&str`. Deref coercion is a convenience Rust performs on arguments to
-functions and methods, and works only on types that implement the `Deref`
-trait. It happens automatically when we pass a reference to a particular type’s
-value as an argument to a function or method that doesn’t match the parameter
-type in the function or method definition. A sequence of calls to the `deref`
-method converts the type we provided into the type the parameter needs.
+_Deref coercion_ mengonversi reference ke tipe yang mengimplementasikan trait
+`Deref` menjadi reference ke tipe lain. Sebagai contoh, deref coercion dapat
+mengonversi `&String` menjadi `&str` karena `String` mengimplementasikan trait
+`Deref` sedemikian rupa sehingga mengembalikan `&str`. Deref coercion adalah
+kemudahan yang dilakukan Rust pada argumen untuk fungsi dan method, dan hanya
+bekerja pada tipe yang mengimplementasikan trait `Deref`. Hal ini terjadi
+secara otomatis ketika kita meneruskan reference ke nilai tipe tertentu sebagai
+argumen ke fungsi atau method yang tidak cocok dengan tipe parameter dalam
+definisi fungsi atau method tersebut. Serangkaian pemanggilan ke method `deref`
+mengonversi tipe yang kita berikan menjadi tipe yang dibutuhkan oleh parameter.
 
-Deref coercion was added to Rust so that programmers writing function and
-method calls don’t need to add as many explicit references and dereferences
-with `&` and `*`. The deref coercion feature also lets us write more code that
-can work for either references or smart pointers.
+Deref coercion ditambahkan ke Rust agar pemrogram yang menulis pemanggilan
+fungsi dan method tidak perlu menambahkan terlalu banyak reference dan
+dereference eksplisit dengan `&` dan `*`. Fitur deref coercion juga
+memungkinkan kita menulis lebih banyak kode yang dapat bekerja baik untuk
+reference maupun smart pointer.
 
-To see deref coercion in action, let’s use the `MyBox<T>` type we defined in
-Listing 15-8 as well as the implementation of `Deref` that we added in Listing
-15-10. Listing 15-11 shows the definition of a function that has a string slice
-parameter:
+Untuk melihat deref coercion beraksi, mari kita gunakan tipe `MyBox<T>` yang
+kita definisikan di Daftar 15-8 serta implementasi `Deref` yang kita tambahkan
+di Daftar 15-10. Daftar 15-11 menunjukkan definisi sebuah fungsi yang memiliki
+parameter string slice:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-11/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-11: A `hello` function that has the parameter
-`name` of type `&str`</span>
+<span class="caption">Daftar 15-11: Fungsi `hello` yang memiliki parameter
+`name` bertipe `&str`</span>
 
-We can call the `hello` function with a string slice as an argument, such as
-`hello("Rust");` for example. Deref coercion makes it possible to call `hello`
-with a reference to a value of type `MyBox<String>`, as shown in Listing 15-12:
+Kita dapat memanggil fungsi `hello` dengan string slice sebagai argumen,
+seperti `hello("Rust");` misalnya. Deref coercion memungkinkan kita memanggil
+`hello` dengan reference ke nilai bertipe `MyBox<String>`, seperti yang
+ditunjukkan pada Daftar 15-12:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-12/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-12: Calling `hello` with a reference to a
-`MyBox<String>` value, which works because of deref coercion</span>
+<span class="caption">Daftar 15-12: Memanggil `hello` dengan reference ke nilai
+`MyBox<String>`, yang berhasil karena deref coercion</span>
 
-Here we’re calling the `hello` function with the argument `&m`, which is a
-reference to a `MyBox<String>` value. Because we implemented the `Deref` trait
-on `MyBox<T>` in Listing 15-10, Rust can turn `&MyBox<String>` into `&String`
-by calling `deref`. The standard library provides an implementation of `Deref`
-on `String` that returns a string slice, and this is in the API documentation
-for `Deref`. Rust calls `deref` again to turn the `&String` into `&str`, which
-matches the `hello` function’s definition.
+Di sini kita memanggil fungsi `hello` dengan argumen `&m`, yang merupakan
+reference ke nilai `MyBox<String>`. Karena kita mengimplementasikan trait
+`Deref` pada `MyBox<T>` di Daftar 15-10, Rust dapat mengubah `&MyBox<String>`
+menjadi `&String` dengan memanggil `deref`. Pustaka standar menyediakan
+implementasi `Deref` pada `String` yang mengembalikan string slice, dan ini
+ada di dokumentasi API untuk `Deref`. Rust memanggil `deref` lagi untuk
+mengubah `&String` menjadi `&str`, yang cocok dengan definisi fungsi `hello`.
 
-If Rust didn’t implement deref coercion, we would have to write the code in
-Listing 15-13 instead of the code in Listing 15-12 to call `hello` with a value
-of type `&MyBox<String>`.
+Jika Rust tidak mengimplementasikan deref coercion, kita harus menulis kode di
+Daftar 15-13 alih-alih kode di Daftar 15-12 untuk memanggil `hello` dengan nilai
+bertipe `&MyBox<String>`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch15-smart-pointers/listing-15-13/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 15-13: The code we would have to write if Rust
-didn’t have deref coercion</span>
+<span class="caption">Daftar 15-13: Kode yang harus kita tulis jika Rust tidak
+memiliki deref coercion</span>
 
-The `(*m)` dereferences the `MyBox<String>` into a `String`. Then the `&` and
-`[..]` take a string slice of the `String` that is equal to the whole string to
-match the signature of `hello`. This code without deref coercions is harder to
-read, write, and understand with all of these symbols involved. Deref coercion
-allows Rust to handle these conversions for us automatically.
+Bagian `(*m)` melakukan dereference pada `MyBox<String>` menjadi `String`.
+Kemudian `&` dan `[..]` mengambil string slice dari `String` yang sama dengan
+keseluruhan string agar cocok dengan signature `hello`. Kode tanpa deref
+coercion ini lebih sulit dibaca, ditulis, dan dipahami karena semua simbol yang
+terlibat. Deref coercion memungkinkan Rust menangani konversi ini untuk kita
+secara otomatis.
 
-When the `Deref` trait is defined for the types involved, Rust will analyze the
-types and use `Deref::deref` as many times as necessary to get a reference to
-match the parameter’s type. The number of times that `Deref::deref` needs to be
-inserted is resolved at compile time, so there is no runtime penalty for taking
-advantage of deref coercion!
+Ketika trait `Deref` didefinisikan untuk tipe-tipe yang terlibat, Rust akan
+menganalisis tipe-tipe tersebut dan menggunakan `Deref::deref` sebanyak yang
+diperlukan untuk mendapatkan reference yang cocok dengan tipe parameter. Berapa
+kali `Deref::deref` perlu disisipkan diselesaikan pada waktu kompilasi, sehingga
+tidak ada penalti runtime untuk memanfaatkan deref coercion!
 
-### How Deref Coercion Interacts with Mutability
+### Bagaimana Deref Coercion Berinteraksi dengan Mutabilitas
 
-Similar to how you use the `Deref` trait to override the `*` operator on
-immutable references, you can use the `DerefMut` trait to override the `*`
-operator on mutable references.
+Serupa dengan cara Anda menggunakan trait `Deref` untuk menimpa (_override_)
+operator `*` pada reference immutable, Anda dapat menggunakan trait `DerefMut`
+untuk menimpa operator `*` pada reference mutable.
 
-Rust does deref coercion when it finds types and trait implementations in three
-cases:
+Rust melakukan deref coercion ketika menemukan tipe dan implementasi trait
+dalam tiga kasus:
 
-- From `&T` to `&U` when `T: Deref<Target=U>`
-- From `&mut T` to `&mut U` when `T: DerefMut<Target=U>`
-- From `&mut T` to `&U` when `T: Deref<Target=U>`
+- Dari `&T` ke `&U` ketika `T: Deref<Target=U>`
+- Dari `&mut T` ke `&mut U` ketika `T: DerefMut<Target=U>`
+- Dari `&mut T` ke `&U` ketika `T: Deref<Target=U>`
 
-The first two cases are the same as each other except that the second
-implements mutability. The first case states that if you have a `&T`, and `T`
-implements `Deref` to some type `U`, you can get a `&U` transparently. The
-second case states that the same deref coercion happens for mutable references.
+Dua kasus pertama sama satu sama lain kecuali bahwa kasus kedua
+mengimplementasikan mutabilitas. Kasus pertama menyatakan bahwa jika Anda
+memiliki `&T`, dan `T` mengimplementasikan `Deref` ke suatu tipe `U`, Anda
+bisa mendapatkan `&U` secara transparan. Kasus kedua menyatakan bahwa deref
+coercion yang sama terjadi untuk reference mutable.
 
-The third case is trickier: Rust will also coerce a mutable reference to an
-immutable one. But the reverse is _not_ possible: immutable references will
-never coerce to mutable references. Because of the borrowing rules, if you have
-a mutable reference, that mutable reference must be the only reference to that
-data (otherwise, the program wouldn’t compile). Converting one mutable
-reference to one immutable reference will never break the borrowing rules.
-Converting an immutable reference to a mutable reference would require that the
-initial immutable reference is the only immutable reference to that data, but
-the borrowing rules don’t guarantee that. Therefore, Rust can’t make the
-assumption that converting an immutable reference to a mutable reference is
-possible.
+Kasus ketiga lebih rumit: Rust juga akan memaksa (_coerce_) reference mutable
+menjadi reference immutable. Namun kebalikannya _tidak_ mungkin: reference
+immutable tidak akan pernah berubah menjadi reference mutable. Karena aturan
+borrowing, jika Anda memiliki reference mutable, reference mutable tersebut
+harus menjadi satu-satunya reference ke data tersebut (jika tidak, program
+tidak akan terkompilasi). Mengonversi satu reference mutable menjadi satu
+reference immutable tidak akan pernah melanggar aturan borrowing. Mengonversi
+reference immutable menjadi reference mutable akan mensyaratkan bahwa reference
+immutable awal tersebut adalah satu-satunya reference immutable ke data itu,
+tetapi aturan borrowing tidak menjamin hal tersebut. Oleh karena itu, Rust
+tidak dapat membuat asumsi bahwa mengonversi reference immutable menjadi
+reference mutable adalah hal yang mungkin dilakukan.
 
-[impl-trait]: ch10-02-traits.html#implementing-a-trait-on-a-type
-[tuple-structs]: ch05-01-defining-structs.html#using-tuple-structs-without-named-fields-to-create-different-types
+[impl-trait]: ch10-02-traits.html#mengimplementasikan-trait-pada-suatu-tipe
+[tuple-structs]: ch05-01-defining-structs.html#menggunakan-tuple-struct-tanpa-field-bernama-untuk-membuat-tipe-berbeda

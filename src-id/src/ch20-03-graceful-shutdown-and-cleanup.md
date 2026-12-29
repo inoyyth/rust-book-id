@@ -1,166 +1,176 @@
-## Graceful Shutdown and Cleanup
+## Shutdown dan Pembersihan Anggun
 
-The code in Listing 20-20 is responding to requests asynchronously through the
-use of a thread pool, as we intended. We get some warnings about the `workers`,
-`id`, and `thread` fields that we’re not using in a direct way that reminds us
-we’re not cleaning up anything. When we use the less elegant <span
-class="keystroke">ctrl-c</span> method to halt the main thread, all other
-threads are stopped immediately as well, even if they’re in the middle of
-serving a request.
+Kode pada Daftar 20-20 merespons permintaan secara asinkron melalui penggunaan
+thread pool, sesuai dengan yang kita inginkan. Kita mendapatkan beberapa
+peringatan tentang field `workers`, `id`, dan `thread` yang tidak kita gunakan
+secara langsung, yang mengingatkan kita bahwa kita belum membersihkan apa pun.
+Ketika kita menggunakan metode <span class="keystroke">ctrl-c</span> yang kurang
+elegan untuk menghentikan thread utama, semua thread lain juga langsung
+dihentikan, meskipun mereka sedang berada di tengah-tengah melayani permintaan.
 
-Next, then, we’ll implement the `Drop` trait to call `join` on each of the
-threads in the pool so they can finish the requests they’re working on before
-closing. Then we’ll implement a way to tell the threads they should stop
-accepting new requests and shut down. To see this code in action, we’ll modify
-our server to accept only two requests before gracefully shutting down its
-thread pool.
+Selanjutnya, kita akan mengimplementasikan trait `Drop` untuk memanggil `join`
+pada setiap thread di dalam pool sehingga mereka dapat menyelesaikan permintaan
+yang sedang dikerjakan sebelum ditutup. Kemudian kita akan mengimplementasikan
+cara untuk memberi tahu thread-thread tersebut bahwa mereka harus berhenti
+menerima permintaan baru dan melakukan shutdown. Untuk melihat kode ini beraksi,
+kita akan memodifikasi server kita agar hanya menerima dua permintaan sebelum
+melakukan shutdown thread pool secara anggun.
 
-### Implementing the `Drop` Trait on `ThreadPool`
+### Mengimplementasikan Trait `Drop` pada `ThreadPool`
 
-Let’s start with implementing `Drop` on our thread pool. When the pool is
-dropped, our threads should all join to make sure they finish their work.
-Listing 20-22 shows a first attempt at a `Drop` implementation; this code won’t
-quite work yet.
+Mari kita mulai dengan mengimplementasikan `Drop` pada thread pool kita. Ketika
+pool di-drop, semua thread kita harus bergabung (`join`) untuk memastikan
+mereka menyelesaikan pekerjaannya. Daftar 20-22 menunjukkan upaya pertama pada
+implementasi `Drop`; kode ini belum dapat bekerja sepenuhnya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-22/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-22: Joining each thread when the thread pool
-goes out of scope</span>
+<span class="caption">Daftar 20-22: Menggabungkan setiap thread ketika thread
+pool keluar dari cakupan</span>
 
-First, we loop through each of the thread pool `workers`. We use `&mut` for
-this because `self` is a mutable reference, and we also need to be able to
-mutate `worker`. For each worker, we print a message saying that this
-particular worker is shutting down, and then we call `join` on that worker’s
-thread. If the call to `join` fails, we use `unwrap` to make Rust panic and go
-into an ungraceful shutdown.
+Pertama, kita melakukan loop melalui setiap `workers` thread pool. Kita
+menggunakan `&mut` untuk ini karena `self` adalah reference yang dapat diubah
+(_mutable_), dan kita juga perlu dapat mengubah `worker`. Untuk setiap worker,
+kita mencetak pesan yang menyatakan bahwa worker tertentu ini sedang dimatikan
+(_shutting down_), lalu kita memanggil `join` pada thread milik worker tersebut.
+Jika pemanggilan `join` gagal, kita menggunakan `unwrap` untuk membuat Rust
+panik dan masuk ke shutdown yang tidak anggun.
 
-Here is the error we get when we compile this code:
+Berikut adalah kesalahan yang kita dapatkan ketika mengompilasi kode ini:
 
 ```console
 {{#include ../../listings/ch20-web-server/listing-20-22/output.txt}}
 ```
 
-The error tells us we can’t call `join` because we only have a mutable borrow
-of each `worker` and `join` takes ownership of its argument. To solve this
-issue, we need to move the thread out of the `Worker` instance that owns
-`thread` so `join` can consume the thread. We did this in Listing 17-15: if
-`Worker` holds an `Option<thread::JoinHandle<()>>` instead, we can call the
-`take` method on the `Option` to move the value out of the `Some` variant and
-leave a `None` variant in its place. In other words, a `Worker` that is running
-will have a `Some` variant in `thread`, and when we want to clean up a
-`Worker`, we’ll replace `Some` with `None` so the `Worker` doesn’t have a
-thread to run.
+Kesalahan tersebut memberi tahu kita bahwa kita tidak dapat memanggil `join`
+karena kita hanya memiliki peminjaman yang dapat diubah (_mutable borrow_) dari
+setiap `worker` dan `join` mengambil ownership argumennya. Untuk mengatasi
+masalah ini, kita perlu memindahkan thread keluar dari instance `Worker` yang
+memiliki `thread` agar `join` dapat mengonsumsi thread tersebut. Kita melakukan
+ini pada Daftar 17-15: jika `Worker` menyimpan `Option<thread::JoinHandle<()>>`
+sebagai gantinya, kita dapat memanggil method `take` pada `Option` untuk
+memindahkan nilai keluar dari varian `Some` dan meninggalkan varian `None` di
+tempatnya. Dengan kata lain, `Worker` yang sedang berjalan akan memiliki varian
+`Some` di dalam `thread`, dan ketika kita ingin membersihkan sebuah `Worker`,
+kita akan mengganti `Some` dengan `None` sehingga `Worker` tidak memiliki thread
+untuk dijalankan.
 
-So we know we want to update the definition of `Worker` like this:
+Jadi kita tahu bahwa kita ingin memperbarui definisi `Worker` seperti ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-04-update-worker-definition/src/lib.rs:here}}
 ```
 
-Now let’s lean on the compiler to find the other places that need to change.
-Checking this code, we get two errors:
+Sekarang mari kita mengandalkan kompiler untuk menemukan tempat lain yang perlu
+diubah. Saat memeriksa kode ini, kita mendapatkan dua kesalahan:
 
 ```console
 {{#include ../../listings/ch20-web-server/no-listing-04-update-worker-definition/output.txt}}
 ```
 
-Let’s address the second error, which points to the code at the end of
-`Worker::new`; we need to wrap the `thread` value in `Some` when we create a
-new `Worker`. Make the following changes to fix this error:
+Mari kita atasi kesalahan kedua, yang menunjuk ke kode di akhir `Worker::new`;
+kita perlu membungkus nilai `thread` dalam `Some` saat membuat `Worker` baru.
+Buat perubahan berikut untuk memperbaiki kesalahan ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-05-fix-worker-new/src/lib.rs:here}}
 ```
 
-The first error is in our `Drop` implementation. We mentioned earlier that we
-intended to call `take` on the `Option` value to move `thread` out of `worker`.
-The following changes will do so:
+Kesalahan pertama ada di implementasi `Drop` kita. Kami menyebutkan sebelumnya
+bahwa kita bermaksud memanggil `take` pada nilai `Option` untuk memindahkan
+`thread` keluar dari `worker`. Perubahan berikut akan melakukannya:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-06-fix-threadpool-drop/src/lib.rs:here}}
 ```
 
-As discussed in Chapter 17, the `take` method on `Option` takes the `Some`
-variant out and leaves `None` in its place. We’re using `if let` to destructure
-the `Some` and get the thread; then we call `join` on the thread. If a worker’s
-thread is already `None`, we know that worker has already had its thread
-cleaned up, so nothing happens in that case.
+Seperti yang dibahas di Bab 17, method `take` pada `Option` mengambil varian
+`Some` keluar dan meninggalkan `None` di tempatnya. Kita menggunakan `if let`
+untuk mendestrukturisasi `Some` dan mendapatkan thread-nya; lalu kita memanggil
+`join` pada thread tersebut. Jika thread milik worker sudah `None`, kita tahu
+bahwa thread worker tersebut telah dibersihkan, sehingga tidak ada yang terjadi
+dalam kasus tersebut.
 
-### Signaling to the Threads to Stop Listening for Jobs
+### Memberi Sinyal kepada Thread untuk Berhenti Mendengarkan Pekerjaan
 
-With all the changes we’ve made, our code compiles without any warnings.
-However, the bad news is this code doesn’t function the way we want it to yet.
-The key is the logic in the closures run by the threads of the `Worker`
-instances: at the moment, we call `join`, but that won’t shut down the threads
-because they `loop` forever looking for jobs. If we try to drop our
-`ThreadPool` with our current implementation of `drop`, the main thread will
-block forever waiting for the first thread to finish.
+Dengan semua perubahan yang telah kita buat, kode kita terkompilasi tanpa
+peringatan apa pun. Namun, kabar buruknya adalah kode ini belum berfungsi
+sesuai dengan yang kita inginkan. Kuncinya terletak pada logika di dalam closure
+yang dijalankan oleh thread milik instance `Worker`: saat ini, kita memanggil
+`join`, tetapi itu tidak akan mematikan thread karena mereka melakukan `loop`
+selamanya mencari pekerjaan. Jika kita mencoba men-drop `ThreadPool` dengan
+implementasi `drop` kita saat ini, thread utama akan memblokir selamanya
+menunggu thread pertama selesai.
 
-To fix this problem, we’ll need a change in the `ThreadPool` `drop`
-implementation and then a change in the `Worker` loop.
+Untuk memperbaiki masalah ini, kita memerlukan perubahan pada implementasi `drop`
+`ThreadPool` dan kemudian perubahan pada loop `Worker`.
 
-First, we’ll change the `ThreadPool` `drop` implementation to explicitly drop
-the `sender` before waiting for the threads to finish. Listing 20-23 shows the
-changes to `ThreadPool` to explicitly drop `sender`. We use the same `Option`
-and `take` technique as we did with the thread to be able to move `sender` out
-of `ThreadPool`:
+Pertama, kita akan mengubah implementasi `drop` `ThreadPool` untuk secara
+eksplisit men-drop `sender` sebelum menunggu thread-thread selesai. Daftar 20-23
+menunjukkan perubahan pada `ThreadPool` untuk secara eksplisit men-drop
+`sender`. Kita menggunakan teknik `Option` dan `take` yang sama seperti yang
+kita lakukan dengan thread agar dapat memindahkan `sender` keluar dari
+`ThreadPool`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,not_desired_behavior
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-23/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-23: Explicitly drop `sender` before joining
-the worker threads</span>
+<span class="caption">Daftar 20-23: Secara eksplisit men-drop `sender` sebelum
+menggabungkan thread worker</span>
 
-Dropping `sender` closes the channel, which indicates no more messages will be
-sent. When that happens, all the calls to `recv` that the workers do in the
-infinite loop will return an error. In Listing 20-24, we change the `Worker`
-loop to gracefully exit the loop in that case, which means the threads will
-finish when the `ThreadPool` `drop` implementation calls `join` on them.
+Men-drop `sender` akan menutup channel, yang menandakan tidak ada lagi pesan
+yang akan dikirim. Ketika itu terjadi, semua pemanggilan `recv` yang dilakukan
+para worker dalam loop tak terbatas akan mengembalikan kesalahan. Pada Daftar
+20-24, kita mengubah loop `Worker` agar keluar dari loop secara anggun dalam
+kasus tersebut, yang berarti thread-thread akan selesai ketika implementasi
+`drop` `ThreadPool` memanggil `join` pada mereka.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-24/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-24: Explicitly break out of the loop when
-`recv` returns an error</span>
+<span class="caption">Daftar 20-24: Secara eksplisit keluar dari loop ketika
+`recv` mengembalikan kesalahan</span>
 
-To see this code in action, let’s modify `main` to accept only two requests
-before gracefully shutting down the server, as shown in Listing 20-25.
+Untuk melihat kode ini beraksi, mari kita modifikasi `main` agar hanya menerima
+dua permintaan sebelum mematikan server secara anggun, seperti yang ditunjukkan
+pada Daftar 20-25.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-25/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-25: Shut down the server after serving two
-requests by exiting the loop</span>
+<span class="caption">Daftar 20-25: Mematikan server setelah melayani dua
+permintaan dengan keluar dari loop</span>
 
-You wouldn’t want a real-world web server to shut down after serving only two
-requests. This code just demonstrates that the graceful shutdown and cleanup is
-in working order.
+Anda tentu tidak ingin server web di dunia nyata mati setelah hanya melayani
+dua permintaan. Kode ini hanya mendemonstrasikan bahwa shutdown dan pembersihan
+anggun berjalan dengan baik.
 
-The `take` method is defined in the `Iterator` trait and limits the iteration
-to the first two items at most. The `ThreadPool` will go out of scope at the
-end of `main`, and the `drop` implementation will run.
+Method `take` didefinisikan dalam trait `Iterator` dan membatasi iterasi hingga
+paling banyak dua item pertama. `ThreadPool` akan keluar dari cakupan di akhir
+`main`, dan implementasi `drop` akan berjalan.
 
-Start the server with `cargo run`, and make three requests. The third request
-should error, and in your terminal you should see output similar to this:
+Jalankan server dengan `cargo run`, dan buat tiga permintaan. Permintaan ketiga
+seharusnya mengalami kesalahan, dan di terminal Anda seharusnya melihat keluaran
+yang mirip dengan ini:
 
 <!-- manual-regeneration
 cd listings/ch20-web-server/listing-20-25
@@ -191,55 +201,59 @@ Shutting down worker 2
 Shutting down worker 3
 ```
 
-You might see a different ordering of workers and messages printed. We can see
-how this code works from the messages: workers 0 and 3 got the first two
-requests. The server stopped accepting connections after the second connection,
-and the `Drop` implementation on `ThreadPool` starts executing before worker 3
-even starts its job. Dropping the `sender` disconnects all the workers and
-tells them to shut down. The workers each print a message when they disconnect,
-and then the thread pool calls `join` to wait for each worker thread to finish.
+Anda mungkin melihat urutan worker dan pesan yang dicetak berbeda. Kita dapat
+melihat cara kerja kode ini dari pesan-pesan tersebut: worker 0 dan 3
+mendapatkan dua permintaan pertama. Server berhenti menerima koneksi setelah
+koneksi kedua, dan implementasi `Drop` pada `ThreadPool` mulai dieksekusi
+bahkan sebelum worker 3 memulai pekerjaannya. Men-drop `sender` memutus
+koneksi semua worker dan memberi tahu mereka untuk shutdown. Para worker
+masing-masing mencetak pesan ketika koneksi mereka terputus, lalu thread pool
+memanggil `join` untuk menunggu setiap thread worker selesai.
 
-Notice one interesting aspect of this particular execution: the `ThreadPool`
-dropped the `sender`, and before any worker received an error, we tried to join
-worker 0. Worker 0 had not yet gotten an error from `recv`, so the main thread
-blocked waiting for worker 0 to finish. In the meantime, worker 3 received a
-job and then all threads received an error. When worker 0 finished, the main
-thread waited for the rest of the workers to finish. At that point, they had
-all exited their loops and stopped.
+Perhatikan satu aspek menarik dari eksekusi khusus ini: `ThreadPool` men-drop
+`sender`, dan sebelum ada worker yang menerima kesalahan, kita mencoba
+menggabungkan (`join`) worker 0. Worker 0 belum mendapatkan kesalahan dari
+`recv`, sehingga thread utama memblokir menunggu worker 0 selesai. Sementara
+itu, worker 3 menerima pekerjaan dan kemudian semua thread menerima kesalahan.
+Ketika worker 0 selesai, thread utama menunggu sisa worker selesai. Pada titik
+tersebut, mereka semua telah keluar dari loop mereka dan berhenti.
 
-Congrats! We’ve now completed our project; we have a basic web server that uses
-a thread pool to respond asynchronously. We’re able to perform a graceful
-shutdown of the server, which cleans up all the threads in the pool.
+Selamat! Kita sekarang telah menyelesaikan proyek kita; kita memiliki server web
+dasar yang menggunakan thread pool untuk merespons secara asinkron. Kita dapat
+melakukan shutdown server secara anggun, yang membersihkan semua thread di
+dalam pool.
 
-Here’s the full code for reference:
+Berikut adalah kode lengkapnya sebagai referensi:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-07-final-code/src/main.rs}}
 ```
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-07-final-code/src/lib.rs}}
 ```
 
-We could do more here! If you want to continue enhancing this project, here are
-some ideas:
+Kita masih bisa berbuat lebih banyak di sini! Jika Anda ingin terus
+mengembangkan proyek ini, berikut adalah beberapa ide:
 
-- Add more documentation to `ThreadPool` and its public methods.
-- Add tests of the library’s functionality.
-- Change calls to `unwrap` to more robust error handling.
-- Use `ThreadPool` to perform some task other than serving web requests.
-- Find a thread pool crate on [crates.io](https://crates.io/) and implement a
-  similar web server using the crate instead. Then compare its API and
-  robustness to the thread pool we implemented.
+- Tambahkan lebih banyak dokumentasi pada `ThreadPool` dan method publiknya.
+- Tambahkan pengujian untuk fungsionalitas pustaka tersebut.
+- Ubah pemanggilan `unwrap` menjadi penanganan kesalahan yang lebih tangguh.
+- Gunakan `ThreadPool` untuk melakukan tugas selain melayani permintaan web.
+- Temukan crate thread pool di [crates.io](https://crates.io/) dan
+  implementasikan server web serupa menggunakan crate tersebut sebagai gantinya.
+  Kemudian bandingkan API dan ketangguhannya dengan thread pool yang kita
+  implementasikan.
 
-## Summary
+## Ringkasan
 
-Well done! You’ve made it to the end of the book! We want to thank you for
-joining us on this tour of Rust. You’re now ready to implement your own Rust
-projects and help with other peoples’ projects. Keep in mind that there is a
-welcoming community of other Rustaceans who would love to help you with any
-challenges you encounter on your Rust journey.
+Kerja bagus! Anda telah berhasil mencapai akhir buku ini! Kami ingin berterima
+kasih karena telah bergabung dengan kami dalam tur Rust ini. Anda sekarang siap
+untuk mengimplementasikan proyek Rust Anda sendiri dan membantu proyek orang
+lain. Ingatlah bahwa ada komunitas sesama Rustacean yang ramah yang dengan
+senang hati akan membantu Anda mengatasi tantangan apa pun yang Anda temui
+dalam perjalanan Rust Anda.

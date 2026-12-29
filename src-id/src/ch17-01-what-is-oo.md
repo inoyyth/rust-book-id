@@ -1,152 +1,164 @@
-## Characteristics of Object-Oriented Languages
+## Karakteristik Bahasa Berorientasi Objek
 
-There is no consensus in the programming community about what features a
-language must have to be considered object-oriented. Rust is influenced by many
-programming paradigms, including OOP; for example, we explored the features
-that came from functional programming in Chapter 13. Arguably, OOP languages
-share certain common characteristics, namely objects, encapsulation, and
-inheritance. Let’s look at what each of those characteristics means and whether
-Rust supports it.
+Tidak ada konsensus dalam komunitas pemrograman tentang fitur apa yang harus
+dimiliki suatu bahasa agar dianggap berorientasi objek. Rust dipengaruhi oleh
+banyak paradigma pemrograman, termasuk OOP; misalnya, kita telah menjelajahi
+fitur-fitur yang berasal dari pemrograman fungsional di Bab 13. Bisa dikatakan,
+bahasa OOP berbagi karakteristik umum tertentu, yaitu objek, enkapsulasi, dan
+pewarisan (*inheritance*). Mari kita lihat apa arti dari masing-masing
+karakteristik tersebut dan apakah Rust mendukungnya.
 
-### Objects Contain Data and Behavior
+### Objek Berisi Data dan Perilaku
 
-The book _Design Patterns: Elements of Reusable Object-Oriented Software_ by
-Erich Gamma, Richard Helm, Ralph Johnson, and John Vlissides (Addison-Wesley
-Professional, 1994), colloquially referred to as _The Gang of Four_ book, is a
-catalog of object-oriented design patterns. It defines OOP this way:
+Buku _Design Patterns: Elements of Reusable Object-Oriented Software_ oleh Erich
+Gamma, Richard Helm, Ralph Johnson, dan John Vlissides (Addison-Wesley
+Professional, 1994), yang dikenal luas sebagai buku _The Gang of Four_, adalah
+katalog pola desain berorientasi objek. Buku tersebut mendefinisikan OOP dengan
+cara ini:
 
-> Object-oriented programs are made up of objects. An _object_ packages both
-> data and the procedures that operate on that data. The procedures are
-> typically called _methods_ or _operations_.
+> Program berorientasi objek tersusun dari objek-objek. Sebuah _objek_ mengemas
+> data sekaligus prosedur yang beroperasi pada data tersebut. Prosedur-prosedur
+> itu biasanya disebut _method_ atau _operasi_.
 
-Using this definition, Rust is object-oriented: structs and enums have data,
-and `impl` blocks provide methods on structs and enums. Even though structs and
-enums with methods aren’t _called_ objects, they provide the same
-functionality, according to the Gang of Four’s definition of objects.
+Menggunakan definisi ini, Rust bersifat berorientasi objek: struct dan enum
+memiliki data, dan blok `impl` menyediakan method pada struct dan enum.
+Meskipun struct dan enum dengan method tidak _disebut_ objek, keduanya
+menyediakan fungsionalitas yang sama, menurut definisi objek dari Gang of
+Four.
 
-### Encapsulation that Hides Implementation Details
+### Enkapsulasi yang Menyembunyikan Detail Implementasi
 
-Another aspect commonly associated with OOP is the idea of _encapsulation_,
-which means that the implementation details of an object aren’t accessible to
-code using that object. Therefore, the only way to interact with an object is
-through its public API; code using the object shouldn’t be able to reach into
-the object’s internals and change data or behavior directly. This enables the
-programmer to change and refactor an object’s internals without needing to
-change the code that uses the object.
+Aspek lain yang umumnya dikaitkan dengan OOP adalah gagasan _enkapsulasi_, yang
+berarti bahwa detail implementasi suatu objek tidak dapat diakses oleh kode
+yang menggunakan objek tersebut. Oleh karena itu, satu-satunya cara untuk
+berinteraksi dengan suatu objek adalah melalui API publiknya; kode yang
+menggunakan objek seharusnya tidak dapat menjangkau bagian dalam objek dan
+mengubah data atau perilaku secara langsung. Hal ini memungkinkan pemrogram
+untuk mengubah dan memfaktorkan ulang bagian dalam objek tanpa perlu mengubah
+kode yang menggunakan objek tersebut.
 
-We discussed how to control encapsulation in Chapter 7: we can use the `pub`
-keyword to decide which modules, types, functions, and methods in our code
-should be public, and by default everything else is private. For example, we
-can define a struct `AveragedCollection` that has a field containing a vector
-of `i32` values. The struct can also have a field that contains the average of
-the values in the vector, meaning the average doesn’t have to be computed
-on demand whenever anyone needs it. In other words, `AveragedCollection` will
-cache the calculated average for us. Listing 17-1 has the definition of the
-`AveragedCollection` struct:
+Kita telah membahas cara mengontrol enkapsulasi di Bab 7: kita dapat
+menggunakan kata kunci `pub` untuk memutuskan modul, tipe, fungsi, dan method
+mana dalam kode kita yang harus bersifat publik, dan secara default semua hal
+lainnya bersifat privat. Sebagai contoh, kita dapat mendefinisikan struct
+`AveragedCollection` yang memiliki field berisi sebuah vector nilai `i32`.
+Struct ini juga dapat memiliki field yang berisi rata-rata dari nilai-nilai di
+dalam vector tersebut, artinya rata-rata tidak harus dihitung setiap kali
+seseorang membutuhkannya. Dengan kata lain, `AveragedCollection` akan
+menyinggahkan (*cache*) rata-rata yang telah dihitung untuk kita. Daftar 17-1
+memiliki definisi dari struct `AveragedCollection`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-01/src/lib.rs}}
 ```
 
-<span class="caption">Listing 17-1: An `AveragedCollection` struct that
-maintains a list of integers and the average of the items in the
-collection</span>
+<span class="caption">Daftar 17-1: Struct `AveragedCollection` yang mengelola
+daftar bilangan bulat dan rata-rata dari item-item dalam koleksi tersebut</span>
 
-The struct is marked `pub` so that other code can use it, but the fields within
-the struct remain private. This is important in this case because we want to
-ensure that whenever a value is added or removed from the list, the average is
-also updated. We do this by implementing `add`, `remove`, and `average` methods
-on the struct, as shown in Listing 17-2:
+Struct tersebut ditandai `pub` agar kode lain dapat menggunakannya, tetapi
+field-field di dalam struct tetap bersifat privat. Hal ini penting dalam kasus
+ini karena kita ingin memastikan bahwa setiap kali sebuah nilai ditambahkan atau
+dihapus dari daftar, rata-ratanya juga diperbarui. Kita melakukan ini dengan
+mengimplementasikan method `add`, `remove`, dan `average` pada struct tersebut,
+seperti yang ditunjukkan pada Daftar 17-2:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-02/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-2: Implementations of the public methods
-`add`, `remove`, and `average` on `AveragedCollection`</span>
+<span class="caption">Daftar 17-2: Implementasi method publik `add`, `remove`,
+dan `average` pada `AveragedCollection`</span>
 
-The public methods `add`, `remove`, and `average` are the only ways to access
-or modify data in an instance of `AveragedCollection`. When an item is added
-to `list` using the `add` method or removed using the `remove` method, the
-implementations of each call the private `update_average` method that handles
-updating the `average` field as well.
+Method publik `add`, `remove`, dan `average` adalah satu-satunya cara untuk
+mengakses atau memodifikasi data dalam sebuah instans `AveragedCollection`.
+Ketika sebuah item ditambahkan ke `list` menggunakan method `add` atau dihapus
+menggunakan method `remove`, implementasi masing-masing memanggil method privat
+`update_average` yang menangani pembaruan field `average` juga.
 
-We leave the `list` and `average` fields private so there is no way for
-external code to add or remove items to or from the `list` field directly;
-otherwise, the `average` field might become out of sync when the `list`
-changes. The `average` method returns the value in the `average` field,
-allowing external code to read the `average` but not modify it.
+Kita membiarkan field `list` dan `average` bersifat privat agar tidak ada cara
+bagi kode eksternal untuk menambahkan atau menghapus item ke atau dari field
+`list` secara langsung; jika tidak, field `average` bisa menjadi tidak sinkron
+ketika `list` berubah. Method `average` mengembalikan nilai pada field
+`average`, yang memungkinkan kode eksternal membaca `average` tetapi tidak
+memodifikasinya.
 
-Because we’ve encapsulated the implementation details of the struct
-`AveragedCollection`, we can easily change aspects, such as the data structure,
-in the future. For instance, we could use a `HashSet<i32>` instead of a
-`Vec<i32>` for the `list` field. As long as the signatures of the `add`,
-`remove`, and `average` public methods stay the same, code using
-`AveragedCollection` wouldn’t need to change. If we made `list` public instead,
-this wouldn’t necessarily be the case: `HashSet<i32>` and `Vec<i32>` have
-different methods for adding and removing items, so the external code would
-likely have to change if it were modifying `list` directly.
+Karena kita telah mengenkapsulasi detail implementasi struct
+`AveragedCollection`, kita dapat dengan mudah mengubah beberapa aspek, seperti
+struktur datanya, di masa mendatang. Misalnya, kita bisa menggunakan
+`HashSet<i32>` alih-alih `Vec<i32>` untuk field `list`. Selama signature dari
+method publik `add`, `remove`, dan `average` tetap sama, kode yang menggunakan
+`AveragedCollection` tidak perlu diubah. Jika kita membuat `list` bersifat
+publik, hal ini belum tentu berlaku: `HashSet<i32>` dan `Vec<i32>` memiliki
+method yang berbeda untuk menambahkan dan menghapus item, sehingga kode
+eksternal kemungkinan harus berubah jika memodifikasi `list` secara langsung.
 
-If encapsulation is a required aspect for a language to be considered
-object-oriented, then Rust meets that requirement. The option to use `pub` or
-not for different parts of code enables encapsulation of implementation details.
+Jika enkapsulasi merupakan aspek wajib agar suatu bahasa dianggap berorientasi
+objek, maka Rust memenuhi persyaratan tersebut. Opsi untuk menggunakan `pub`
+atau tidak untuk bagian kode yang berbeda memungkinkan enkapsulasi detail
+implementasi.
 
-### Inheritance as a Type System and as Code Sharing
+### Pewarisan sebagai Sistem Tipe dan sebagai Berbagi Kode
 
-_Inheritance_ is a mechanism whereby an object can inherit elements from
-another object’s definition, thus gaining the parent object’s data and behavior
-without you having to define them again.
+_Pewarisan_ (*inheritance*) adalah mekanisme di mana suatu objek dapat mewarisi
+elemen-elemen dari definisi objek lain, sehingga memperoleh data dan perilaku
+objek induk tanpa Anda harus mendefinisikannya lagi.
 
-If a language must have inheritance to be an object-oriented language, then
-Rust is not one. There is no way to define a struct that inherits the parent
-struct’s fields and method implementations without using a macro.
+Jika suatu bahasa harus memiliki pewarisan untuk menjadi bahasa berorientasi
+objek, maka Rust bukan salah satunya. Tidak ada cara untuk mendefinisikan
+struct yang mewarisi field dan implementasi method struct induk tanpa
+menggunakan makro.
 
-However, if you’re used to having inheritance in your programming toolbox, you
-can use other solutions in Rust, depending on your reason for reaching for
-inheritance in the first place.
+Namun, jika Anda terbiasa memiliki pewarisan di kotak perkakas pemrograman
+Anda, Anda dapat menggunakan solusi lain di Rust, bergantung pada alasan Anda
+menggunakan pewarisan sejak awal.
 
-You would choose inheritance for two main reasons. One is for reuse of code:
-you can implement particular behavior for one type, and inheritance enables you
-to reuse that implementation for a different type. You can do this in a limited
-way in Rust code using default trait method implementations, which you saw in
-Listing 10-14 when we added a default implementation of the `summarize` method
-on the `Summary` trait. Any type implementing the `Summary` trait would have
-the `summarize` method available on it without any further code. This is
-similar to a parent class having an implementation of a method and an
-inheriting child class also having the implementation of the method. We can
-also override the default implementation of the `summarize` method when we
-implement the `Summary` trait, which is similar to a child class overriding the
-implementation of a method inherited from a parent class.
+Anda biasanya memilih pewarisan karena dua alasan utama. Pertama adalah untuk
+penggunaan ulang kode: Anda dapat mengimplementasikan perilaku tertentu untuk
+satu tipe, dan pewarisan memungkinkan Anda menggunakan ulang implementasi
+tersebut untuk tipe yang berbeda. Anda dapat melakukan ini secara terbatas
+dalam kode Rust menggunakan implementasi method trait default, yang Anda lihat
+pada Daftar 10-14 saat kita menambahkan implementasi default dari method
+`summarize` pada trait `Summary`. Tipe apa pun yang mengimplementasikan trait
+`Summary` akan memiliki method `summarize` yang tersedia padanya tanpa kode
+tambahan apa pun. Ini mirip dengan kelas induk yang memiliki implementasi suatu
+method dan kelas anak yang mewarisinya juga memiliki implementasi method
+tersebut. Kita juga dapat menimpa (*override*) implementasi default method
+`summarize` saat kita mengimplementasikan trait `Summary`, yang mirip dengan
+kelas anak yang menimpa implementasi method yang diwarisi dari kelas induk.
 
-The other reason to use inheritance relates to the type system: to enable a
-child type to be used in the same places as the parent type. This is also
-called _polymorphism_, which means that you can substitute multiple objects for
-each other at runtime if they share certain characteristics.
+Alasan kedua untuk menggunakan pewarisan berkaitan dengan sistem tipe: untuk
+memungkinkan tipe anak digunakan di tempat yang sama dengan tipe induk. Ini
+juga disebut _polimorfisme_, yang berarti Anda dapat mengganti beberapa objek
+satu sama lain pada waktu berjalan (*runtime*) jika objek-objek tersebut
+berbagi karakteristik tertentu.
 
-> ### Polymorphism
+> ### Polimorfisme
 >
-> To many people, polymorphism is synonymous with inheritance. But it’s
-> actually a more general concept that refers to code that can work with data
-> of multiple types. For inheritance, those types are generally subclasses.
+> Bagi banyak orang, polimorfisme identik dengan pewarisan. Namun, sebenarnya
+> ini adalah konsep yang lebih umum yang merujuk pada kode yang dapat bekerja
+> dengan data dari berbagai tipe. Untuk pewarisan, tipe-tipe tersebut umumnya
+> adalah subkelas.
 >
-> Rust instead uses generics to abstract over different possible types and
-> trait bounds to impose constraints on what those types must provide. This is
-> sometimes called _bounded parametric polymorphism_.
+> Rust justru menggunakan generik untuk mengabstraksi berbagai tipe yang
+> mungkin ada dan trait bound untuk memaksakan batasan pada apa yang harus
+> disediakan oleh tipe-tipe tersebut. Ini terkadang disebut _polimorfisme
+> parametrik terbatas_ (*bounded parametric polymorphism*).
 
-Inheritance has recently fallen out of favor as a programming design solution
-in many programming languages because it’s often at risk of sharing more code
-than necessary. Subclasses shouldn’t always share all characteristics of their
-parent class but will do so with inheritance. This can make a program’s design
-less flexible. It also introduces the possibility of calling methods on
-subclasses that don’t make sense or that cause errors because the methods don’t
-apply to the subclass. In addition, some languages will only allow single
-inheritance (meaning a subclass can only inherit from one class), further
-restricting the flexibility of a program’s design.
+Pewarisan belakangan ini kurang disukai sebagai solusi desain pemrograman di
+banyak bahasa pemrograman karena sering kali berisiko berbagi lebih banyak kode
+daripada yang diperlukan. Subkelas tidak selalu seharusnya berbagi semua
+karakteristik kelas induknya, tetapi akan melakukannya dengan pewarisan. Hal
+ini dapat membuat desain program menjadi kurang fleksibel. Pewarisan juga
+memunculkan kemungkinan memanggil method pada subkelas yang tidak masuk akal
+atau menyebabkan kesalahan karena method tersebut tidak berlaku untuk subkelas.
+Selain itu, beberapa bahasa hanya mengizinkan pewarisan tunggal (artinya
+subkelas hanya dapat mewarisi dari satu kelas), yang semakin membatasi
+fleksibilitas desain program.
 
-For these reasons, Rust takes the different approach of using trait objects
-instead of inheritance. Let’s look at how trait objects enable polymorphism in
-Rust.
+Karena alasan-alasan ini, Rust mengambil pendekatan berbeda dengan menggunakan
+objek trait alih-alih pewarisan. Mari kita lihat bagaimana objek trait
+memungkinkan polimorfisme di Rust.

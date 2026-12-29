@@ -2,255 +2,280 @@
 
 <a id="the-match-control-flow-operator"></a>
 
-## The `match` Control Flow Construct
+## Konstruk Aliran Kontrol `match`
 
-Rust has an extremely powerful control flow construct called `match` that
-allows you to compare a value against a series of patterns and then execute
-code based on which pattern matches. Patterns can be made up of literal values,
-variable names, wildcards, and many other things; [Chapter
-18][ch18-00-patterns]<!-- ignore --> covers all the different kinds of patterns
-and what they do. The power of `match` comes from the expressiveness of the
-patterns and the fact that the compiler confirms that all possible cases are
-handled.
+Rust memiliki konstruk aliran kontrol yang sangat kuat bernama `match` yang
+memungkinkan Anda membandingkan sebuah nilai dengan serangkaian pola lalu
+mengeksekusi kode berdasarkan pola mana yang cocok. Pola dapat terdiri atas
+nilai literal, nama variabel, wildcard, dan banyak hal lainnya; [Bab
+18][ch18-00-patterns]<!-- ignore --> membahas berbagai jenis pola dan apa yang
+dilakukannya. Kekuatan `match` berasal dari daya ungkap pola serta fakta bahwa
+kompiler memastikan semua kemungkinan kasus telah ditangani.
 
-Think of a `match` expression as being like a coin-sorting machine: coins slide
-down a track with variously sized holes along it, and each coin falls through
-the first hole it encounters that it fits into. In the same way, values go
-through each pattern in a `match`, and at the first pattern the value “fits,”
-the value falls into the associated code block to be used during execution.
+Bayangkan ekspresi `match` seperti mesin penyortir koin: koin-koin meluncur
+menuruni jalur dengan lubang-lubang berukuran berbeda di sepanjang jalurnya,
+dan setiap koin jatuh melalui lubang pertama yang ditemuinya yang sesuai
+dengan ukurannya. Dengan cara yang sama, nilai melewati setiap pola dalam
+`match`, dan pada pola pertama di mana nilai tersebut “cocok,” nilai itu masuk
+ke blok kode yang terkait untuk digunakan selama eksekusi.
 
-Speaking of coins, let’s use them as an example using `match`! We can write a
-function that takes an unknown US coin and, in a similar way as the counting
-machine, determines which coin it is and returns its value in cents, as shown
-in Listing 6-3.
+Bicara soal koin, mari kita jadikan koin sebagai contoh penggunaan `match`!
+Kita dapat menulis sebuah fungsi yang menerima koin AS yang tidak diketahui
+dan, dengan cara yang mirip seperti mesin penghitung tersebut, menentukan koin
+apakah itu serta mengembalikan nilainya dalam sen, seperti yang ditunjukkan
+pada Daftar 6-3.
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-03/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 6-3: An enum and a `match` expression that has
-the variants of the enum as its patterns</span>
+<span class="caption">Daftar 6-3: Sebuah enum dan ekspresi `match` yang
+memiliki varian-varian enum tersebut sebagai polanya</span>
 
-Let’s break down the `match` in the `value_in_cents` function. First we list
-the `match` keyword followed by an expression, which in this case is the value
-`coin`. This seems very similar to a conditional expression used with `if`, but
-there’s a big difference: with `if`, the condition needs to evaluate to a
-Boolean value, but here it can be any type. The type of `coin` in this example
-is the `Coin` enum that we defined on the first line.
+Mari kita uraikan `match` dalam fungsi `value_in_cents`. Pertama, kita
+menuliskan kata kunci `match` diikuti oleh sebuah ekspresi, yang dalam kasus
+ini adalah nilai `coin`. Ini terlihat sangat mirip dengan ekspresi kondisional
+yang digunakan bersama `if`, tetapi ada perbedaan besar: pada `if`, kondisinya
+harus mengevaluasi ke nilai Boolean, sedangkan di sini ekspresinya bisa
+bertipe apa saja. Tipe `coin` dalam contoh ini adalah enum `Coin` yang kita
+definisikan pada baris pertama.
 
-Next are the `match` arms. An arm has two parts: a pattern and some code. The
-first arm here has a pattern that is the value `Coin::Penny` and then the `=>`
-operator that separates the pattern and the code to run. The code in this case
-is just the value `1`. Each arm is separated from the next with a comma.
+Berikutnya adalah lengan-lengan (_arms_) `match`. Sebuah lengan memiliki dua
+bagian: sebuah pola dan beberapa kode. Lengan pertama di sini memiliki pola
+berupa nilai `Coin::Penny` dan kemudian operator `=>` yang memisahkan pola dari
+kode yang akan dijalankan. Kode dalam kasus ini hanyalah nilai `1`. Setiap
+lengan dipisahkan dari lengan berikutnya dengan koma.
 
-When the `match` expression executes, it compares the resultant value against
-the pattern of each arm, in order. If a pattern matches the value, the code
-associated with that pattern is executed. If that pattern doesn’t match the
-value, execution continues to the next arm, much as in a coin-sorting machine.
-We can have as many arms as we need: in Listing 6-3, our `match` has four arms.
+Ketika ekspresi `match` dieksekusi, ia membandingkan nilai yang dihasilkan
+dengan pola dari setiap lengan secara berurutan. Jika sebuah pola cocok dengan
+nilai tersebut, kode yang terkait dengan pola itu dieksekusi. Jika pola itu
+tidak cocok dengan nilainya, eksekusi berlanjut ke lengan berikutnya, persis
+seperti dalam mesin penyortir koin. Kita dapat memiliki sebanyak mungkin lengan
+yang kita butuhkan: pada Daftar 6-3, `match` kita memiliki empat lengan.
 
-The code associated with each arm is an expression, and the resultant value of
-the expression in the matching arm is the value that gets returned for the
-entire `match` expression.
+Kode yang terkait dengan setiap lengan adalah sebuah ekspresi, dan nilai hasil
+dari ekspresi pada lengan yang cocok merupakan nilai yang dikembalikan untuk
+keseluruhan ekspresi `match`.
 
-We don’t typically use curly brackets if the match arm code is short, as it is
-in Listing 6-3 where each arm just returns a value. If you want to run multiple
-lines of code in a match arm, you must use curly brackets, and the comma
-following the arm is then optional. For example, the following code prints
-“Lucky penny!” every time the method is called with a `Coin::Penny`, but still
-returns the last value of the block, `1`:
+Biasanya kita tidak menggunakan tanda kurung kurawal jika kode lengan match
+singkat, seperti pada Daftar 6-3 di mana setiap lengan hanya mengembalikan
+sebuah nilai. Jika Anda ingin menjalankan beberapa baris kode dalam sebuah
+lengan match, Anda harus menggunakan tanda kurung kurawal, dan koma setelah
+lengan tersebut menjadi opsional. Misalnya, kode berikut mencetak “Lucky penny!”
+setiap kali method tersebut dipanggil dengan `Coin::Penny`, tetapi tetap
+mengembalikan nilai terakhir dari blok tersebut, yaitu `1`:
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-08-match-arm-multiple-lines/src/main.rs:here}}
 ```
 
-### Patterns That Bind to Values
+### Pola yang Mengikat ke Nilai
 
-Another useful feature of match arms is that they can bind to the parts of the
-values that match the pattern. This is how we can extract values out of enum
-variants.
+Fitur lain yang berguna dari lengan match adalah bahwa lengan match dapat
+mengikat ke bagian-bagian nilai yang cocok dengan pola. Inilah cara kita
+mengekstrak nilai dari varian enum.
 
-As an example, let’s change one of our enum variants to hold data inside it.
-From 1999 through 2008, the United States minted quarters with different
-designs for each of the 50 states on one side. No other coins got state
-designs, so only quarters have this extra value. We can add this information to
-our `enum` by changing the `Quarter` variant to include a `UsState` value
-stored inside it, which we’ve done in Listing 6-4.
+Sebagai contoh, mari kita ubah salah satu varian enum kita untuk menyimpan data
+di dalamnya. Dari tahun 1999 hingga 2008, Amerika Serikat mencetak koin quarter
+dengan desain berbeda untuk masing-masing dari 50 negara bagian di salah satu
+sisinya. Tidak ada koin lain yang memiliki desain negara bagian, jadi hanya
+quarter yang memiliki nilai tambahan ini. Kita dapat menambahkan informasi ini
+ke `enum` kita dengan mengubah varian `Quarter` agar menyertakan nilai
+`UsState` yang disimpan di dalamnya, seperti yang telah kita lakukan pada
+Daftar 6-4.
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-04/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 6-4: A `Coin` enum in which the `Quarter` variant
-also holds a `UsState` value</span>
+<span class="caption">Daftar 6-4: Enum `Coin` di mana varian `Quarter` juga
+menyimpan nilai `UsState`</span>
 
-Let’s imagine that a friend is trying to collect all 50 state quarters. While
-we sort our loose change by coin type, we’ll also call out the name of the
-state associated with each quarter so that if it’s one our friend doesn’t have,
-they can add it to their collection.
+Mari kita bayangkan seorang teman sedang mencoba mengoleksi koin quarter dari
+ke-50 negara bagian. Sambil menyortir uang receh berdasarkan jenis koinnya,
+kita juga akan menyebutkan nama negara bagian yang terkait dengan setiap
+quarter sehingga jika teman kita belum memilikinya, ia dapat menambahkannya ke
+koleksinya.
 
-In the match expression for this code, we add a variable called `state` to the
-pattern that matches values of the variant `Coin::Quarter`. When a
-`Coin::Quarter` matches, the `state` variable will bind to the value of that
-quarter’s state. Then we can use `state` in the code for that arm, like so:
+Dalam ekspresi match untuk kode ini, kita menambahkan variabel bernama `state`
+pada pola yang mencocokkan nilai varian `Coin::Quarter`. Ketika
+`Coin::Quarter` cocok, variabel `state` akan terikat ke nilai negara bagian
+dari quarter tersebut. Kemudian kita dapat menggunakan `state` dalam kode untuk
+lengan tersebut, seperti ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-09-variable-in-pattern/src/main.rs:here}}
 ```
 
-If we were to call `value_in_cents(Coin::Quarter(UsState::Alaska))`, `coin`
-would be `Coin::Quarter(UsState::Alaska)`. When we compare that value with each
-of the match arms, none of them match until we reach `Coin::Quarter(state)`. At
-that point, the binding for `state` will be the value `UsState::Alaska`. We can
-then use that binding in the `println!` expression, thus getting the inner
-state value out of the `Coin` enum variant for `Quarter`.
+Jika kita memanggil `value_in_cents(Coin::Quarter(UsState::Alaska))`, `coin`
+akan bernilai `Coin::Quarter(UsState::Alaska)`. Ketika kita membandingkan nilai
+tersebut dengan setiap lengan match, tidak ada yang cocok sampai kita mencapai
+`Coin::Quarter(state)`. Pada titik itu, pengikatan untuk `state` akan bernilai
+`UsState::Alaska`. Kita kemudian dapat menggunakan pengikatan tersebut dalam
+ekspresi `println!`, sehingga berhasil mendapatkan nilai negara bagian di dalam
+varian enum `Coin` untuk `Quarter`.
 
-### Matching with `Option<T>`
+### Mencocokkan dengan `Option<T>`
 
-In the previous section, we wanted to get the inner `T` value out of the `Some`
-case when using `Option<T>`; we can also handle `Option<T>` using `match`, as
-we did with the `Coin` enum! Instead of comparing coins, we’ll compare the
-variants of `Option<T>`, but the way the `match` expression works remains the
-same.
+Pada bagian sebelumnya, kita ingin mengeluarkan nilai `T` di dalam kasus `Some`
+saat menggunakan `Option<T>`; kita juga dapat menangani `Option<T>` menggunakan
+`match`, seperti yang kita lakukan dengan enum `Coin`! Alih-alih membandingkan
+koin, kita akan membandingkan varian-varian `Option<T>`, tetapi cara kerja
+ekspresi `match` tetap sama.
 
-Let’s say we want to write a function that takes an `Option<i32>` and, if
-there’s a value inside, adds 1 to that value. If there isn’t a value inside,
-the function should return the `None` value and not attempt to perform any
-operations.
+Misalkan kita ingin menulis sebuah fungsi yang menerima `Option<i32>` dan, jika
+ada nilai di dalamnya, menambahkan 1 ke nilai tersebut. Jika tidak ada nilai
+di dalamnya, fungsi tersebut harus mengembalikan nilai `None` dan tidak mencoba
+melakukan operasi apa pun.
 
-This function is very easy to write, thanks to `match`, and will look like
-Listing 6-5.
+Fungsi ini sangat mudah ditulis, berkat `match`, dan akan terlihat seperti
+Daftar 6-5.
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-05/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 6-5: A function that uses a `match` expression on
-an `Option<i32>`</span>
+<span class="caption">Daftar 6-5: Fungsi yang menggunakan ekspresi `match` pada
+sebuah `Option<i32>`</span>
 
-Let’s examine the first execution of `plus_one` in more detail. When we call
-`plus_one(five)`, the variable `x` in the body of `plus_one` will have the
-value `Some(5)`. We then compare that against each match arm:
+Mari kita telaah eksekusi pertama dari `plus_one` secara lebih rinci. Ketika
+kita memanggil `plus_one(five)`, variabel `x` di dalam badan `plus_one` akan
+memiliki nilai `Some(5)`. Kita kemudian membandingkannya dengan setiap lengan
+match:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-05/src/main.rs:first_arm}}
 ```
 
-The `Some(5)` value doesn’t match the pattern `None`, so we continue to the
-next arm:
+Nilai `Some(5)` tidak cocok dengan pola `None`, jadi kita lanjut ke lengan
+berikutnya:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-05/src/main.rs:second_arm}}
 ```
 
-Does `Some(5)` match `Some(i)`? It does! We have the same variant. The `i`
-binds to the value contained in `Some`, so `i` takes the value `5`. The code in
-the match arm is then executed, so we add 1 to the value of `i` and create a
-new `Some` value with our total `6` inside.
+Apakah `Some(5)` cocok dengan `Some(i)`? Cocok! Kita memiliki varian yang sama.
+`i` terikat ke nilai yang terkandung dalam `Some`, sehingga `i` mengambil nilai
+`5`. Kode di dalam lengan match tersebut kemudian dieksekusi, sehingga kita
+menambahkan 1 ke nilai `i` dan membuat nilai `Some` baru dengan jumlah total
+`6` di dalamnya.
 
-Now let’s consider the second call of `plus_one` in Listing 6-5, where `x` is
-`None`. We enter the `match` and compare to the first arm:
+Sekarang mari kita lihat pemanggilan kedua dari `plus_one` pada Daftar 6-5, di
+mana `x` adalah `None`. Kita masuk ke `match` dan membandingkannya dengan lengan
+pertama:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/listing-06-05/src/main.rs:first_arm}}
 ```
 
-It matches! There’s no value to add to, so the program stops and returns the
-`None` value on the right side of `=>`. Because the first arm matched, no other
-arms are compared.
+Cocok! Tidak ada nilai yang bisa ditambahkan, sehingga program berhenti dan
+mengembalikan nilai `None` di sisi kanan `=>`. Karena lengan pertama sudah
+cocok, tidak ada lengan lain yang dibandingkan.
 
-Combining `match` and enums is useful in many situations. You’ll see this
-pattern a lot in Rust code: `match` against an enum, bind a variable to the
-data inside, and then execute code based on it. It’s a bit tricky at first, but
-once you get used to it, you’ll wish you had it in all languages. It’s
-consistently a user favorite.
+Menggabungkan `match` dan enum berguna dalam banyak situasi. Anda akan sering
+melihat pola ini dalam kode Rust: melakukan `match` terhadap enum, mengikat
+variabel ke data di dalamnya, lalu mengeksekusi kode berdasarkan data tersebut.
+Awalnya mungkin terasa agak rumit, tetapi begitu terbiasa, Anda akan berharap
+fitur ini ada di semua bahasa pemrograman. Ini secara konsisten menjadi
+favorit pengguna.
 
-### Matches Are Exhaustive
+### Match Bersifat Menyeluruh (_Exhaustive_)
 
-There’s one other aspect of `match` we need to discuss: the arms’ patterns must
-cover all possibilities. Consider this version of our `plus_one` function,
-which has a bug and won’t compile:
+Ada satu aspek lain dari `match` yang perlu kita bahas: pola pada lengan-lengan
+harus mencakup semua kemungkinan. Pertimbangkan versi fungsi `plus_one` kita
+berikut ini, yang memiliki bug dan tidak akan terkompilasi:
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-10-non-exhaustive-match/src/main.rs:here}}
 ```
 
-We didn’t handle the `None` case, so this code will cause a bug. Luckily, it’s
-a bug Rust knows how to catch. If we try to compile this code, we’ll get this
-error:
+Kita tidak menangani kasus `None`, sehingga kode ini akan menyebabkan bug.
+Untungnya, ini adalah bug yang diketahui Rust cara menangkapnya. Jika kita
+mencoba mengompilasi kode ini, kita akan mendapatkan kesalahan berikut:
 
 ```console
 {{#include ../../listings/ch06-enums-and-pattern-matching/no-listing-10-non-exhaustive-match/output.txt}}
 ```
 
-Rust knows that we didn’t cover every possible case, and even knows which
-pattern we forgot! Matches in Rust are _exhaustive_: we must exhaust every last
-possibility in order for the code to be valid. Especially in the case of
-`Option<T>`, when Rust prevents us from forgetting to explicitly handle the
-`None` case, it protects us from assuming that we have a value when we might
-have null, thus making the billion-dollar mistake discussed earlier impossible.
+Rust mengetahui bahwa kita tidak mencakup setiap kasus yang mungkin, dan bahkan
+mengetahui pola mana yang kita lupakan! Match di Rust bersifat menyeluruh
+(_exhaustive_): kita harus menghabiskan setiap kemungkinan terakhir agar kode
+menjadi valid. Khususnya dalam kasus `Option<T>`, ketika Rust mencegah kita
+lupa menangani kasus `None` secara eksplisit, ia melindungi kita dari asumsi
+bahwa kita memiliki nilai padahal mungkin saja kita memiliki null, sehingga
+kesalahan bernilai satu miliar dolar yang dibahas sebelumnya menjadi mustahil
+terjadi.
 
-### Catch-all Patterns and the `_` Placeholder
+### Pola Penangkap Semua (_Catch-all_) dan Placeholder `_`
 
-Using enums, we can also take special actions for a few particular values, but
-for all other values take one default action. Imagine we’re implementing a game
-where, if you roll a 3 on a dice roll, your player doesn’t move, but instead
-gets a new fancy hat. If you roll a 7, your player loses a fancy hat. For all
-other values, your player moves that number of spaces on the game board. Here’s
-a `match` that implements that logic, with the result of the dice roll
-hardcoded rather than a random value, and all other logic represented by
-functions without bodies because actually implementing them is out of scope for
-this example:
+Dengan menggunakan enum, kita juga dapat mengambil tindakan khusus untuk
+beberapa nilai tertentu, tetapi untuk semua nilai lainnya mengambil satu
+tindakan default. Bayangkan kita sedang mengimplementasikan sebuah permainan di
+mana, jika Anda melempar dadu dan mendapat angka 3, pemain Anda tidak bergerak,
+melainkan mendapatkan topi mewah baru. Jika Anda mendapat angka 7, pemain Anda
+kehilangan topi mewah. Untuk semua nilai lainnya, pemain Anda bergerak sebanyak
+jumlah petak tersebut di papan permainan. Berikut adalah `match` yang
+mengimplementasikan logika tersebut, dengan hasil lemparan dadu ditulis tetap
+alih-alih nilai acak, dan semua logika lain direpresentasikan oleh fungsi tanpa
+badan karena implementasi sebenarnya berada di luar cakupan contoh ini:
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-15-binding-catchall/src/main.rs:here}}
 ```
 
-For the first two arms, the patterns are the literal values `3` and `7`. For
-the last arm that covers every other possible value, the pattern is the
-variable we’ve chosen to name `other`. The code that runs for the `other` arm
-uses the variable by passing it to the `move_player` function.
+Untuk dua lengan pertama, polanya adalah nilai literal `3` dan `7`. Untuk
+lengan terakhir yang mencakup setiap nilai lain yang mungkin, polanya adalah
+variabel yang kita pilih bernama `other`. Kode yang berjalan untuk lengan
+`other` menggunakan variabel tersebut dengan meneruskannya ke fungsi
+`move_player`.
 
-This code compiles, even though we haven’t listed all the possible values a
-`u8` can have, because the last pattern will match all values not specifically
-listed. This catch-all pattern meets the requirement that `match` must be
-exhaustive. Note that we have to put the catch-all arm last because the
-patterns are evaluated in order. If we put the catch-all arm earlier, the other
-arms would never run, so Rust will warn us if we add arms after a catch-all!
+Kode ini terkompilasi, meskipun kita belum mencantumkan semua kemungkinan
+nilai yang dapat dimiliki `u8`, karena pola terakhir akan mencocokkan semua
+nilai yang tidak tercantum secara spesifik. Pola penangkap semua (_catch-all_)
+ini memenuhi persyaratan bahwa `match` harus bersifat menyeluruh. Perhatikan
+bahwa kita harus menempatkan lengan catch-all di bagian terakhir karena pola
+dievaluasi secara berurutan. Jika kita menempatkan lengan catch-all lebih awal,
+lengan-lengan lainnya tidak akan pernah berjalan, sehingga Rust akan memberi
+peringatan jika kita menambahkan lengan setelah catch-all!
 
-Rust also has a pattern we can use when we want a catch-all but don’t want to
-_use_ the value in the catch-all pattern: `_` is a special pattern that matches
-any value and does not bind to that value. This tells Rust we aren’t going to
-use the value, so Rust won’t warn us about an unused variable.
+Rust juga memiliki pola yang dapat kita gunakan ketika kita menginginkan
+catch-all tetapi tidak ingin _menggunakan_ nilai dalam pola catch-all tersebut:
+`_` adalah pola khusus yang cocok dengan nilai apa pun dan tidak mengikat ke
+nilai tersebut. Ini memberi tahu Rust bahwa kita tidak akan menggunakan
+nilainya, sehingga Rust tidak akan memberi peringatan tentang variabel yang
+tidak digunakan.
 
-Let’s change the rules of the game: now, if you roll anything other than a 3 or
-a 7, you must roll again. We no longer need to use the catch-all value, so we
-can change our code to use `_` instead of the variable named `other`:
+Mari kita ubah aturan permainan: sekarang, jika Anda melempar apa pun selain 3
+atau 7, Anda harus melempar dadu lagi. Kita tidak lagi perlu menggunakan nilai
+catch-all tersebut, sehingga kita dapat mengubah kode kita untuk menggunakan
+`_` alih-alih variabel bernama `other`:
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-16-underscore-catchall/src/main.rs:here}}
 ```
 
-This example also meets the exhaustiveness requirement because we’re explicitly
-ignoring all other values in the last arm; we haven’t forgotten anything.
+Contoh ini juga memenuhi persyaratan menyeluruh karena kita secara eksplisit
+mengabaikan semua nilai lainnya di lengan terakhir; kita tidak melupakan apa
+pun.
 
-Finally, we’ll change the rules of the game one more time so that nothing else
-happens on your turn if you roll anything other than a 3 or a 7. We can express
-that by using the unit value (the empty tuple type we mentioned in [“The Tuple
-Type”][tuples]<!-- ignore --> section) as the code that goes with the `_` arm:
+Terakhir, kita akan mengubah aturan permainan sekali lagi sehingga tidak ada
+hal lain yang terjadi pada giliran Anda jika Anda melempar apa pun selain 3
+atau 7. Kita dapat menyatakannya dengan menggunakan nilai unit (tipe tuple
+kosong yang kita sebutkan di bagian [“Tipe Tuple”][tuples]<!-- ignore -->)
+sebagai kode yang menyertai lengan `_`:
 
 ```rust
 {{#rustdoc_include ../../listings/ch06-enums-and-pattern-matching/no-listing-17-underscore-unit/src/main.rs:here}}
 ```
 
-Here, we’re telling Rust explicitly that we aren’t going to use any other value
-that doesn’t match a pattern in an earlier arm, and we don’t want to run any
-code in this case.
+Di sini, kita memberi tahu Rust secara eksplisit bahwa kita tidak akan
+menggunakan nilai lain apa pun yang tidak cocok dengan pola di lengan
+sebelumnya, dan kita tidak ingin menjalankan kode apa pun dalam kasus ini.
 
-There’s more about patterns and matching that we’ll cover in [Chapter
-18][ch18-00-patterns]<!-- ignore -->. For now, we’re going to move on to the
-`if let` syntax, which can be useful in situations where the `match` expression
-is a bit wordy.
+Masih ada lagi tentang pola dan pencocokan yang akan kita bahas di [Bab
+18][ch18-00-patterns]<!-- ignore -->. Untuk saat ini, kita akan beralih ke
+sintaks `if let`, yang dapat berguna dalam situasi di mana ekspresi `match`
+terasa agak terlalu panjang.
 
-[tuples]: ch03-02-data-types.html#the-tuple-type
+[tuples]: ch03-02-data-types.html#tipe-tuple
 [ch18-00-patterns]: ch18-00-patterns.html

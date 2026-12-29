@@ -1,240 +1,258 @@
-## Turning Our Single-Threaded Server into a Multithreaded Server
+## Mengubah Server Single-Threaded ke Server Multithreaded
 
-Right now, the server will process each request in turn, meaning it won’t
-process a second connection until the first is finished processing. If the
-server received more and more requests, this serial execution would be less and
-less optimal. If the server receives a request that takes a long time to
-process, subsequent requests will have to wait until the long request is
-finished, even if the new requests can be processed quickly. We’ll need to fix
-this, but first, we’ll look at the problem in action.
+Saat ini, server akan memproses setiap permintaan secara bergiliran, artinya
+server tidak akan memproses koneksi kedua sampai koneksi pertama selesai
+diproses. Jika server menerima semakin banyak permintaan, eksekusi berurutan
+ini akan menjadi semakin tidak optimal. Jika server menerima permintaan yang
+membutuhkan waktu lama untuk diproses, permintaan berikutnya harus menunggu
+sampai permintaan yang lama tersebut selesai, meskipun permintaan baru tersebut
+dapat diproses dengan cepat. Kita perlu memperbaiki hal ini, tetapi pertama-tama,
+mari kita lihat masalah ini secara langsung.
 
-### Simulating a Slow Request in the Current Server Implementation
+### Menyimulasikan Permintaan Lambat pada Implementasi Server Saat Ini
 
-We’ll look at how a slow-processing request can affect other requests made to
-our current server implementation. Listing 20-10 implements handling a request
-to _/sleep_ with a simulated slow response that will cause the server to sleep
-for 5 seconds before responding.
+Kita akan melihat bagaimana permintaan yang pemrosesannya lambat dapat
+memengaruhi permintaan lain yang dibuat ke implementasi server kita saat ini.
+Daftar 20-10 mengimplementasikan penanganan permintaan ke _/sleep_ dengan respons
+lambat yang disimulasikan yang akan menyebabkan server tidur selama 5 detik
+sebelum merespons.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-10/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-10: Simulating a slow request by sleeping for
-5 seconds</span>
+<span class="caption">Daftar 20-10: Menyimulasikan permintaan lambat dengan
+tidur selama 5 detik</span>
 
-We switched from `if` to `match` now that we have three cases. We need to
-explicitly match on a slice of `request_line` to pattern match against the
-string literal values; `match` doesn’t do automatic referencing and
-dereferencing like the equality method does.
+Kita beralih dari `if` ke `match` sekarang karena kita memiliki tiga kasus. Kita
+perlu mencocokkan secara eksplisit pada sebuah slice dari `request_line` untuk
+melakukan pencocokan pola terhadap nilai literal string; `match` tidak
+melakukan referencing dan dereferencing otomatis seperti yang dilakukan method
+kesetaraan.
 
-The first arm is the same as the `if` block from Listing 20-9. The second arm
-matches a request to _/sleep_. When that request is received, the server will
-sleep for 5 seconds before rendering the successful HTML page. The third arm is
-the same as the `else` block from Listing 20-9.
+Lengan pertama sama dengan blok `if` dari Daftar 20-9. Lengan kedua cocok
+dengan permintaan ke _/sleep_. Ketika permintaan itu diterima, server akan
+tidur selama 5 detik sebelum merender halaman HTML yang berhasil. Lengan ketiga
+sama dengan blok `else` dari Daftar 20-9.
 
-You can see how primitive our server is: real libraries would handle the
-recognition of multiple requests in a much less verbose way!
+Anda dapat melihat betapa primitifnya server kita: pustaka yang sesungguhnya akan
+menangani pengenalan beberapa permintaan dengan cara yang jauh lebih ringkas!
 
-Start the server using `cargo run`. Then open two browser windows: one for
-*http://127.0.0.1:7878/* and the other for *http://127.0.0.1:7878/sleep*. If
-you enter the _/_ URI a few times, as before, you’ll see it respond quickly.
-But if you enter _/sleep_ and then load _/_, you’ll see that _/_ waits until
-`sleep` has slept for its full 5 seconds before loading.
+Mulai server menggunakan `cargo run`. Lalu buka dua jendela peramban: satu
+untuk *http://127.0.0.1:7878/* dan yang lainnya untuk
+*http://127.0.0.1:7878/sleep*. Jika Anda memasukkan URI _/_ beberapa kali,
+seperti sebelumnya, Anda akan melihatnya merespons dengan cepat. Tetapi jika
+Anda memasukkan _/sleep_ lalu memuat _/_, Anda akan melihat bahwa _/_ menunggu
+hingga `sleep` selesai tidur selama 5 detik penuh sebelum dimuat.
 
-There are multiple techniques we could use to avoid requests backing up behind
-a slow request; the one we’ll implement is a thread pool.
+Ada beberapa teknik yang dapat kita gunakan untuk menghindari penumpukan
+permintaan di belakang permintaan yang lambat; teknik yang akan kita
+implementasikan adalah thread pool.
 
-### Improving Throughput with a Thread Pool
+### Meningkatkan Throughput dengan Thread Pool
 
-A _thread pool_ is a group of spawned threads that are waiting and ready to
-handle a task. When the program receives a new task, it assigns one of the
-threads in the pool to the task, and that thread will process the task. The
-remaining threads in the pool are available to handle any other tasks that come
-in while the first thread is processing. When the first thread is done
-processing its task, it’s returned to the pool of idle threads, ready to handle
-a new task. A thread pool allows you to process connections concurrently,
-increasing the throughput of your server.
+_Thread pool_ adalah sekelompok thread yang telah dibuat (_spawned_) yang
+sedang menunggu dan siap menangani suatu tugas. Ketika program menerima tugas
+baru, program menugaskan salah satu thread dalam pool untuk tugas tersebut, dan
+thread itu akan memproses tugas tersebut. Thread yang tersisa di dalam pool
+tersedia untuk menangani tugas lain yang masuk saat thread pertama sedang
+memproses. Ketika thread pertama selesai memproses tugasnya, ia dikembalikan ke
+pool thread yang menganggur, siap menangani tugas baru. Thread pool
+memungkinkan Anda memproses koneksi secara konkuren, meningkatkan throughput
+server Anda.
 
-We’ll limit the number of threads in the pool to a small number to protect us
-from Denial of Service (DoS) attacks; if we had our program create a new thread
-for each request as it came in, someone making 10 million requests to our
-server could create havoc by using up all our server’s resources and grinding
-the processing of requests to a halt.
+Kita akan membatasi jumlah thread dalam pool ke jumlah yang kecil untuk
+melindungi kita dari serangan Denial of Service (DoS); jika kita membuat program
+kita membuat thread baru untuk setiap permintaan yang masuk, seseorang yang
+membuat 10 juta permintaan ke server kita dapat membuat kekacauan dengan
+menghabiskan seluruh sumber daya server kita dan menghentikan pemrosesan
+permintaan sama sekali.
 
-Rather than spawning unlimited threads, then, we’ll have a fixed number of
-threads waiting in the pool. Requests that come in are sent to the pool for
-processing. The pool will maintain a queue of incoming requests. Each of the
-threads in the pool will pop off a request from this queue, handle the request,
-and then ask the queue for another request. With this design, we can process up
-to `N` requests concurrently, where `N` is the number of threads. If each
-thread is responding to a long-running request, subsequent requests can still
-back up in the queue, but we’ve increased the number of long-running requests
-we can handle before reaching that point.
+Oleh karena itu, alih-alih membuat thread tanpa batas, kita akan memiliki
+sejumlah tetap thread yang menunggu di dalam pool. Permintaan yang masuk dikirim
+ke pool untuk diproses. Pool akan memelihara antrean permintaan yang masuk.
+Setiap thread di dalam pool akan mengambil satu permintaan dari antrean ini,
+menangani permintaan tersebut, lalu meminta permintaan lain dari antrean. Dengan
+desain ini, kita dapat memproses hingga `N` permintaan secara konkuren, di mana
+`N` adalah jumlah thread. Jika setiap thread sedang merespons permintaan yang
+berjalan lama, permintaan berikutnya masih dapat menumpuk di antrean, tetapi
+kita telah meningkatkan jumlah permintaan berjalan lama yang dapat kita tangani
+sebelum mencapai titik tersebut.
 
-This technique is just one of many ways to improve the throughput of a web
-server. Other options you might explore are the _fork/join model_, the
-_single-threaded async I/O model_, or the _multi-threaded async I/O model_. If
-you’re interested in this topic, you can read more about other solutions and
-try to implement them; with a low-level language like Rust, all of these
-options are possible.
+Teknik ini hanyalah salah satu dari banyak cara untuk meningkatkan throughput
+server web. Pilihan lain yang dapat Anda jelajahi adalah _model fork/join_,
+_model async I/O single-threaded_, atau _model async I/O multi-threaded_. Jika
+Anda tertarik dengan topik ini, Anda dapat membaca lebih lanjut tentang solusi
+lain dan mencoba mengimplementasikannya; dengan bahasa tingkat rendah seperti
+Rust, semua pilihan ini dimungkinkan.
 
-Before we begin implementing a thread pool, let’s talk about what using the
-pool should look like. When you’re trying to design code, writing the client
-interface first can help guide your design. Write the API of the code so it’s
-structured in the way you want to call it; then implement the functionality
-within that structure rather than implementing the functionality and then
-designing the public API.
+Sebelum kita mulai mengimplementasikan thread pool, mari kita bicarakan seperti
+apa seharusnya penggunaan pool tersebut. Saat Anda mencoba merancang kode,
+menulis antarmuka client terlebih dahulu dapat membantu memandu desain Anda.
+Tulis API dari kode agar terstruktur sesuai dengan cara Anda ingin memanggilnya;
+lalu implementasikan fungsionalitas di dalam struktur tersebut alih-alih
+mengimplementasikan fungsionalitas lalu merancang API publiknya.
 
-Similar to how we used test-driven development in the project in Chapter 12,
-we’ll use compiler-driven development here. We’ll write the code that calls the
-functions we want, and then we’ll look at errors from the compiler to determine
-what we should change next to get the code to work. Before we do that, however,
-we’ll explore the technique we’re not going to use as a starting point.
+Mirip dengan cara kita menggunakan pengembangan berbasis tes (_test-driven
+development_) pada proyek di Bab 12, kita akan menggunakan pengembangan berbasis
+kompiler (_compiler-driven development_) di sini. Kita akan menulis kode yang
+memanggil fungsi-fungsi yang kita inginkan, lalu kita akan melihat kesalahan
+dari kompiler untuk menentukan apa yang harus kita ubah selanjutnya agar kode
+dapat bekerja. Namun sebelum melakukannya, kita akan mengeksplorasi teknik yang
+tidak akan kita gunakan sebagai titik awal.
 
 <!-- Old headings. Do not remove or links may break. -->
 
 <a id="code-structure-if-we-could-spawn-a-thread-for-each-request"></a>
 
-#### Spawning a Thread for Each Request
+#### Membuat Thread untuk Setiap Permintaan
 
-First, let’s explore how our code might look if it did create a new thread for
-every connection. As mentioned earlier, this isn’t our final plan due to the
-problems with potentially spawning an unlimited number of threads, but it is a
-starting point to get a working multithreaded server first. Then we’ll add the
-thread pool as an improvement, and contrasting the two solutions will be
-easier. Listing 20-11 shows the changes to make to `main` to spawn a new thread
-to handle each stream within the `for` loop.
+Pertama, mari kita jelajahi bagaimana tampilan kode kita jika memang membuat
+thread baru untuk setiap koneksi. Seperti yang disebutkan sebelumnya, ini bukan
+rencana akhir kita karena masalah kemungkinan membuat thread dalam jumlah tak
+terbatas, tetapi ini adalah titik awal untuk mendapatkan server multithreaded
+yang bekerja terlebih dahulu. Kemudian kita akan menambahkan thread pool sebagai
+peningkatan, dan membandingkan kedua solusi akan menjadi lebih mudah. Daftar
+20-11 menunjukkan perubahan yang perlu dilakukan pada `main` untuk membuat
+thread baru guna menangani setiap aliran di dalam loop `for`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,no_run
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-11/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-11: Spawning a new thread for each
-stream</span>
+<span class="caption">Daftar 20-11: Membuat thread baru untuk setiap
+aliran</span>
 
-As you learned in Chapter 16, `thread::spawn` will create a new thread and then
-run the code in the closure in the new thread. If you run this code and load
-_/sleep_ in your browser, then _/_ in two more browser tabs, you’ll indeed see
-that the requests to _/_ don’t have to wait for _/sleep_ to finish. However, as
-we mentioned, this will eventually overwhelm the system because you’d be making
-new threads without any limit.
+Seperti yang Anda pelajari di Bab 16, `thread::spawn` akan membuat thread baru
+dan kemudian menjalankan kode dalam closure di thread baru tersebut. Jika Anda
+menjalankan kode ini dan memuat _/sleep_ di peramban Anda, lalu _/_ di dua tab
+peramban lagi, Anda memang akan melihat bahwa permintaan ke _/_ tidak harus
+menunggu _/sleep_ selesai. Namun, seperti yang telah kami sebutkan, hal ini
+pada akhirnya akan membebani sistem secara berlebihan karena Anda akan membuat
+thread baru tanpa batas apa pun.
 
 <!-- Old headings. Do not remove or links may break. -->
 
 <a id="creating-a-similar-interface-for-a-finite-number-of-threads"></a>
 
-#### Creating a Finite Number of Threads
+#### Membuat Jumlah Thread yang Terbatas
 
-We want our thread pool to work in a similar, familiar way so switching from
-threads to a thread pool doesn’t require large changes to the code that uses
-our API. Listing 20-12 shows the hypothetical interface for a `ThreadPool`
-struct we want to use instead of `thread::spawn`.
+Kita ingin thread pool kita bekerja dengan cara yang mirip dan akrab sehingga
+beralih dari thread ke thread pool tidak memerlukan perubahan besar pada kode
+yang menggunakan API kita. Daftar 20-12 menunjukkan antarmuka hipotetis untuk
+struct `ThreadPool` yang ingin kita gunakan sebagai pengganti `thread::spawn`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-12/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 20-12: Our ideal `ThreadPool` interface</span>
+<span class="caption">Daftar 20-12: Antarmuka `ThreadPool` ideal kita</span>
 
-We use `ThreadPool::new` to create a new thread pool with a configurable number
-of threads, in this case four. Then, in the `for` loop, `pool.execute` has a
-similar interface as `thread::spawn` in that it takes a closure the pool should
-run for each stream. We need to implement `pool.execute` so it takes the
-closure and gives it to a thread in the pool to run. This code won’t yet
-compile, but we’ll try so the compiler can guide us in how to fix it.
+Kita menggunakan `ThreadPool::new` untuk membuat thread pool baru dengan jumlah
+thread yang dapat dikonfigurasi, dalam hal ini empat. Kemudian, di dalam loop
+`for`, `pool.execute` memiliki antarmuka yang mirip dengan `thread::spawn`
+karena menerima closure yang harus dijalankan oleh pool untuk setiap aliran.
+Kita perlu mengimplementasikan `pool.execute` agar mengambil closure tersebut
+dan memberikannya ke sebuah thread di dalam pool untuk dijalankan. Kode ini
+belum dapat dikompilasi, tetapi kita akan mencobanya sehingga kompiler dapat
+memandu kita dalam memperbaikinya.
 
 <!-- Old headings. Do not remove or links may break. -->
 
 <a id="building-the-threadpool-struct-using-compiler-driven-development"></a>
 
-#### Building `ThreadPool` Using Compiler Driven Development
+#### Membangun `ThreadPool` Menggunakan Pengembangan Berbasis Kompiler
 
-Make the changes in Listing 20-12 to _src/main.rs_, and then let’s use the
-compiler errors from `cargo check` to drive our development. Here is the first
-error we get:
+Buat perubahan pada Daftar 20-12 ke _src/main.rs_, lalu mari kita gunakan
+kesalahan kompiler dari `cargo check` untuk memandu pengembangan kita. Berikut
+adalah kesalahan pertama yang kita dapatkan:
 
 ```console
 {{#include ../../listings/ch20-web-server/listing-20-12/output.txt}}
 ```
 
-Great! This error tells us we need a `ThreadPool` type or module, so we’ll
-build one now. Our `ThreadPool` implementation will be independent of the kind
-of work our web server is doing. So, let’s switch the `hello` crate from a
-binary crate to a library crate to hold our `ThreadPool` implementation. After
-we change to a library crate, we could also use the separate thread pool
-library for any work we want to do using a thread pool, not just for serving
-web requests.
+Bagus! Kesalahan ini memberi tahu kita bahwa kita memerlukan tipe atau modul
+`ThreadPool`, jadi kita akan membuatnya sekarang. Implementasi `ThreadPool` kita
+akan independen dari jenis pekerjaan yang dilakukan server web kita. Jadi, mari
+kita ubah crate `hello` dari binary crate menjadi library crate untuk
+menampung implementasi `ThreadPool` kita. Setelah berubah menjadi library crate,
+kita juga dapat menggunakan pustaka thread pool terpisah ini untuk pekerjaan
+apa pun yang ingin kita lakukan dengan thread pool, bukan hanya untuk melayani
+permintaan web.
 
-Create a _src/lib.rs_ that contains the following, which is the simplest
-definition of a `ThreadPool` struct that we can have for now:
+Buat file _src/lib.rs_ yang berisi kode berikut, yang merupakan definisi
+paling sederhana dari struct `ThreadPool` yang dapat kita miliki untuk saat
+ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-01-define-threadpool-struct/src/lib.rs}}
 ```
 
-Then edit _main.rs_ file to bring `ThreadPool` into scope from the library
-crate by adding the following code to the top of _src/main.rs_:
+Kemudian edit file _main.rs_ untuk membawa `ThreadPool` ke dalam cakupan dari
+library crate dengan menambahkan kode berikut ke bagian atas _src/main.rs_:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-01-define-threadpool-struct/src/main.rs:here}}
 ```
 
-This code still won’t work, but let’s check it again to get the next error that
-we need to address:
+Kode ini masih belum dapat bekerja, tetapi mari kita periksa lagi untuk
+mendapatkan kesalahan berikutnya yang perlu kita tangani:
 
 ```console
 {{#include ../../listings/ch20-web-server/no-listing-01-define-threadpool-struct/output.txt}}
 ```
 
-This error indicates that next we need to create an associated function named
-`new` for `ThreadPool`. We also know that `new` needs to have one parameter
-that can accept `4` as an argument and should return a `ThreadPool` instance.
-Let’s implement the simplest `new` function that will have those
-characteristics:
+Kesalahan ini menunjukkan bahwa selanjutnya kita perlu membuat fungsi terkait
+bernama `new` untuk `ThreadPool`. Kita juga tahu bahwa `new` harus memiliki satu
+parameter yang dapat menerima `4` sebagai argumen dan harus mengembalikan
+instance `ThreadPool`. Mari kita implementasikan fungsi `new` paling sederhana
+yang memiliki karakteristik tersebut:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-02-impl-threadpool-new/src/lib.rs}}
 ```
 
-We chose `usize` as the type of the `size` parameter, because we know that a
-negative number of threads doesn’t make any sense. We also know we’ll use this
-4 as the number of elements in a collection of threads, which is what the
-`usize` type is for, as discussed in the [“Integer Types”][integer-types]<!--
-ignore --> section of Chapter 3.
+Kita memilih `usize` sebagai tipe parameter `size`, karena kita tahu bahwa
+jumlah thread negatif tidak masuk akal. Kita juga tahu kita akan menggunakan
+angka 4 ini sebagai jumlah elemen dalam koleksi thread, yang merupakan tujuan
+dari tipe `usize`, seperti yang dibahas di bagian [“Tipe
+Integer”][integer-types]<!-- ignore --> di Bab 3.
 
-Let’s check the code again:
+Mari kita periksa kodenya lagi:
 
 ```console
 {{#include ../../listings/ch20-web-server/no-listing-02-impl-threadpool-new/output.txt}}
 ```
 
-Now the error occurs because we don’t have an `execute` method on `ThreadPool`.
-Recall from the [“Creating a Finite Number of
-Threads”](#creating-a-finite-number-of-threads)<!-- ignore --> section that we
-decided our thread pool should have an interface similar to `thread::spawn`. In
-addition, we’ll implement the `execute` function so it takes the closure it’s
-given and gives it to an idle thread in the pool to run.
+Sekarang kesalahan terjadi karena kita tidak memiliki method `execute` pada
+`ThreadPool`. Ingat kembali dari bagian [“Membuat Jumlah Thread yang
+Terbatas”](#creating-a-similar-interface-for-a-finite-number-of-threads)<!--
+ignore --> bahwa kita memutuskan thread pool kita harus memiliki antarmuka yang
+mirip dengan `thread::spawn`. Selain itu, kita akan mengimplementasikan fungsi
+`execute` sehingga mengambil closure yang diberikan kepadanya dan memberikannya
+ke thread yang menganggur di dalam pool untuk dijalankan.
 
-We’ll define the `execute` method on `ThreadPool` to take a closure as a
-parameter. Recall from the [“Moving Captured Values Out of the Closure and the
-`Fn` Traits”][fn-traits]<!-- ignore --> section in Chapter 13 that we can take
-closures as parameters with three different traits: `Fn`, `FnMut`, and
-`FnOnce`. We need to decide which kind of closure to use here. We know we’ll
-end up doing something similar to the standard library `thread::spawn`
-implementation, so we can look at what bounds the signature of `thread::spawn`
-has on its parameter. The documentation shows us the following:
+Kita akan mendefinisikan method `execute` pada `ThreadPool` agar menerima
+closure sebagai parameter. Ingat kembali dari bagian [“Memindahkan Nilai yang
+Ditangkap Keluar dari Closure dan Trait `Fn`”][fn-traits]<!-- ignore --> di Bab
+13 bahwa kita dapat menerima closure sebagai parameter dengan tiga trait
+berbeda: `Fn`, `FnMut`, dan `FnOnce`. Kita perlu memutuskan jenis closure mana
+yang akan digunakan di sini. Kita tahu pada akhirnya kita akan melakukan sesuatu
+yang mirip dengan implementasi `thread::spawn` pustaka standar, sehingga kita
+dapat melihat batasan (_bound_) apa yang dimiliki signature `thread::spawn` pada
+parameternya. Dokumentasi menunjukkan hal berikut kepada kita:
 
 ```rust,ignore
 pub fn spawn<F, T>(f: F) -> JoinHandle<T>
@@ -244,93 +262,102 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
         T: Send + 'static,
 ```
 
-The `F` type parameter is the one we’re concerned with here; the `T` type
-parameter is related to the return value, and we’re not concerned with that. We
-can see that `spawn` uses `FnOnce` as the trait bound on `F`. This is probably
-what we want as well, because we’ll eventually pass the argument we get in
-`execute` to `spawn`. We can be further confident that `FnOnce` is the trait we
-want to use because the thread for running a request will only execute that
-request’s closure one time, which matches the `Once` in `FnOnce`.
+Parameter tipe `F` adalah yang menjadi perhatian kita di sini; parameter tipe
+`T` terkait dengan nilai kembalian, dan kita tidak membutuhkannya. Kita dapat
+melihat bahwa `spawn` menggunakan `FnOnce` sebagai trait bound pada `F`. Ini
+kemungkinan juga yang kita inginkan, karena pada akhirnya kita akan meneruskan
+argumen yang kita dapatkan di `execute` ke `spawn`. Kita dapat semakin yakin
+bahwa `FnOnce` adalah trait yang ingin kita gunakan karena thread yang
+menjalankan sebuah permintaan hanya akan mengeksekusi closure permintaan itu
+satu kali, yang sesuai dengan `Once` pada `FnOnce`.
 
-The `F` type parameter also has the trait bound `Send` and the lifetime bound
-`'static`, which are useful in our situation: we need `Send` to transfer the
-closure from one thread to another and `'static` because we don’t know how long
-the thread will take to execute. Let’s create an `execute` method on
-`ThreadPool` that will take a generic parameter of type `F` with these bounds:
+Parameter tipe `F` juga memiliki trait bound `Send` dan lifetime bound
+`'static`, yang berguna dalam situasi kita: kita membutuhkan `Send` untuk
+mentransfer closure dari satu thread ke thread lain dan `'static` karena kita
+tidak tahu berapa lama thread akan dieksekusi. Mari kita buat method `execute`
+pada `ThreadPool` yang akan menerima parameter generik bertipe `F` dengan
+batasan-batasan ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/no-listing-03-define-execute/src/lib.rs:here}}
 ```
 
-We still use the `()` after `FnOnce` because this `FnOnce` represents a closure
-that takes no parameters and returns the unit type `()`. Just like function
-definitions, the return type can be omitted from the signature, but even if we
-have no parameters, we still need the parentheses.
+Kita masih menggunakan `()` setelah `FnOnce` karena `FnOnce` ini
+merepresentasikan closure yang tidak menerima parameter dan mengembalikan tipe
+unit `()`. Sama seperti definisi fungsi, tipe kembalian dapat dihilangkan dari
+signature, tetapi meskipun kita tidak memiliki parameter, kita tetap memerlukan
+tanda kurung.
 
-Again, this is the simplest implementation of the `execute` method: it does
-nothing, but we’re trying only to make our code compile. Let’s check it again:
+Sekali lagi, ini adalah implementasi paling sederhana dari method `execute`: ia
+tidak melakukan apa-apa, tetapi kita hanya berusaha membuat kode kita
+terkompilasi. Mari kita periksa lagi:
 
 ```console
 {{#include ../../listings/ch20-web-server/no-listing-03-define-execute/output.txt}}
 ```
 
-It compiles! But note that if you try `cargo run` and make a request in the
-browser, you’ll see the errors in the browser that we saw at the beginning of
-the chapter. Our library isn’t actually calling the closure passed to `execute`
-yet!
+Berhasil dikompilasi! Namun perhatikan bahwa jika Anda mencoba `cargo run` dan
+membuat permintaan di peramban, Anda akan melihat kesalahan di peramban yang
+kita lihat di awal bab ini. Pustaka kita sebenarnya belum memanggil closure yang
+diteruskan ke `execute`!
 
-> Note: A saying you might hear about languages with strict compilers, such as
-> Haskell and Rust, is “if the code compiles, it works.” But this saying is not
-> universally true. Our project compiles, but it does absolutely nothing! If we
-> were building a real, complete project, this would be a good time to start
-> writing unit tests to check that the code compiles _and_ has the behavior we
-> want.
+> Catatan: Sebuah pepatah yang mungkin pernah Anda dengar tentang bahasa dengan
+> kompiler yang ketat, seperti Haskell dan Rust, adalah “jika kodenya
+> terkompilasi, berarti ia bekerja.” Namun pepatah ini tidak berlaku secara
+> universal. Proyek kita terkompilasi, tetapi sama sekali tidak melakukan apa
+> pun! Jika kita membangun proyek nyata yang lengkap, ini akan menjadi waktu
+> yang tepat untuk mulai menulis unit test guna memeriksa bahwa kode
+> terkompilasi _dan_ memiliki perilaku yang kita inginkan.
 
-#### Validating the Number of Threads in `new`
+#### Memvalidasi Jumlah Thread di `new`
 
-We aren’t doing anything with the parameters to `new` and `execute`. Let’s
-implement the bodies of these functions with the behavior we want. To start,
-let’s think about `new`. Earlier we chose an unsigned type for the `size`
-parameter, because a pool with a negative number of threads makes no sense.
-However, a pool with zero threads also makes no sense, yet zero is a perfectly
-valid `usize`. We’ll add code to check that `size` is greater than zero before
-we return a `ThreadPool` instance and have the program panic if it receives a
-zero by using the `assert!` macro, as shown in Listing 20-13.
+Kita belum melakukan apa pun dengan parameter untuk `new` dan `execute`. Mari
+kita implementasikan badan fungsi-fungsi ini dengan perilaku yang kita inginkan.
+Untuk memulai, mari pikirkan tentang `new`. Sebelumnya kita memilih tipe tidak
+bertanda (_unsigned_) untuk parameter `size`, karena pool dengan jumlah thread
+negatif tidak masuk akal. Namun, pool dengan nol thread juga tidak masuk akal,
+padahal nol adalah `usize` yang sepenuhnya valid. Kita akan menambahkan kode
+untuk memeriksa bahwa `size` lebih besar dari nol sebelum mengembalikan instance
+`ThreadPool` dan membuat program panik jika menerima nol dengan menggunakan
+makro `assert!`, seperti yang ditunjukkan pada Daftar 20-13.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-13/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-13: Implementing `ThreadPool::new` to panic if
-`size` is zero</span>
+<span class="caption">Daftar 20-13: Mengimplementasikan `ThreadPool::new` agar
+panik jika `size` bernilai nol</span>
 
-We’ve also added some documentation for our `ThreadPool` with doc comments.
-Note that we followed good documentation practices by adding a section that
-calls out the situations in which our function can panic, as discussed in
-Chapter 14. Try running `cargo doc --open` and clicking the `ThreadPool` struct
-to see what the generated docs for `new` look like!
+Kita juga telah menambahkan beberapa dokumentasi untuk `ThreadPool` kita dengan
+komentar doc. Perhatikan bahwa kita mengikuti praktik dokumentasi yang baik
+dengan menambahkan bagian yang menyebutkan situasi di mana fungsi kita dapat
+panik, seperti yang dibahas di Bab 14. Coba jalankan `cargo doc --open` dan
+klik struct `ThreadPool` untuk melihat seperti apa dokumentasi yang dihasilkan
+untuk `new`!
 
-Instead of adding the `assert!` macro as we’ve done here, we could change `new`
-into `build` and return a `Result` like we did with `Config::build` in the I/O
-project in Listing 12-9. But we’ve decided in this case that trying to create a
-thread pool without any threads should be an unrecoverable error. If you’re
-feeling ambitious, try to write a function named `build` with the following
-signature to compare with the `new` function:
+Alih-alih menambahkan makro `assert!` seperti yang kita lakukan di sini, kita
+dapat mengubah `new` menjadi `build` dan mengembalikan `Result` seperti yang
+kita lakukan dengan `Config::build` di proyek I/O pada Daftar 12-9. Namun dalam
+kasus ini kita memutuskan bahwa mencoba membuat thread pool tanpa thread sama
+sekali harus menjadi kesalahan yang tidak dapat dipulihkan. Jika Anda merasa
+tertarik, cobalah menulis fungsi bernama `build` dengan signature berikut untuk
+dibandingkan dengan fungsi `new`:
 
 ```rust,ignore
 pub fn build(size: usize) -> Result<ThreadPool, PoolCreationError> {
 ```
 
-#### Creating Space to Store the Threads
+#### Membuat Ruang untuk Menyimpan Thread
 
-Now that we have a way to know we have a valid number of threads to store in
-the pool, we can create those threads and store them in the `ThreadPool` struct
-before returning the struct. But how do we “store” a thread? Let’s take another
-look at the `thread::spawn` signature:
+Sekarang setelah kita memiliki cara untuk mengetahui bahwa kita memiliki jumlah
+thread yang valid untuk disimpan di dalam pool, kita dapat membuat thread-thread
+tersebut dan menyimpannya di dalam struct `ThreadPool` sebelum mengembalikan
+struct tersebut. Tetapi bagaimana cara kita “menyimpan” sebuah thread? Mari
+kita lihat kembali signature `thread::spawn`:
 
 ```rust,ignore
 pub fn spawn<F, T>(f: F) -> JoinHandle<T>
@@ -340,270 +367,289 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
         T: Send + 'static,
 ```
 
-The `spawn` function returns a `JoinHandle<T>`, where `T` is the type that the
-closure returns. Let’s try using `JoinHandle` too and see what happens. In our
-case, the closures we’re passing to the thread pool will handle the connection
-and not return anything, so `T` will be the unit type `()`.
+Fungsi `spawn` mengembalikan `JoinHandle<T>`, di mana `T` adalah tipe yang
+dikembalikan oleh closure. Mari kita coba menggunakan `JoinHandle` juga dan
+lihat apa yang terjadi. Dalam kasus kita, closure yang kita teruskan ke thread
+pool akan menangani koneksi dan tidak mengembalikan apa pun, sehingga `T` akan
+menjadi tipe unit `()`.
 
-The code in Listing 20-14 will compile but doesn’t create any threads yet.
-We’ve changed the definition of `ThreadPool` to hold a vector of
-`thread::JoinHandle<()>` instances, initialized the vector with a capacity of
-`size`, set up a `for` loop that will run some code to create the threads, and
-returned a `ThreadPool` instance containing them.
+Kode pada Daftar 20-14 akan terkompilasi tetapi belum membuat thread apa pun.
+Kita telah mengubah definisi `ThreadPool` untuk menyimpan vector dari instance
+`thread::JoinHandle<()>`, menginisialisasi vector dengan kapasitas `size`,
+menyiapkan loop `for` yang akan menjalankan beberapa kode untuk membuat thread,
+dan mengembalikan instance `ThreadPool` yang berisi thread-thread tersebut.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-14/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-14: Creating a vector for `ThreadPool` to hold
-the threads</span>
+<span class="caption">Daftar 20-14: Membuat vector untuk `ThreadPool` guna
+menyimpan thread</span>
 
-We’ve brought `std::thread` into scope in the library crate, because we’re
-using `thread::JoinHandle` as the type of the items in the vector in
-`ThreadPool`.
+Kita telah membawa `std::thread` ke dalam cakupan di library crate, karena kita
+menggunakan `thread::JoinHandle` sebagai tipe item dalam vector di `ThreadPool`.
 
-Once a valid size is received, our `ThreadPool` creates a new vector that can
-hold `size` items. The `with_capacity` function performs the same task as
-`Vec::new` but with an important difference: it preallocates space in the
-vector. Because we know we need to store `size` elements in the vector, doing
-this allocation up front is slightly more efficient than using `Vec::new`,
-which resizes itself as elements are inserted.
+Begitu ukuran yang valid diterima, `ThreadPool` kita membuat vector baru yang
+dapat menampung `size` item. Fungsi `with_capacity` melakukan tugas yang sama
+seperti `Vec::new` tetapi dengan satu perbedaan penting: ia melakukan
+pra-alokasi ruang di dalam vector. Karena kita tahu bahwa kita perlu menyimpan
+`size` elemen di dalam vector, melakukan alokasi ini di awal sedikit lebih
+efisien daripada menggunakan `Vec::new`, yang mengubah ukurannya sendiri saat
+elemen dimasukkan.
 
-When you run `cargo check` again, it should succeed.
+Ketika Anda menjalankan `cargo check` lagi, seharusnya berhasil.
 
-#### A `Worker` Struct Responsible for Sending Code from the `ThreadPool` to a Thread
+#### Struct `Worker` yang Bertanggung Jawab Mengirim Kode dari `ThreadPool` ke Thread
 
-We left a comment in the `for` loop in Listing 20-14 regarding the creation of
-threads. Here, we’ll look at how we actually create threads. The standard
-library provides `thread::spawn` as a way to create threads, and
-`thread::spawn` expects to get some code the thread should run as soon as the
-thread is created. However, in our case, we want to create the threads and have
-them _wait_ for code that we’ll send later. The standard library’s
-implementation of threads doesn’t include any way to do that; we have to
-implement it manually.
+Kita meninggalkan sebuah komentar di dalam loop `for` pada Daftar 20-14 terkait
+pembuatan thread. Di sini, kita akan melihat bagaimana kita benar-benar membuat
+thread. Pustaka standar menyediakan `thread::spawn` sebagai cara untuk membuat
+thread, dan `thread::spawn` mengharapkan untuk mendapatkan sejumlah kode yang
+harus dijalankan thread segera setelah thread dibuat. Namun, dalam kasus kita,
+kita ingin membuat thread dan membuatnya _menunggu_ kode yang akan kita kirim
+nanti. Implementasi thread dari pustaka standar tidak menyertakan cara apa pun
+untuk melakukan itu; kita harus mengimplementasikannya secara manual.
 
-We’ll implement this behavior by introducing a new data structure between the
-`ThreadPool` and the threads that will manage this new behavior. We’ll call
-this data structure _Worker_, which is a common term in pooling
-implementations. The Worker picks up code that needs to be run and runs the
-code in the Worker’s thread. Think of people working in the kitchen at a
-restaurant: the workers wait until orders come in from customers, and then
-they’re responsible for taking those orders and fulfilling them.
+Kita akan mengimplementasikan perilaku ini dengan memperkenalkan struktur data
+baru di antara `ThreadPool` dan thread-thread yang akan mengelola perilaku baru
+ini. Kita akan menyebut struktur data ini _Worker_, yang merupakan istilah umum
+dalam implementasi pooling. Worker mengambil kode yang perlu dijalankan dan
+menjalankan kode tersebut di thread milik Worker. Bayangkan orang-orang yang
+bekerja di dapur restoran: para pekerja menunggu sampai pesanan datang dari
+pelanggan, lalu mereka bertanggung jawab untuk mengambil pesanan tersebut dan
+menyelesaikannya.
 
-Instead of storing a vector of `JoinHandle<()>` instances in the thread pool,
-we’ll store instances of the `Worker` struct. Each `Worker` will store a single
-`JoinHandle<()>` instance. Then we’ll implement a method on `Worker` that will
-take a closure of code to run and send it to the already running thread for
-execution. We’ll also give each worker an `id` so we can distinguish between
-the different workers in the pool when logging or debugging.
+Alih-alih menyimpan vector instance `JoinHandle<()>` di dalam thread pool, kita
+akan menyimpan instance struct `Worker`. Setiap `Worker` akan menyimpan satu
+instance `JoinHandle<()>`. Kemudian kita akan mengimplementasikan sebuah method
+pada `Worker` yang akan mengambil closure berisi kode untuk dijalankan dan
+mengirimkannya ke thread yang sudah berjalan untuk dieksekusi. Kita juga akan
+memberi setiap worker sebuah `id` sehingga kita dapat membedakan antara
+worker yang berbeda di dalam pool saat melakukan logging atau debugging.
 
-Here is the new process that will happen when we create a `ThreadPool`. We’ll
-implement the code that sends the closure to the thread after we have `Worker`
-set up in this way:
+Berikut adalah proses baru yang akan terjadi saat kita membuat `ThreadPool`.
+Kita akan mengimplementasikan kode yang mengirimkan closure ke thread setelah
+kita menyiapkan `Worker` dengan cara ini:
 
-1. Define a `Worker` struct that holds an `id` and a `JoinHandle<()>`.
-2. Change `ThreadPool` to hold a vector of `Worker` instances.
-3. Define a `Worker::new` function that takes an `id` number and returns a
-   `Worker` instance that holds the `id` and a thread spawned with an empty
-   closure.
-4. In `ThreadPool::new`, use the `for` loop counter to generate an `id`, create
-   a new `Worker` with that `id`, and store the worker in the vector.
+1. Definisikan struct `Worker` yang menyimpan `id` dan `JoinHandle<()>`.
+2. Ubah `ThreadPool` agar menyimpan vector instance `Worker`.
+3. Definisikan fungsi `Worker::new` yang menerima nomor `id` dan mengembalikan
+   instance `Worker` yang menyimpan `id` dan sebuah thread yang dibuat dengan
+   closure kosong.
+4. Di dalam `ThreadPool::new`, gunakan penghitung loop `for` untuk menghasilkan
+   `id`, buat `Worker` baru dengan `id` tersebut, dan simpan worker di dalam
+   vector.
 
-If you’re up for a challenge, try implementing these changes on your own before
-looking at the code in Listing 20-15.
+Jika Anda siap menghadapi tantangan, cobalah mengimplementasikan perubahan ini
+sendiri sebelum melihat kode pada Daftar 20-15.
 
-Ready? Here is Listing 20-15 with one way to make the preceding modifications.
+Siap? Berikut adalah Daftar 20-15 dengan salah satu cara untuk melakukan
+modifikasi sebelumnya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-15/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-15: Modifying `ThreadPool` to hold `Worker`
-instances instead of holding threads directly</span>
+<span class="caption">Daftar 20-15: Memodifikasi `ThreadPool` untuk menyimpan
+instance `Worker` alih-alih menyimpan thread secara langsung</span>
 
-We’ve changed the name of the field on `ThreadPool` from `threads` to `workers`
-because it’s now holding `Worker` instances instead of `JoinHandle<()>`
-instances. We use the counter in the `for` loop as an argument to
-`Worker::new`, and we store each new `Worker` in the vector named `workers`.
+Kita telah mengubah nama field pada `ThreadPool` dari `threads` menjadi
+`workers` karena sekarang menyimpan instance `Worker` alih-alih instance
+`JoinHandle<()>`. Kita menggunakan penghitung di loop `for` sebagai argumen
+untuk `Worker::new`, dan kita menyimpan setiap `Worker` baru ke dalam vector
+bernama `workers`.
 
-External code (like our server in _src/main.rs_) doesn’t need to know the
-implementation details regarding using a `Worker` struct within `ThreadPool`,
-so we make the `Worker` struct and its `new` function private. The
-`Worker::new` function uses the `id` we give it and stores a `JoinHandle<()>`
-instance that is created by spawning a new thread using an empty closure.
+Kode eksternal (seperti server kita di _src/main.rs_) tidak perlu mengetahui
+detail implementasi mengenai penggunaan struct `Worker` di dalam `ThreadPool`,
+jadi kita menjadikan struct `Worker` dan fungsi `new`-nya bersifat privat.
+Fungsi `Worker::new` menggunakan `id` yang kita berikan dan menyimpan instance
+`JoinHandle<()>` yang dibuat dengan membuat thread baru menggunakan closure
+kosong.
 
-> Note: If the operating system can’t create a thread because there aren’t
-> enough system resources, `thread::spawn` will panic. That will cause our
-> whole server to panic, even though the creation of some threads might
-> succeed. For simplicity’s sake, this behavior is fine, but in a production
-> thread pool implementation, you’d likely want to use
-> [`std::thread::Builder`][builder]<!-- ignore --> and its
-> [`spawn`][builder-spawn]<!-- ignore --> method that returns `Result` instead.
+> Catatan: Jika sistem operasi tidak dapat membuat thread karena sumber daya
+> sistem tidak mencukupi, `thread::spawn` akan panik. Itu akan menyebabkan
+> seluruh server kita panik, meskipun pembuatan beberapa thread mungkin
+> berhasil. Demi kesederhanaan, perilaku ini tidak masalah, tetapi dalam
+> implementasi thread pool produksi, Anda mungkin ingin menggunakan
+> [`std::thread::Builder`][builder]<!-- ignore --> dan method
+> [`spawn`][builder-spawn]<!-- ignore -->-nya yang mengembalikan `Result`.
 
-This code will compile and will store the number of `Worker` instances we
-specified as an argument to `ThreadPool::new`. But we’re _still_ not processing
-the closure that we get in `execute`. Let’s look at how to do that next.
+Kode ini akan terkompilasi dan akan menyimpan sejumlah instance `Worker` yang
+kita tentukan sebagai argumen ke `ThreadPool::new`. Tetapi kita _masih_ belum
+memproses closure yang kita dapatkan di `execute`. Mari kita lihat cara
+melakukannya selanjutnya.
 
-#### Sending Requests to Threads via Channels
+#### Mengirim Permintaan ke Thread melalui Channel
 
-The next problem we’ll tackle is that the closures given to `thread::spawn` do
-absolutely nothing. Currently, we get the closure we want to execute in the
-`execute` method. But we need to give `thread::spawn` a closure to run when we
-create each `Worker` during the creation of the `ThreadPool`.
+Masalah berikutnya yang akan kita atasi adalah closure yang diberikan ke
+`thread::spawn` sama sekali tidak melakukan apa-apa. Saat ini, kita mendapatkan
+closure yang ingin dieksekusi di dalam method `execute`. Namun kita perlu
+memberikan closure kepada `thread::spawn` untuk dijalankan saat kita membuat
+setiap `Worker` selama pembuatan `ThreadPool`.
 
-We want the `Worker` structs that we just created to fetch the code to run from
-a queue held in the `ThreadPool` and send that code to its thread to run.
+Kita ingin struct `Worker` yang baru saja kita buat mengambil kode yang akan
+dijalankan dari antrean yang disimpan di `ThreadPool` dan mengirimkan kode itu
+ke thread-nya untuk dijalankan.
 
-The channels we learned about in Chapter 16—a simple way to communicate between
-two threads—would be perfect for this use case. We’ll use a channel to function
-as the queue of jobs, and `execute` will send a job from the `ThreadPool` to
-the `Worker` instances, which will send the job to its thread. Here is the plan:
+Channel yang kita pelajari di Bab 16—cara sederhana untuk berkomunikasi antara
+dua thread—akan sangat cocok untuk kasus penggunaan ini. Kita akan menggunakan
+channel agar berfungsi sebagai antrean pekerjaan, dan `execute` akan mengirimkan
+pekerjaan dari `ThreadPool` ke instance `Worker`, yang akan mengirimkan
+pekerjaan tersebut ke thread-nya. Berikut rencananya:
 
-1. The `ThreadPool` will create a channel and hold on to the sender.
-2. Each `Worker` will hold on to the receiver.
-3. We’ll create a new `Job` struct that will hold the closures we want to send
-   down the channel.
-4. The `execute` method will send the job it wants to execute through the
-   sender.
-5. In its thread, the `Worker` will loop over its receiver and execute the
-   closures of any jobs it receives.
+1. `ThreadPool` akan membuat sebuah channel dan memegang pengirimnya (`sender`).
+2. Setiap `Worker` akan memegang penerimanya (`receiver`).
+3. Kita akan membuat struct `Job` baru yang akan menampung closure yang ingin
+   kita kirimkan melalui channel.
+4. Method `execute` akan mengirimkan pekerjaan yang ingin dieksekusi melalui
+   pengirim.
+5. Di dalam thread-nya, `Worker` akan melakukan loop pada penerimanya dan
+   mengeksekusi closure dari setiap pekerjaan yang diterimanya.
 
-Let’s start by creating a channel in `ThreadPool::new` and holding the sender
-in the `ThreadPool` instance, as shown in Listing 20-16. The `Job` struct
-doesn’t hold anything for now but will be the type of item we’re sending down
-the channel.
+Mari kita mulai dengan membuat channel di `ThreadPool::new` dan menyimpan
+pengirimnya di dalam instance `ThreadPool`, seperti yang ditunjukkan pada Daftar
+20-16. Struct `Job` tidak menyimpan apa pun untuk saat ini, tetapi akan menjadi
+tipe item yang kita kirimkan melalui channel.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-16/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-16: Modifying `ThreadPool` to store the
-sender of a channel that transmits `Job` instances</span>
+<span class="caption">Daftar 20-16: Memodifikasi `ThreadPool` untuk menyimpan
+pengirim dari sebuah channel yang mentransmisikan instance `Job`</span>
 
-In `ThreadPool::new`, we create our new channel and have the pool hold the
-sender. This will successfully compile.
+Di dalam `ThreadPool::new`, kita membuat channel baru dan membuat pool
+menyimpan pengirimnya. Ini akan berhasil dikompilasi.
 
-Let’s try passing a receiver of the channel into each worker as the thread pool
-creates the channel. We know we want to use the receiver in the thread that the
-workers spawn, so we’ll reference the `receiver` parameter in the closure. The
-code in Listing 20-17 won’t quite compile yet.
+Mari kita coba meneruskan penerima channel ke setiap worker saat thread pool
+membuat channel. Kita tahu kita ingin menggunakan penerima di thread yang dibuat
+oleh worker, jadi kita akan merujuk ke parameter `receiver` di dalam closure.
+Kode pada Daftar 20-17 belum akan dapat dikompilasi sepenuhnya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-17/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-17: Passing the receiver to the workers</span>
+<span class="caption">Daftar 20-17: Meneruskan penerima ke para worker</span>
 
-We’ve made some small and straightforward changes: we pass the receiver into
-`Worker::new`, and then we use it inside the closure.
+Kita telah membuat beberapa perubahan kecil dan lugas: kita meneruskan
+penerima ke dalam `Worker::new`, lalu kita menggunakannya di dalam closure.
 
-When we try to check this code, we get this error:
+Ketika kita mencoba memeriksa kode ini, kita mendapatkan kesalahan berikut:
 
 ```console
 {{#include ../../listings/ch20-web-server/listing-20-17/output.txt}}
 ```
 
-The code is trying to pass `receiver` to multiple `Worker` instances. This
-won’t work, as you’ll recall from Chapter 16: the channel implementation that
-Rust provides is multiple _producer_, single _consumer_. This means we can’t
-just clone the consuming end of the channel to fix this code. We also don’t
-want to send a message multiple times to multiple consumers; we want one list
-of messages with multiple workers such that each message gets processed once.
+Kode tersebut mencoba meneruskan `receiver` ke beberapa instance `Worker`. Hal
+ini tidak akan berhasil, seperti yang Anda ingat dari Bab 16: implementasi
+channel yang disediakan Rust adalah multiple _producer_, single _consumer_. Ini
+berarti kita tidak dapat begitu saja mengkloning ujung konsumen dari channel
+untuk memperbaiki kode ini. Kita juga tidak ingin mengirim satu pesan beberapa
+kali ke beberapa konsumen; kita menginginkan satu daftar pesan dengan beberapa
+worker sedemikian rupa sehingga setiap pesan diproses satu kali.
 
-Additionally, taking a job off the channel queue involves mutating the
-`receiver`, so the threads need a safe way to share and modify `receiver`;
-otherwise, we might get race conditions (as covered in Chapter 16).
+Selain itu, mengambil pekerjaan dari antrean channel melibatkan pengubahan
+(_mutating_) `receiver`, sehingga thread-thread memerlukan cara yang aman untuk
+berbagi dan memodifikasi `receiver`; jika tidak, kita mungkin mengalami race
+condition (seperti yang dibahas di Bab 16).
 
-Recall the thread-safe smart pointers discussed in Chapter 16: to share
-ownership across multiple threads and allow the threads to mutate the value, we
-need to use `Arc<Mutex<T>>`. The `Arc` type will let multiple workers own the
-receiver, and `Mutex` will ensure that only one worker gets a job from the
-receiver at a time. Listing 20-18 shows the changes we need to make.
+Ingat kembali smart pointer yang thread-safe yang dibahas di Bab 16: untuk
+berbagi ownership di beberapa thread dan memungkinkan thread mengubah nilainya,
+kita perlu menggunakan `Arc<Mutex<T>>`. Tipe `Arc` akan memungkinkan beberapa
+worker memiliki receiver, dan `Mutex` akan memastikan bahwa hanya satu worker
+yang mendapatkan pekerjaan dari receiver pada satu waktu. Daftar 20-18
+menunjukkan perubahan yang perlu kita lakukan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-18/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-18: Sharing the receiver among the workers
-using `Arc` and `Mutex`</span>
+<span class="caption">Daftar 20-18: Berbagi penerima di antara para worker
+menggunakan `Arc` dan `Mutex`</span>
 
-In `ThreadPool::new`, we put the receiver in an `Arc` and a `Mutex`. For each
-new worker, we clone the `Arc` to bump the reference count so the workers can
-share ownership of the receiver.
+Di dalam `ThreadPool::new`, kita meletakkan penerima di dalam `Arc` dan `Mutex`.
+Untuk setiap worker baru, kita mengkloning `Arc` guna menaikkan hitungan
+reference sehingga para worker dapat berbagi ownership penerima.
 
-With these changes, the code compiles! We’re getting there!
+Dengan perubahan ini, kode terkompilasi! Kita hampir sampai!
 
-#### Implementing the `execute` Method
+#### Mengimplementasikan Method `execute`
 
-Let’s finally implement the `execute` method on `ThreadPool`. We’ll also change
-`Job` from a struct to a type alias for a trait object that holds the type of
-closure that `execute` receives. As discussed in the [“Creating Type Synonyms
-with Type Aliases”][creating-type-synonyms-with-type-aliases]<!-- ignore -->
-section of Chapter 19, type aliases allow us to make long types shorter for
-ease of use. Look at Listing 20-19.
+Mari kita akhirnya mengimplementasikan method `execute` pada `ThreadPool`. Kita
+juga akan mengubah `Job` dari sebuah struct menjadi type alias untuk objek
+trait yang menampung tipe closure yang diterima oleh `execute`. Seperti yang
+dibahas di bagian [“Membuat Sinonim Tipe dengan Type
+Alias”][creating-type-synonyms-with-type-aliases]<!-- ignore --> di Bab 19,
+type alias memungkinkan kita memperpendek tipe yang panjang agar mudah
+digunakan. Lihat Daftar 20-19.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-19/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-19: Creating a `Job` type alias for a `Box`
-that holds each closure and then sending the job down the channel</span>
+<span class="caption">Daftar 20-19: Membuat type alias `Job` untuk sebuah `Box`
+yang menampung setiap closure lalu mengirimkan pekerjaan tersebut melalui
+channel</span>
 
-After creating a new `Job` instance using the closure we get in `execute`, we
-send that job down the sending end of the channel. We’re calling `unwrap` on
-`send` for the case that sending fails. This might happen if, for example, we
-stop all our threads from executing, meaning the receiving end has stopped
-receiving new messages. At the moment, we can’t stop our threads from
-executing: our threads continue executing as long as the pool exists. The
-reason we use `unwrap` is that we know the failure case won’t happen, but the
-compiler doesn’t know that.
+Setelah membuat instance `Job` baru menggunakan closure yang kita dapatkan di
+`execute`, kita mengirimkan pekerjaan tersebut melalui ujung pengirim channel.
+Kita memanggil `unwrap` pada `send` untuk mengantisipasi kasus pengiriman gagal.
+Hal ini mungkin terjadi jika, misalnya, kita menghentikan semua thread kita dari
+eksekusi, yang berarti ujung penerima telah berhenti menerima pesan baru. Saat
+ini, kita tidak dapat menghentikan thread kita dari eksekusi: thread-thread kita
+terus mengeksekusi selama pool ada. Alasan kita menggunakan `unwrap` adalah
+karena kita tahu kasus kegagalan tidak akan terjadi, tetapi kompiler tidak tahu
+itu.
 
-But we’re not quite done yet! In the worker, our closure being passed to
-`thread::spawn` still only _references_ the receiving end of the channel.
-Instead, we need the closure to loop forever, asking the receiving end of the
-channel for a job and running the job when it gets one. Let’s make the change
-shown in Listing 20-20 to `Worker::new`.
+Tetapi kita belum sepenuhnya selesai! Di dalam worker, closure kita yang
+diteruskan ke `thread::spawn` masih hanya _merujuk_ ujung penerima channel.
+Sebaliknya, kita perlu closure tersebut melakukan loop selamanya, meminta
+pekerjaan dari ujung penerima channel dan menjalankan pekerjaan tersebut ketika
+mendapatkannya. Mari kita buat perubahan yang ditunjukkan pada Daftar 20-20 ke
+`Worker::new`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-20/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-20: Receiving and executing the jobs in the
-worker’s thread</span>
+<span class="caption">Daftar 20-20: Menerima dan mengeksekusi pekerjaan di
+thread milik worker</span>
 
-Here, we first call `lock` on the `receiver` to acquire the mutex, and then we
-call `unwrap` to panic on any errors. Acquiring a lock might fail if the mutex
-is in a _poisoned_ state, which can happen if some other thread panicked while
-holding the lock rather than releasing the lock. In this situation, calling
-`unwrap` to have this thread panic is the correct action to take. Feel free to
-change this `unwrap` to an `expect` with an error message that is meaningful to
-you.
+Di sini, pertama-tama kita memanggil `lock` pada `receiver` untuk memperoleh
+mutex, lalu kita memanggil `unwrap` untuk panik jika ada kesalahan. Memperoleh
+kunci (_lock_) dapat gagal jika mutex berada dalam keadaan _poisoned_ (teracuni),
+yang dapat terjadi jika beberapa thread lain mengalami panik saat memegang kunci
+alih-alih melepaskannya. Dalam situasi ini, memanggil `unwrap` agar thread ini
+panik adalah tindakan yang tepat untuk diambil. Jangan ragu untuk mengubah
+`unwrap` ini menjadi `expect` dengan pesan kesalahan yang bermakna bagi Anda.
 
-If we get the lock on the mutex, we call `recv` to receive a `Job` from the
-channel. A final `unwrap` moves past any errors here as well, which might occur
-if the thread holding the sender has shut down, similar to how the `send`
-method returns `Err` if the receiver shuts down.
+Jika kita mendapatkan kunci pada mutex, kita memanggil `recv` untuk menerima
+`Job` dari channel. `unwrap` terakhir menangani kesalahan di sini juga, yang
+mungkin terjadi jika thread yang memegang pengirim telah dimatikan, mirip dengan
+bagaimana method `send` mengembalikan `Err` jika penerima dimatikan.
 
-The call to `recv` blocks, so if there is no job yet, the current thread will
-wait until a job becomes available. The `Mutex<T>` ensures that only one
-`Worker` thread at a time is trying to request a job.
+Pemanggilan `recv` bersifat memblokir (_blocking_), sehingga jika belum ada
+pekerjaan, thread saat ini akan menunggu hingga pekerjaan tersedia. `Mutex<T>`
+memastikan bahwa hanya satu thread `Worker` pada satu waktu yang mencoba
+meminta pekerjaan.
 
-Our thread pool is now in a working state! Give it a `cargo run` and make some
-requests:
+Thread pool kita sekarang dalam kondisi bekerja! Jalankan `cargo run` dan buat
+beberapa permintaan:
 
 <!-- manual-regeneration
 cd listings/ch20-web-server/listing-20-20
@@ -650,50 +696,52 @@ Worker 0 got a job; executing.
 Worker 2 got a job; executing.
 ```
 
-Success! We now have a thread pool that executes connections asynchronously.
-There are never more than four threads created, so our system won’t get
-overloaded if the server receives a lot of requests. If we make a request to
-_/sleep_, the server will be able to serve other requests by having another
-thread run them.
+Berhasil! Sekarang kita memiliki thread pool yang mengeksekusi koneksi secara
+asinkron. Tidak pernah ada lebih dari empat thread yang dibuat, sehingga sistem
+kita tidak akan kelebihan beban jika server menerima banyak permintaan. Jika
+kita membuat permintaan ke _/sleep_, server akan dapat melayani permintaan lain
+dengan meminta thread lain menjalankannya.
 
-> Note: if you open _/sleep_ in multiple browser windows simultaneously, they
-> might load one at a time in 5 second intervals. Some web browsers execute
-> multiple instances of the same request sequentially for caching reasons. This
-> limitation is not caused by our web server.
+> Catatan: jika Anda membuka _/sleep_ di beberapa jendela peramban secara
+> bersamaan, halaman-halaman tersebut mungkin dimuat satu per satu dalam
+> interval 5 detik. Beberapa peramban web mengeksekusi beberapa instance dari
+> permintaan yang sama secara berurutan karena alasan caching. Keterbatasan ini
+> tidak disebabkan oleh server web kita.
 
-After learning about the `while let` loop in Chapter 18, you might be wondering
-why we didn’t write the worker thread code as shown in Listing 20-21.
+Setelah mempelajari tentang loop `while let` di Bab 18, Anda mungkin bertanya-tanya
+mengapa kita tidak menulis kode thread worker seperti yang ditunjukkan pada
+Daftar 20-21.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../../listings/ch20-web-server/listing-20-21/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 20-21: An alternative implementation of
-`Worker::new` using `while let`</span>
+<span class="caption">Daftar 20-21: Implementasi alternatif `Worker::new`
+menggunakan `while let`</span>
 
-This code compiles and runs but doesn’t result in the desired threading
-behavior: a slow request will still cause other requests to wait to be
-processed. The reason is somewhat subtle: the `Mutex` struct has no public
-`unlock` method because the ownership of the lock is based on the lifetime of
-the `MutexGuard<T>` within the `LockResult<MutexGuard<T>>` that the `lock`
-method returns. At compile time, the borrow checker can then enforce the rule
-that a resource guarded by a `Mutex` cannot be accessed unless we hold the
-lock. However, this implementation can also result in the lock being held
-longer than intended if we aren’t mindful of the lifetime of the
-`MutexGuard<T>`.
+Kode ini terkompilasi dan berjalan tetapi tidak menghasilkan perilaku threading
+yang diinginkan: permintaan yang lambat tetap akan menyebabkan permintaan lain
+menunggu untuk diproses. Alasannya agak halus: struct `Mutex` tidak memiliki
+method `unlock` publik karena ownership kunci didasarkan pada lifetime dari
+`MutexGuard<T>` di dalam `LockResult<MutexGuard<T>>` yang dikembalikan oleh
+method `lock`. Pada waktu kompilasi, borrow checker kemudian dapat menegakkan
+aturan bahwa sumber daya yang dijaga oleh `Mutex` tidak dapat diakses kecuali
+kita memegang kunci tersebut. Namun, implementasi ini juga dapat menyebabkan
+kunci dipegang lebih lama dari yang dimaksudkan jika kita tidak memperhatikan
+lifetime dari `MutexGuard<T>`.
 
-The code in Listing 20-20 that uses `let job =
-receiver.lock().unwrap().recv().unwrap();` works because with `let`, any
-temporary values used in the expression on the right hand side of the equals
-sign are immediately dropped when the `let` statement ends. However, `while
-let` (and `if let` and `match`) does not drop temporary values until the end of
-the associated block. In Listing 20-21, the lock remains held for the duration
-of the call to `job()`, meaning other workers cannot receive jobs.
+Kode pada Daftar 20-20 yang menggunakan `let job =
+receiver.lock().unwrap().recv().unwrap();` bekerja karena dengan `let`, nilai
+sementara apa pun yang digunakan dalam ekspresi di sisi kanan tanda sama dengan
+segera di-drop saat pernyataan `let` berakhir. Namun, `while let` (serta `if
+let` dan `match`) tidak melakukan drop pada nilai sementara hingga akhir blok
+terkait. Pada Daftar 20-21, kunci tetap dipegang selama pemanggilan `job()`,
+yang berarti worker lain tidak dapat menerima pekerjaan.
 
-[creating-type-synonyms-with-type-aliases]: ch19-04-advanced-types.html#creating-type-synonyms-with-type-aliases
-[integer-types]: ch03-02-data-types.html#integer-types
+[creating-type-synonyms-with-type-aliases]: ch19-04-advanced-types.html#membuat-sinonim-tipe-dengan-alias-tipe
+[integer-types]: ch03-02-data-types.html#tipe-integer
 [fn-traits]: ch13-01-closures.html#moving-captured-values-out-of-the-closure-and-the-fn-traits
 [builder]: ../std/thread/struct.Builder.html
 [builder-spawn]: ../std/thread/struct.Builder.html#method.spawn

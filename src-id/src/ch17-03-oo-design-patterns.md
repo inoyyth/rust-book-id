@@ -1,517 +1,562 @@
-## Implementing an Object-Oriented Design Pattern
+## Menerapkan Pola Desain Berorientasi Objek
 
-The _state pattern_ is an object-oriented design pattern. The crux of the
-pattern is that we define a set of states a value can have internally. The
-states are represented by a set of _state objects_, and the value’s behavior
-changes based on its state. We’re going to work through an example of a blog
-post struct that has a field to hold its state, which will be a state object
-from the set "draft", "review", or "published".
+_Pola state_ (*state pattern*) adalah salah satu pola desain berorientasi
+objek. Inti dari pola ini adalah kita mendefinisikan serangkaian status
+(*state*) yang dapat dimiliki oleh suatu nilai secara internal. Status-status
+tersebut direpresentasikan oleh sekumpulan _objek state_, dan perilaku nilai
+tersebut berubah berdasarkan statusnya. Kita akan membahas contoh struct postingan
+blog yang memiliki field untuk menampung statusnya, yang akan berupa objek
+state dari himpunan "draft", "review", atau "published".
 
-The state objects share functionality: in Rust, of course, we use structs and
-traits rather than objects and inheritance. Each state object is responsible
-for its own behavior and for governing when it should change into another
-state. The value that holds a state object knows nothing about the different
-behavior of the states or when to transition between states.
+Objek-objek state tersebut berbagi fungsionalitas: di Rust, tentu saja, kita
+menggunakan struct dan trait alih-alih objek dan pewarisan. Setiap objek state
+bertanggung jawab atas perilakunya sendiri dan atas pengaturan kapan ia harus
+berubah menjadi status lain. Nilai yang menampung objek state tidak mengetahui
+apa pun tentang perbedaan perilaku tiap status atau kapan harus bertransisi
+antarstatus.
 
-The advantage of using the state pattern is that, when the business
-requirements of the program change, we won’t need to change the code of the
-value holding the state or the code that uses the value. We’ll only need to
-update the code inside one of the state objects to change its rules or perhaps
-add more state objects.
+Keuntungan menggunakan pola state adalah, ketika kebutuhan bisnis program
+berubah, kita tidak perlu mengubah kode dari nilai yang menampung status maupun
+kode yang menggunakan nilai tersebut. Kita hanya perlu memperbarui kode di dalam
+salah satu objek state untuk mengubah aturannya atau mungkin menambahkan lebih
+banyak objek state.
 
-First, we’re going to implement the state pattern in a more traditional
-object-oriented way, then we’ll use an approach that’s a bit more natural in
-Rust. Let’s dig in to incrementally implementing a blog post workflow using the
-state pattern.
+Pertama, kita akan mengimplementasikan pola state dengan cara berorientasi objek
+yang lebih tradisional, lalu kita akan menggunakan pendekatan yang sedikit lebih
+alami di Rust. Mari kita mulai mengimplementasikan alur kerja postingan blog
+secara bertahap menggunakan pola state.
 
-The final functionality will look like this:
+Fungsionalitas akhirnya akan terlihat seperti ini:
 
-1. A blog post starts as an empty draft.
-2. When the draft is done, a review of the post is requested.
-3. When the post is approved, it gets published.
-4. Only published blog posts return content to print, so unapproved posts can’t
-   accidentally be published.
+1. Sebuah postingan blog dimulai sebagai draf kosong (*draft*).
+2. Ketika draf selesai, peninjauan (*review*) terhadap postingan diminta.
+3. Ketika postingan disetujui, postingan tersebut diterbitkan (*published*).
+4. Hanya postingan blog yang diterbitkan yang mengembalikan konten untuk dicetak,
+   sehingga postingan yang belum disetujui tidak dapat diterbitkan secara tidak
+   sengaja.
 
-Any other changes attempted on a post should have no effect. For example, if we
-try to approve a draft blog post before we’ve requested a review, the post
-should remain an unpublished draft.
+Perubahan lain apa pun yang dicoba pada postingan seharusnya tidak berpengaruh.
+Sebagai contoh, jika kita mencoba menyetujui draf postingan blog sebelum kita
+meminta peninjauan, postingan tersebut harus tetap menjadi draf yang belum
+diterbitkan.
 
-Listing 17-11 shows this workflow in code form: this is an example usage of the
-API we’ll implement in a library crate named `blog`. This won’t compile yet
-because we haven’t implemented the `blog` crate.
+Daftar 17-11 menunjukkan alur kerja ini dalam bentuk kode: ini adalah contoh
+penggunaan API yang akan kita implementasikan dalam library crate bernama
+`blog`. Kode ini belum dapat dikompilasi karena kita belum mengimplementasikan
+crate `blog`.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-11/src/main.rs:all}}
 ```
 
-<span class="caption">Listing 17-11: Code that demonstrates the desired
-behavior we want our `blog` crate to have</span>
+<span class="caption">Daftar 17-11: Kode yang mendemonstrasikan perilaku yang
+kita inginkan agar dimiliki oleh crate `blog` kita</span>
 
-We want to allow the user to create a new draft blog post with `Post::new`. We
-want to allow text to be added to the blog post. If we try to get the post’s
-content immediately, before approval, we shouldn’t get any text because the
-post is still a draft. We’ve added `assert_eq!` in the code for demonstration
-purposes. An excellent unit test for this would be to assert that a draft blog
-post returns an empty string from the `content` method, but we’re not going to
-write tests for this example.
+Kita ingin mengizinkan pengguna membuat draf postingan blog baru dengan
+`Post::new`. Kita ingin mengizinkan teks ditambahkan ke postingan blog tersebut.
+Jika kita mencoba mendapatkan konten postingan segera, sebelum persetujuan, kita
+seharusnya tidak mendapatkan teks apa pun karena postingan tersebut masih
+berupa draf. Kita telah menambahkan `assert_eq!` dalam kode untuk tujuan
+demonstrasi. Tes unit yang sangat baik untuk ini adalah memastikan bahwa draf
+postingan blog mengembalikan string kosong dari method `content`, tetapi kita
+tidak akan menulis tes untuk contoh ini.
 
-Next, we want to enable a request for a review of the post, and we want
-`content` to return an empty string while waiting for the review. When the post
-receives approval, it should get published, meaning the text of the post will
-be returned when `content` is called.
+Selanjutnya, kita ingin mengaktifkan permintaan peninjauan untuk postingan
+tersebut, dan kita ingin `content` mengembalikan string kosong saat menunggu
+peninjauan. Ketika postingan menerima persetujuan, postingan itu harus
+diterbitkan, yang berarti teks postingan akan dikembalikan ketika `content`
+dipanggil.
 
-Notice that the only type we’re interacting with from the crate is the `Post`
-type. This type will use the state pattern and will hold a value that will be
-one of three state objects representing the various states a post can be
-in—draft, waiting for review, or published. Changing from one state to another
-will be managed internally within the `Post` type. The states change in
-response to the methods called by our library’s users on the `Post` instance,
-but they don’t have to manage the state changes directly. Also, users can’t
-make a mistake with the states, like publishing a post before it’s reviewed.
+Perhatikan bahwa satu-satunya tipe yang berinteraksi dengan kita dari crate
+tersebut adalah tipe `Post`. Tipe ini akan menggunakan pola state dan akan
+menampung nilai yang berupa salah satu dari tiga objek state yang
+merepresentasikan berbagai status yang dapat dimiliki postingan—draf, menunggu
+peninjauan, atau diterbitkan. Perubahan dari satu status ke status lainnya akan
+dikelola secara internal di dalam tipe `Post`. Status berubah sebagai respons
+terhadap method yang dipanggil oleh pengguna pustaka kita pada instans `Post`,
+tetapi mereka tidak harus mengelola perubahan status secara langsung. Selain
+itu, pengguna tidak dapat melakukan kesalahan dengan status, seperti menerbitkan
+postingan sebelum ditinjau.
 
-### Defining `Post` and Creating a New Instance in the Draft State
+### Mendefinisikan `Post` dan Membuat Instans Baru dalam Status Draf
 
-Let’s get started on the implementation of the library! We know we need a
-public `Post` struct that holds some content, so we’ll start with the
-definition of the struct and an associated public `new` function to create an
-instance of `Post`, as shown in Listing 17-12. We’ll also make a private
-`State` trait that will define the behavior that all state objects for a `Post`
-must have.
+Mari kita mulai implementasi pustaka ini! Kita tahu kita membutuhkan struct
+publik `Post` yang menampung sejumlah konten, jadi kita akan memulai dengan
+definisi struct tersebut dan fungsi publik terkait `new` untuk membuat instans
+`Post`, seperti yang ditunjukkan pada Daftar 17-12. Kita juga akan membuat
+trait privat `State` yang akan mendefinisikan perilaku yang harus dimiliki oleh
+semua objek state untuk `Post`.
 
-Then `Post` will hold a trait object of `Box<dyn State>` inside an `Option<T>`
-in a private field named `state` to hold the state object. You’ll see why the
-`Option<T>` is necessary in a bit.
+Kemudian `Post` akan menampung objek trait `Box<dyn State>` di dalam `Option<T>`
+pada field privat bernama `state` untuk menyimpan objek state. Anda akan segera
+melihat mengapa `Option<T>` diperlukan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-12/src/lib.rs}}
 ```
 
-<span class="caption">Listing 17-12: Definition of a `Post` struct and a `new`
-function that creates a new `Post` instance, a `State` trait, and a `Draft`
-struct</span>
+<span class="caption">Daftar 17-12: Definisi struct `Post` dan fungsi `new` yang
+membuat instans `Post` baru, trait `State`, dan struct `Draft`</span>
 
-The `State` trait defines the behavior shared by different post states. The
-state objects are `Draft`, `PendingReview`, and `Published`, and they will all
-implement the `State` trait. For now, the trait doesn’t have any methods, and
-we’ll start by defining just the `Draft` state because that is the state we
-want a post to start in.
+Trait `State` mendefinisikan perilaku yang dibagi oleh berbagai status
+postingan. Objek-objek state tersebut adalah `Draft`, `PendingReview`, dan
+`Published`, dan semuanya akan mengimplementasikan trait `State`. Untuk saat ini,
+trait tersebut tidak memiliki method apa pun, dan kita akan mulai dengan
+mendefinisikan status `Draft` saja karena itulah status awal yang kita inginkan
+saat postingan dibuat.
 
-When we create a new `Post`, we set its `state` field to a `Some` value that
-holds a `Box`. This `Box` points to a new instance of the `Draft` struct.
-This ensures whenever we create a new instance of `Post`, it will start out as
-a draft. Because the `state` field of `Post` is private, there is no way to
-create a `Post` in any other state! In the `Post::new` function, we set the
-`content` field to a new, empty `String`.
+Saat kita membuat `Post` baru, kita mengatur field `state`-nya ke nilai `Some`
+yang menampung sebuah `Box`. `Box` ini menunjuk ke instans baru dari struct
+`Draft`. Hal ini memastikan setiap kali kita membuat instans baru dari `Post`,
+ia akan dimulai sebagai draf. Karena field `state` pada `Post` bersifat privat,
+tidak ada cara untuk membuat `Post` dalam status lain mana pun! Dalam fungsi
+`Post::new`, kita mengatur field `content` ke sebuah `String` baru yang kosong.
 
-### Storing the Text of the Post Content
+### Menyimpan Teks Konten Postingan
 
-We saw in Listing 17-11 that we want to be able to call a method named
-`add_text` and pass it a `&str` that is then added as the text content of the
-blog post. We implement this as a method, rather than exposing the `content`
-field as `pub`, so that later we can implement a method that will control how
-the `content` field’s data is read. The `add_text` method is pretty
-straightforward, so let’s add the implementation in Listing 17-13 to the `impl
-Post` block:
+Kita melihat di Daftar 17-11 bahwa kita ingin dapat memanggil method bernama
+`add_text` dan meneruskan `&str` yang kemudian ditambahkan sebagai konten teks
+dari postingan blog tersebut. Kita mengimplementasikan ini sebagai method,
+alih-alih mengekspos field `content` sebagai `pub`, agar nantinya kita dapat
+mengimplementasikan method yang akan mengontrol bagaimana data field `content`
+dibaca. Method `add_text` cukup sederhana, jadi mari kita tambahkan
+implementasinya di Daftar 17-13 ke blok `impl Post`:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-13/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-13: Implementing the `add_text` method to add
-text to a post’s `content`</span>
+<span class="caption">Daftar 17-13: Mengimplementasikan method `add_text` untuk
+menambahkan teks ke `content` sebuah postingan</span>
 
-The `add_text` method takes a mutable reference to `self`, because we’re
-changing the `Post` instance that we’re calling `add_text` on. We then call
-`push_str` on the `String` in `content` and pass the `text` argument to add to
-the saved `content`. This behavior doesn’t depend on the state the post is in,
-so it’s not part of the state pattern. The `add_text` method doesn’t interact
-with the `state` field at all, but it is part of the behavior we want to
-support.
+Method `add_text` menerima reference yang dapat diubah (_mutable_) ke `self`,
+karena kita mengubah instans `Post` yang padanya kita memanggil `add_text`. Kita
+lalu memanggil `push_str` pada `String` di dalam `content` dan meneruskan
+argumen `text` untuk ditambahkan ke `content` yang tersimpan. Perilaku ini
+tidak bergantung pada status postingan saat itu, sehingga ini bukan bagian dari
+pola state. Method `add_text` tidak berinteraksi dengan field `state` sama
+sekali, tetapi ini adalah bagian dari perilaku yang ingin kita dukung.
 
-### Ensuring the Content of a Draft Post Is Empty
+### Memastikan Konten Postingan Draf Tetap Kosong
 
-Even after we’ve called `add_text` and added some content to our post, we still
-want the `content` method to return an empty string slice because the post is
-still in the draft state, as shown on line 7 of Listing 17-11. For now, let’s
-implement the `content` method with the simplest thing that will fulfill this
-requirement: always returning an empty string slice. We’ll change this later
-once we implement the ability to change a post’s state so it can be published.
-So far, posts can only be in the draft state, so the post content should always
-be empty. Listing 17-14 shows this placeholder implementation:
+Bahkan setelah kita memanggil `add_text` dan menambahkan beberapa konten ke
+postingan kita, kita tetap ingin method `content` mengembalikan string slice
+kosong karena postingan masih dalam status draf, seperti yang ditunjukkan pada
+baris ke-7 Daftar 17-11. Untuk saat ini, mari kita implementasikan method
+`content` dengan hal paling sederhana yang memenuhi persyaratan ini: selalu
+mengembalikan string slice kosong. Kita akan mengubahnya nanti setelah kita
+mengimplementasikan kemampuan untuk mengubah status postingan agar dapat
+diterbitkan. Sejauh ini, postingan hanya bisa berada dalam status draf, sehingga
+konten postingan harus selalu kosong. Daftar 17-14 menunjukkan implementasi
+sementara (*placeholder*) ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-14/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-14: Adding a placeholder implementation for
-the `content` method on `Post` that always returns an empty string slice</span>
+<span class="caption">Daftar 17-14: Menambahkan implementasi sementara untuk
+method `content` pada `Post` yang selalu mengembalikan string slice kosong</span>
 
-With this added `content` method, everything in Listing 17-11 up to line 7
-works as intended.
+Dengan ditambahkannya method `content` ini, semua kode di Daftar 17-11 hingga
+baris ke-7 bekerja sebagaimana mestinya.
 
-### Requesting a Review of the Post Changes Its State
+### Meminta Peninjauan Postingan Mengubah Statusnya
 
-Next, we need to add functionality to request a review of a post, which should
-change its state from `Draft` to `PendingReview`. Listing 17-15 shows this code:
+Selanjutnya, kita perlu menambahkan fungsionalitas untuk meminta peninjauan
+suatu postingan, yang harus mengubah statusnya dari `Draft` menjadi
+`PendingReview`. Daftar 17-15 menunjukkan kode ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-15/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-15: Implementing `request_review` methods on
-`Post` and the `State` trait</span>
+<span class="caption">Daftar 17-15: Mengimplementasikan method `request_review`
+pada `Post` dan trait `State`</span>
 
-We give `Post` a public method named `request_review` that will take a mutable
-reference to `self`. Then we call an internal `request_review` method on the
-current state of `Post`, and this second `request_review` method consumes the
-current state and returns a new state.
+Kita memberi `Post` sebuah method publik bernama `request_review` yang akan
+menerima reference yang dapat diubah (_mutable_) ke `self`. Kemudian kita
+memanggil method internal `request_review` pada status `Post` saat ini, dan
+method `request_review` kedua ini mengonsumsi status saat ini dan mengembalikan
+status baru.
 
-We add the `request_review` method to the `State` trait; all types that
-implement the trait will now need to implement the `request_review` method.
-Note that rather than having `self`, `&self`, or `&mut self` as the first
-parameter of the method, we have `self: Box<Self>`. This syntax means the
-method is only valid when called on a `Box` holding the type. This syntax takes
-ownership of `Box<Self>`, invalidating the old state so the state value of the
-`Post` can transform into a new state.
+Kita menambahkan method `request_review` ke trait `State`; semua tipe yang
+mengimplementasikan trait tersebut sekarang perlu mengimplementasikan method
+`request_review`. Perhatikan bahwa alih-alih memiliki `self`, `&self`, atau
+`&mut self` sebagai parameter pertama method, kita menggunakan `self:
+Box<Self>`. Sintaks ini berarti method tersebut hanya valid ketika dipanggil pada
+sebuah `Box` yang menampung tipe tersebut. Sintaks ini mengambil ownership dari
+`Box<Self>`, membatalkan validitas status lama sehingga nilai status dari `Post`
+dapat bertransformasi menjadi status baru.
 
-To consume the old state, the `request_review` method needs to take ownership
-of the state value. This is where the `Option` in the `state` field of `Post`
-comes in: we call the `take` method to take the `Some` value out of the `state`
-field and leave a `None` in its place, because Rust doesn’t let us have
-unpopulated fields in structs. This lets us move the `state` value out of
-`Post` rather than borrowing it. Then we’ll set the post’s `state` value to the
-result of this operation.
+Untuk mengonsumsi status lama, method `request_review` perlu mengambil ownership
+dari nilai status tersebut. Di sinilah peran `Option` pada field `state` milik
+`Post`: kita memanggil method `take` untuk mengambil nilai `Some` keluar dari
+field `state` dan meninggalkan `None` di tempatnya, karena Rust tidak
+mengizinkan kita memiliki field yang tidak terisi di dalam struct. Hal ini
+memungkinkan kita memindahkan nilai `state` keluar dari `Post` alih-alih
+meminjamnya (*borrowing*). Kemudian kita akan mengatur nilai `state` postingan
+tersebut ke hasil dari operasi ini.
 
-We need to set `state` to `None` temporarily rather than setting it directly
-with code like `self.state = self.state.request_review();` to get ownership of
-the `state` value. This ensures `Post` can’t use the old `state` value after
-we’ve transformed it into a new state.
+Kita perlu mengatur `state` ke `None` untuk sementara alih-alih mengaturnya
+secara langsung dengan kode seperti `self.state = self.state.request_review();`
+agar mendapatkan ownership dari nilai `state`. Ini memastikan `Post` tidak dapat
+menggunakan nilai `state` yang lama setelah kita mengubahnya menjadi status
+baru.
 
-The `request_review` method on `Draft` returns a new, boxed instance of a new
-`PendingReview` struct, which represents the state when a post is waiting for a
-review. The `PendingReview` struct also implements the `request_review` method
-but doesn’t do any transformations. Rather, it returns itself, because when we
-request a review on a post already in the `PendingReview` state, it should stay
-in the `PendingReview` state.
+Method `request_review` pada `Draft` mengembalikan instans baru yang dibungkus
+`Box` dari struct baru `PendingReview`, yang merepresentasikan status saat
+postingan sedang menunggu peninjauan. Struct `PendingReview` juga
+mengimplementasikan method `request_review` tetapi tidak melakukan transformasi
+apa pun. Sebaliknya, ia mengembalikan dirinya sendiri, karena ketika kita meminta
+peninjauan pada postingan yang sudah berada dalam status `PendingReview`,
+postingan tersebut harus tetap berada dalam status `PendingReview`.
 
-Now we can start seeing the advantages of the state pattern: the
-`request_review` method on `Post` is the same no matter its `state` value. Each
-state is responsible for its own rules.
+Sekarang kita mulai dapat melihat keuntungan dari pola state: method
+`request_review` pada `Post` tetap sama apa pun nilai `state`-nya. Setiap status
+bertanggung jawab atas aturannya sendiri.
 
-We’ll leave the `content` method on `Post` as is, returning an empty string
-slice. We can now have a `Post` in the `PendingReview` state as well as in the
-`Draft` state, but we want the same behavior in the `PendingReview` state.
-Listing 17-11 now works up to line 10!
+Kita akan membiarkan method `content` pada `Post` apa adanya, yakni
+mengembalikan string slice kosong. Sekarang kita bisa memiliki `Post` dalam
+status `PendingReview` maupun dalam status `Draft`, tetapi kita menginginkan
+perilaku yang sama pada status `PendingReview`. Daftar 17-11 sekarang bekerja
+hingga baris ke-10!
 
 <!-- Old headings. Do not remove or links may break. -->
 
 <a id="adding-the-approve-method-that-changes-the-behavior-of-content"></a>
 
-### Adding `approve` to Change the Behavior of `content`
+### Menambahkan `approve` untuk Mengubah Perilaku `content`
 
-The `approve` method will be similar to the `request_review` method: it will
-set `state` to the value that the current state says it should have when that
-state is approved, as shown in Listing 17-16:
+Method `approve` akan mirip dengan method `request_review`: ia akan mengatur
+`state` ke nilai yang menurut status saat ini harus dimilikinya ketika status
+tersebut disetujui, seperti yang ditunjukkan pada Daftar 17-16:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-16/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-16: Implementing the `approve` method on
-`Post` and the `State` trait</span>
+<span class="caption">Daftar 17-16: Mengimplementasikan method `approve` pada
+`Post` dan trait `State`</span>
 
-We add the `approve` method to the `State` trait and add a new struct that
-implements `State`, the `Published` state.
+Kita menambahkan method `approve` ke trait `State` dan menambahkan struct baru
+yang mengimplementasikan `State`, yaitu status `Published`.
 
-Similar to the way `request_review` on `PendingReview` works, if we call the
-`approve` method on a `Draft`, it will have no effect because `approve` will
-return `self`. When we call `approve` on `PendingReview`, it returns a new,
-boxed instance of the `Published` struct. The `Published` struct implements the
-`State` trait, and for both the `request_review` method and the `approve`
-method, it returns itself, because the post should stay in the `Published`
-state in those cases.
+Mirip dengan cara kerja `request_review` pada `PendingReview`, jika kita
+memanggil method `approve` pada `Draft`, hal itu tidak akan berpengaruh karena
+`approve` akan mengembalikan `self`. Ketika kita memanggil `approve` pada
+`PendingReview`, ia mengembalikan instans baru yang dibungkus `Box` dari struct
+`Published`. Struct `Published` mengimplementasikan trait `State`, dan untuk
+method `request_review` maupun method `approve`, ia mengembalikan dirinya
+sendiri, karena postingan harus tetap berada dalam status `Published` pada
+kasus-kasus tersebut.
 
-Now we need to update the `content` method on `Post`. We want the value
-returned from `content` to depend on the current state of the `Post`, so we’re
-going to have the `Post` delegate to a `content` method defined on its `state`,
-as shown in Listing 17-17:
+Sekarang kita perlu memperbarui method `content` pada `Post`. Kita ingin nilai
+yang dikembalikan dari `content` bergantung pada status `Post` saat ini, jadi
+kita akan membuat `Post` mendelegasikannya ke method `content` yang didefinisikan
+pada `state`-nya, seperti yang ditunjukkan pada Daftar 17-17:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-17/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-17: Updating the `content` method on `Post` to
-delegate to a `content` method on `State`</span>
+<span class="caption">Daftar 17-17: Memperbarui method `content` pada `Post`
+untuk mendelegasikannya ke method `content` pada `State`</span>
 
-Because the goal is to keep all these rules inside the structs that implement
-`State`, we call a `content` method on the value in `state` and pass the post
-instance (that is, `self`) as an argument. Then we return the value that’s
-returned from using the `content` method on the `state` value.
+Karena tujuannya adalah menjaga semua aturan ini di dalam struct yang
+mengimplementasikan `State`, kita memanggil method `content` pada nilai di dalam
+`state` dan meneruskan instans postingan (yaitu, `self`) sebagai argumen.
+Kemudian kita mengembalikan nilai yang dikembalikan dari penggunaan method
+`content` pada nilai `state`.
 
-We call the `as_ref` method on the `Option` because we want a reference to the
-value inside the `Option` rather than ownership of the value. Because `state`
-is an `Option<Box<dyn State>>`, when we call `as_ref`, an `Option<&Box<dyn
-State>>` is returned. If we didn’t call `as_ref`, we would get an error because
-we can’t move `state` out of the borrowed `&self` of the function parameter.
+Kita memanggil method `as_ref` pada `Option` karena kita menginginkan reference
+ke nilai di dalam `Option`, bukan ownership dari nilai tersebut. Karena `state`
+bertipe `Option<Box<dyn State>>`, ketika kita memanggil `as_ref`, sebuah
+`Option<&Box<dyn State>>` dikembalikan. Jika kita tidak memanggil `as_ref`, kita
+akan mendapatkan kesalahan karena kita tidak dapat memindahkan `state` keluar
+dari `&self` yang dipinjam oleh parameter fungsi.
 
-We then call the `unwrap` method, which we know will never panic, because we
-know the methods on `Post` ensure that `state` will always contain a `Some`
-value when those methods are done. This is one of the cases we talked about in
-the [“Cases In Which You Have More Information Than the
-Compiler”][more-info-than-rustc]<!-- ignore --> section of Chapter 9 when we
-know that a `None` value is never possible, even though the compiler isn’t able
-to understand that.
+Kita kemudian memanggil method `unwrap`, yang kita tahu tidak akan pernah panik,
+karena kita tahu method-method pada `Post` memastikan bahwa `state` akan selalu
+berisi nilai `Some` ketika method-method tersebut selesai. Ini adalah salah
+satu kasus yang kita bahas di bagian [“Kasus Ketika Anda Memiliki Informasi
+Lebih dari Kompiler”][more-info-than-rustc]<!-- ignore --> pada Bab 9 ketika
+kita tahu bahwa nilai `None` tidak mungkin terjadi, meskipun kompiler tidak
+mampu memahaminya.
 
-At this point, when we call `content` on the `&Box<dyn State>`, deref coercion
-will take effect on the `&` and the `Box` so the `content` method will
-ultimately be called on the type that implements the `State` trait. That means
-we need to add `content` to the `State` trait definition, and that is where
-we’ll put the logic for what content to return depending on which state we
-have, as shown in Listing 17-18:
+Pada titik ini, ketika kita memanggil `content` pada `&Box<dyn State>`, *deref
+coercion* akan berlaku pada `&` dan `Box` sehingga method `content` pada
+akhirnya akan dipanggil pada tipe yang mengimplementasikan trait `State`. Itu
+berarti kita perlu menambahkan `content` ke definisi trait `State`, dan di
+sanalah kita akan meletakkan logika untuk konten apa yang harus dikembalikan
+bergantung pada status mana yang kita miliki, seperti yang ditunjukkan pada
+Daftar 17-18:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-18/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-18: Adding the `content` method to the `State`
-trait</span>
+<span class="caption">Daftar 17-18: Menambahkan method `content` ke trait
+`State`</span>
 
-We add a default implementation for the `content` method that returns an empty
-string slice. That means we don’t need to implement `content` on the `Draft`
-and `PendingReview` structs. The `Published` struct will override the `content`
-method and return the value in `post.content`.
+Kita menambahkan implementasi default untuk method `content` yang mengembalikan
+string slice kosong. Itu berarti kita tidak perlu mengimplementasikan `content`
+pada struct `Draft` dan `PendingReview`. Struct `Published` akan menimpa
+method `content` dan mengembalikan nilai di dalam `post.content`.
 
-Note that we need lifetime annotations on this method, as we discussed in
-Chapter 10. We’re taking a reference to a `post` as an argument and returning a
-reference to part of that `post`, so the lifetime of the returned reference is
-related to the lifetime of the `post` argument.
+Perhatikan bahwa kita memerlukan anotasi lifetime pada method ini, seperti yang
+kita bahas di Bab 10. Kita menerima reference ke sebuah `post` sebagai argumen
+dan mengembalikan reference ke sebagian dari `post` tersebut, sehingga lifetime
+dari reference yang dikembalikan berkaitan dengan lifetime dari argumen `post`.
 
-And we’re done—all of Listing 17-11 now works! We’ve implemented the state
-pattern with the rules of the blog post workflow. The logic related to the
-rules lives in the state objects rather than being scattered throughout `Post`.
+Dan selesai—seluruh kode pada Daftar 17-11 sekarang berfungsi! Kita telah
+mengimplementasikan pola state beserta aturan alur kerja postingan blog. Logika
+yang terkait dengan aturan-aturan tersebut berada di dalam objek-objek state,
+alih-alih tersebar di seluruh `Post`.
 
-> #### Why Not An Enum?
+> #### Mengapa Tidak Menggunakan Enum?
 >
-> You may have been wondering why we didn’t use an `enum` with the different
-> possible post states as variants. That’s certainly a possible solution, try
-> it and compare the end results to see which you prefer! One disadvantage of
-> using an enum is every place that checks the value of the enum will need a
-> `match` expression or similar to handle every possible variant. This could
-> get more repetitive than this trait object solution.
+> Anda mungkin bertanya-tanya mengapa kita tidak menggunakan `enum` dengan
+> berbagai kemungkinan status postingan sebagai variannya. Itu tentu merupakan
+> solusi yang mungkin; cobalah dan bandingkan hasil akhirnya untuk melihat mana
+> yang lebih Anda sukai! Salah satu kekurangan menggunakan enum adalah setiap
+> tempat yang memeriksa nilai enum tersebut akan memerlukan ekspresi `match`
+> atau yang serupa untuk menangani setiap varian yang mungkin ada. Ini bisa
+> menjadi lebih repetitif daripada solusi objek trait ini.
 
-### Trade-offs of the State Pattern
+### Pertukaran (*Trade-off*) dari Pola State
 
-We’ve shown that Rust is capable of implementing the object-oriented state
-pattern to encapsulate the different kinds of behavior a post should have in
-each state. The methods on `Post` know nothing about the various behaviors. The
-way we organized the code, we have to look in only one place to know the
-different ways a published post can behave: the implementation of the `State`
-trait on the `Published` struct.
+Kita telah menunjukkan bahwa Rust mampu mengimplementasikan pola state
+berorientasi objek untuk mengenkapsulasi berbagai jenis perilaku yang harus
+dimiliki suatu postingan di setiap statusnya. Method-method pada `Post` tidak
+mengetahui apa pun tentang berbagai perilaku tersebut. Dengan cara kita
+mengorganisasi kode, kita hanya perlu melihat ke satu tempat untuk mengetahui
+berbagai cara postingan yang sudah diterbitkan dapat berperilaku: implementasi
+trait `State` pada struct `Published`.
 
-If we were to create an alternative implementation that didn’t use the state
-pattern, we might instead use `match` expressions in the methods on `Post` or
-even in the `main` code that checks the state of the post and changes behavior
-in those places. That would mean we would have to look in several places to
-understand all the implications of a post being in the published state! This
-would only increase the more states we added: each of those `match` expressions
-would need another arm.
+Jika kita membuat implementasi alternatif yang tidak menggunakan pola state,
+kita mungkin justru menggunakan ekspresi `match` di dalam method-method `Post`
+atau bahkan di dalam kode `main` yang memeriksa status postingan dan mengubah
+perilaku di tempat-tempat tersebut. Itu berarti kita harus melihat ke beberapa
+tempat untuk memahami semua implikasi dari postingan yang berada dalam status
+diterbitkan! Hal ini akan semakin bertambah seiring makin banyaknya status yang
+kita tambahkan: masing-masing ekspresi `match` tersebut akan membutuhkan cabang
+(*arm*) tambahan.
 
-With the state pattern, the `Post` methods and the places we use `Post` don’t
-need `match` expressions, and to add a new state, we would only need to add a
-new struct and implement the trait methods on that one struct.
+Dengan pola state, method-method `Post` dan tempat kita menggunakan `Post`
+tidak memerlukan ekspresi `match`, dan untuk menambahkan status baru, kita hanya
+perlu menambahkan struct baru dan mengimplementasikan method trait pada satu
+struct tersebut.
 
-The implementation using the state pattern is easy to extend to add more
-functionality. To see the simplicity of maintaining code that uses the state
-pattern, try a few of these suggestions:
+Implementasi menggunakan pola state mudah diperluas untuk menambahkan lebih
+banyak fungsionalitas. Untuk melihat kesederhanaan pemeliharaan kode yang
+menggunakan pola state, cobalah beberapa saran berikut:
 
-- Add a `reject` method that changes the post’s state from `PendingReview` back
-  to `Draft`.
-- Require two calls to `approve` before the state can be changed to `Published`.
-- Allow users to add text content only when a post is in the `Draft` state.
-  Hint: have the state object responsible for what might change about the
-  content but not responsible for modifying the `Post`.
+- Tambahkan method `reject` yang mengubah status postingan dari `PendingReview`
+  kembali ke `Draft`.
+- Wajibkan dua kali pemanggilan `approve` sebelum status dapat diubah menjadi
+  `Published`.
+- Izinkan pengguna menambahkan konten teks hanya ketika postingan berada dalam
+  status `Draft`. Petunjuk: buat objek state bertanggung jawab atas apa yang
+  mungkin berubah pada konten, tetapi tidak bertanggung jawab untuk
+  memodifikasi `Post`.
 
-One downside of the state pattern is that, because the states implement the
-transitions between states, some of the states are coupled to each other. If we
-add another state between `PendingReview` and `Published`, such as `Scheduled`,
-we would have to change the code in `PendingReview` to transition to
-`Scheduled` instead. It would be less work if `PendingReview` didn’t need to
-change with the addition of a new state, but that would mean switching to
-another design pattern.
+Salah satu kekurangan dari pola state adalah, karena status-status tersebut
+mengimplementasikan transisi antarstatus, beberapa status menjadi terikat satu
+sama lain (*coupled*). Jika kita menambahkan status lain di antara
+`PendingReview` dan `Published`, seperti `Scheduled`, kita harus mengubah kode
+di dalam `PendingReview` agar bertransisi ke `Scheduled` sebagai gantinya. Akan
+lebih sedikit pekerjaan jika `PendingReview` tidak perlu berubah dengan adanya
+penambahan status baru, tetapi itu berarti harus beralih ke pola desain lain.
 
-Another downside is that we’ve duplicated some logic. To eliminate some of the
-duplication, we might try to make default implementations for the
-`request_review` and `approve` methods on the `State` trait that return `self`;
-however, this would violate object safety, because the trait doesn’t know what
-the concrete `self` will be exactly. We want to be able to use `State` as a
-trait object, so we need its methods to be object safe.
+Kekurangan lainnya adalah kita telah menduplikasi beberapa logika. Untuk
+menghilangkan sebagian duplikasi tersebut, kita mungkin mencoba membuat
+implementasi default untuk method `request_review` dan `approve` pada trait
+`State` yang mengembalikan `self`; namun, hal ini akan melanggar keamanan objek
+(*object safety*), karena trait tidak mengetahui apa tipe konkret `self` secara
+pasti. Kita ingin dapat menggunakan `State` sebagai objek trait, sehingga kita
+memerlukan method-methodnya bersifat aman bagi objek (*object safe*).
 
-Other duplication includes the similar implementations of the `request_review`
-and `approve` methods on `Post`. Both methods delegate to the implementation of
-the same method on the value in the `state` field of `Option` and set the new
-value of the `state` field to the result. If we had a lot of methods on `Post`
-that followed this pattern, we might consider defining a macro to eliminate the
-repetition (see the [“Macros”][macros]<!-- ignore --> section in Chapter 19).
+Duplikasi lainnya mencakup implementasi yang mirip pada method `request_review`
+dan `approve` di `Post`. Kedua method tersebut mendelegasikan ke implementasi
+method yang sama pada nilai di dalam field `state` milik `Option` dan mengatur
+nilai baru field `state` ke hasilnya. Jika kita memiliki banyak method pada `Post`
+yang mengikuti pola ini, kita mungkin mempertimbangkan untuk mendefinisikan
+makro guna menghilangkan pengulangan tersebut (lihat bagian [“Makro”][macros]<!-- ignore -->
+di Bab 19).
 
-By implementing the state pattern exactly as it’s defined for object-oriented
-languages, we’re not taking as full advantage of Rust’s strengths as we could.
-Let’s look at some changes we can make to the `blog` crate that can make
-invalid states and transitions into compile time errors.
+Dengan mengimplementasikan pola state persis seperti yang didefinisikan untuk
+bahasa berorientasi objek, kita belum memanfaatkan keunggulan Rust secara penuh
+sebagaimana mestinya. Mari kita lihat beberapa perubahan yang dapat kita lakukan
+pada crate `blog` yang dapat mengubah status dan transisi yang tidak valid
+menjadi kesalahan pada waktu kompilasi.
 
-#### Encoding States and Behavior as Types
+#### Mengodekan Status dan Perilaku sebagai Tipe
 
-We’ll show you how to rethink the state pattern to get a different set of
-trade-offs. Rather than encapsulating the states and transitions completely so
-outside code has no knowledge of them, we’ll encode the states into different
-types. Consequently, Rust’s type checking system will prevent attempts to use
-draft posts where only published posts are allowed by issuing a compiler error.
+Kami akan menunjukkan kepada Anda cara memikirkan ulang pola state untuk
+mendapatkan serangkaian pertukaran (*trade-off*) yang berbeda. Alih-alih
+mengenkapsulasi status dan transisi sepenuhnya sehingga kode luar tidak
+mengetahui apa pun tentangnya, kita akan mengodekan status ke dalam tipe-tipe
+yang berbeda. Akibatnya, sistem pemeriksaan tipe Rust akan mencegah upaya
+penggunaan postingan draf di tempat yang hanya mengizinkan postingan
+diterbitkan dengan mengeluarkan kesalahan kompiler.
 
-Let’s consider the first part of `main` in Listing 17-11:
+Mari kita pertimbangkan bagian pertama dari `main` pada Daftar 17-11:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-11/src/main.rs:here}}
 ```
 
-We still enable the creation of new posts in the draft state using `Post::new`
-and the ability to add text to the post’s content. But instead of having a
-`content` method on a draft post that returns an empty string, we’ll make it so
-draft posts don’t have the `content` method at all. That way, if we try to get
-a draft post’s content, we’ll get a compiler error telling us the method
-doesn’t exist. As a result, it will be impossible for us to accidentally
-display draft post content in production, because that code won’t even compile.
-Listing 17-19 shows the definition of a `Post` struct and a `DraftPost` struct,
-as well as methods on each:
+Kita tetap memungkinkan pembuatan postingan baru dalam status draf menggunakan
+`Post::new` serta kemampuan menambahkan teks ke konten postingan. Namun,
+alih-alih memiliki method `content` pada postingan draf yang mengembalikan
+string kosong, kita akan membuatnya sedemikian rupa sehingga postingan draf tidak
+memiliki method `content` sama sekali. Dengan cara itu, jika kita mencoba
+mendapatkan konten postingan draf, kita akan mendapatkan kesalahan kompiler
+yang memberi tahu kita bahwa method tersebut tidak ada. Akibatnya, mustahil bagi
+kita untuk secara tidak sengaja menampilkan konten postingan draf di produksi,
+karena kode tersebut bahkan tidak akan terkompilasi. Daftar 17-19 menunjukkan
+definisi struct `Post` dan struct `DraftPost`, beserta method pada masing-masing
+struct:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-19/src/lib.rs}}
 ```
 
-<span class="caption">Listing 17-19: A `Post` with a `content` method and a
-`DraftPost` without a `content` method</span>
+<span class="caption">Daftar 17-19: `Post` dengan method `content` dan
+`DraftPost` tanpa method `content`</span>
 
-Both the `Post` and `DraftPost` structs have a private `content` field that
-stores the blog post text. The structs no longer have the `state` field because
-we’re moving the encoding of the state to the types of the structs. The `Post`
-struct will represent a published post, and it has a `content` method that
-returns the `content`.
+Baik struct `Post` maupun `DraftPost` memiliki field privat `content` yang
+menyimpan teks postingan blog. Kedua struct tersebut tidak lagi memiliki field
+`state` karena kita memindahkan pengodean status ke tipe dari struct-struct
+itu. Struct `Post` akan merepresentasikan postingan yang sudah diterbitkan, dan
+memiliki method `content` yang mengembalikan `content`.
 
-We still have a `Post::new` function, but instead of returning an instance of
-`Post`, it returns an instance of `DraftPost`. Because `content` is private
-and there aren’t any functions that return `Post`, it’s not possible to create
-an instance of `Post` right now.
+Kita masih memiliki fungsi `Post::new`, tetapi alih-alih mengembalikan instans
+`Post`, fungsi ini mengembalikan instans `DraftPost`. Karena `content` bersifat
+privat dan tidak ada fungsi yang mengembalikan `Post`, tidak mungkin membuat
+instans `Post` secara langsung saat ini.
 
-The `DraftPost` struct has an `add_text` method, so we can add text to
-`content` as before, but note that `DraftPost` does not have a `content` method
-defined! So now the program ensures all posts start as draft posts, and draft
-posts don’t have their content available for display. Any attempt to get around
-these constraints will result in a compiler error.
+Struct `DraftPost` memiliki method `add_text`, sehingga kita dapat menambahkan
+teks ke `content` seperti sebelumnya, tetapi perhatikan bahwa `DraftPost` tidak
+memiliki definisi method `content`! Jadi sekarang program memastikan semua
+postingan dimulai sebagai postingan draf, dan postingan draf tidak menyediakan
+kontennya untuk ditampilkan. Upaya apa pun untuk mengakali batasan ini akan
+menghasilkan kesalahan kompiler.
 
-#### Implementing Transitions as Transformations into Different Types
+#### Mengimplementasikan Transisi sebagai Transformasi Menjadi Tipe Berbeda
 
-So how do we get a published post? We want to enforce the rule that a draft
-post has to be reviewed and approved before it can be published. A post in the
-pending review state should still not display any content. Let’s implement
-these constraints by adding another struct, `PendingReviewPost`, defining the
-`request_review` method on `DraftPost` to return a `PendingReviewPost`, and
-defining an `approve` method on `PendingReviewPost` to return a `Post`, as
-shown in Listing 17-20:
+Lalu bagaimana cara kita mendapatkan postingan yang sudah diterbitkan? Kita
+ingin menegakkan aturan bahwa postingan draf harus ditinjau dan disetujui
+sebelum dapat diterbitkan. Postingan dalam status menunggu peninjauan tetap
+tidak boleh menampilkan konten apa pun. Mari kita implementasikan batasan ini
+dengan menambahkan struct lain, `PendingReviewPost`, mendefinisikan method
+`request_review` pada `DraftPost` agar mengembalikan `PendingReviewPost`, dan
+mendefinisikan method `approve` pada `PendingReviewPost` agar mengembalikan
+`Post`, seperti yang ditunjukkan pada Daftar 17-20:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-20/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 17-20: A `PendingReviewPost` that gets created by
-calling `request_review` on `DraftPost` and an `approve` method that turns a
-`PendingReviewPost` into a published `Post`</span>
+<span class="caption">Daftar 17-20: `PendingReviewPost` yang dibuat dengan
+memanggil `request_review` pada `DraftPost` dan method `approve` yang mengubah
+`PendingReviewPost` menjadi `Post` yang diterbitkan</span>
 
-The `request_review` and `approve` methods take ownership of `self`, thus
-consuming the `DraftPost` and `PendingReviewPost` instances and transforming
-them into a `PendingReviewPost` and a published `Post`, respectively. This way,
-we won’t have any lingering `DraftPost` instances after we’ve called
-`request_review` on them, and so forth. The `PendingReviewPost` struct doesn’t
-have a `content` method defined on it, so attempting to read its content
-results in a compiler error, as with `DraftPost`. Because the only way to get a
-published `Post` instance that does have a `content` method defined is to call
-the `approve` method on a `PendingReviewPost`, and the only way to get a
-`PendingReviewPost` is to call the `request_review` method on a `DraftPost`,
-we’ve now encoded the blog post workflow into the type system.
+Method `request_review` dan `approve` mengambil ownership dari `self`, sehingga
+mengonsumsi instans `DraftPost` dan `PendingReviewPost` dan mengubahnya masing-masing
+menjadi `PendingReviewPost` dan `Post` yang diterbitkan. Dengan cara ini, kita
+tidak akan memiliki instans `DraftPost` yang tersisa setelah kita memanggil
+`request_review` padanya, dan seterusnya. Struct `PendingReviewPost` tidak
+memiliki method `content` yang didefinisikan padanya, sehingga mencoba membaca
+kontennya akan menghasilkan kesalahan kompiler, sama seperti pada `DraftPost`.
+Karena satu-satunya cara untuk mendapatkan instans `Post` terbit yang memang
+memiliki method `content` adalah dengan memanggil method `approve` pada
+`PendingReviewPost`, dan satu-satunya cara untuk mendapatkan
+`PendingReviewPost` adalah dengan memanggil method `request_review` pada
+`DraftPost`, kini kita telah mengodekan alur kerja postingan blog ke dalam
+sistem tipe.
 
-But we also have to make some small changes to `main`. The `request_review` and
-`approve` methods return new instances rather than modifying the struct they’re
-called on, so we need to add more `let post =` shadowing assignments to save
-the returned instances. We also can’t have the assertions about the draft and
-pending review posts’ contents be empty strings, nor do we need them: we can’t
-compile code that tries to use the content of posts in those states any longer.
-The updated code in `main` is shown in Listing 17-21:
+Namun, kita juga harus membuat beberapa perubahan kecil pada `main`. Method
+`request_review` dan `approve` mengembalikan instans baru alih-alih memodifikasi
+struct tempat keduanya dipanggil, jadi kita perlu menambahkan lebih banyak
+penugasan pembayangan (*shadowing*) `let post =` untuk menyimpan instans yang
+dikembalikan. Kita juga tidak bisa memiliki asersi bahwa konten postingan draf
+dan menunggu peninjauan berupa string kosong, dan kita tidak lagi
+memerlukannya: kita tidak lagi dapat mengompilasi kode yang mencoba menggunakan
+konten postingan dalam status-status tersebut. Kode yang diperbarui di `main`
+ditunjukkan pada Daftar 17-21:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch17-oop/listing-17-21/src/main.rs}}
 ```
 
-<span class="caption">Listing 17-21: Modifications to `main` to use the new
-implementation of the blog post workflow</span>
+<span class="caption">Daftar 17-21: Modifikasi pada `main` untuk menggunakan
+implementasi baru dari alur kerja postingan blog</span>
 
-The changes we needed to make to `main` to reassign `post` mean that this
-implementation doesn’t quite follow the object-oriented state pattern anymore:
-the transformations between the states are no longer encapsulated entirely
-within the `Post` implementation. However, our gain is that invalid states are
-now impossible because of the type system and the type checking that happens at
-compile time! This ensures that certain bugs, such as display of the content of
-an unpublished post, will be discovered before they make it to production.
+Perubahan yang perlu kita buat pada `main` untuk menugaskan ulang `post` berarti
+bahwa implementasi ini tidak lagi sepenuhnya mengikuti pola state berorientasi
+objek: transformasi antarstatus tidak lagi dienkapsulasi seluruhnya di dalam
+implementasi `Post`. Namun, keuntungan kita adalah status yang tidak valid kini
+menjadi mustahil terjadi karena sistem tipe dan pemeriksaan tipe yang terjadi
+pada waktu kompilasi! Hal ini memastikan bahwa bug tertentu, seperti
+menampilkan konten postingan yang belum diterbitkan, akan ditemukan sebelum
+sampai ke produksi.
 
-Try the tasks suggested at the start of this section on the `blog` crate as it
-is after Listing 17-21 to see what you think about the design of this version
-of the code. Note that some of the tasks might be completed already in this
-design.
+Cobalah tugas-tugas yang disarankan di awal bagian ini pada crate `blog`
+seperti keadaannya setelah Daftar 17-21 untuk melihat pendapat Anda mengenai
+desain kode versi ini. Perhatikan bahwa sebagian tugas tersebut mungkin sudah
+selesai dalam desain ini.
 
-We’ve seen that even though Rust is capable of implementing object-oriented
-design patterns, other patterns, such as encoding state into the type system,
-are also available in Rust. These patterns have different trade-offs. Although
-you might be very familiar with object-oriented patterns, rethinking the
-problem to take advantage of Rust’s features can provide benefits, such as
-preventing some bugs at compile time. Object-oriented patterns won’t always be
-the best solution in Rust due to certain features, like ownership, that
-object-oriented languages don’t have.
+Kita telah melihat bahwa meskipun Rust mampu mengimplementasikan pola desain
+berorientasi objek, pola lain, seperti mengodekan status ke dalam sistem tipe,
+juga tersedia di Rust. Pola-pola ini memiliki pertukaran (*trade-off*) yang
+berbeda. Meskipun Anda mungkin sudah sangat terbiasa dengan pola berorientasi
+objek, memikirkan ulang masalah untuk memanfaatkan fitur-fitur Rust dapat
+memberikan manfaat, seperti mencegah beberapa bug pada waktu kompilasi. Pola
+berorientasi objek tidak selalu menjadi solusi terbaik di Rust karena fitur
+tertentu, seperti ownership, yang tidak dimiliki oleh bahasa berorientasi objek.
 
-## Summary
+## Ringkasan
 
-No matter whether or not you think Rust is an object-oriented language after
-reading this chapter, you now know that you can use trait objects to get some
-object-oriented features in Rust. Dynamic dispatch can give your code some
-flexibility in exchange for a bit of runtime performance. You can use this
-flexibility to implement object-oriented patterns that can help your code’s
-maintainability. Rust also has other features, like ownership, that
-object-oriented languages don’t have. An object-oriented pattern won’t always
-be the best way to take advantage of Rust’s strengths, but is an available
-option.
+Terlepas dari apakah Anda menganggap Rust sebagai bahasa berorientasi objek atau
+tidak setelah membaca bab ini, kini Anda tahu bahwa Anda dapat menggunakan objek
+trait untuk mendapatkan beberapa fitur berorientasi objek di Rust. *Dynamic
+dispatch* dapat memberikan fleksibilitas pada kode Anda dengan imbalan sedikit
+performa waktu berjalan. Anda dapat menggunakan fleksibilitas ini untuk
+mengimplementasikan pola berorientasi objek yang dapat membantu pemeliharaan
+kode Anda. Rust juga memiliki fitur lain, seperti ownership, yang tidak
+dimiliki bahasa berorientasi objek. Pola berorientasi objek tidak selalu menjadi
+cara terbaik untuk memanfaatkan kekuatan Rust, tetapi merupakan opsi yang
+tersedia.
 
-Next, we’ll look at patterns, which are another of Rust’s features that enable
-lots of flexibility. We’ve looked at them briefly throughout the book but
-haven’t seen their full capability yet. Let’s go!
+Berikutnya, kita akan melihat pola (*patterns*), yang merupakan fitur Rust
+lainnya yang memungkinkan banyak fleksibilitas. Kita telah melihatnya secara
+singkat di sepanjang buku ini, tetapi belum melihat kemampuan penuhnya. Mari
+kita lanjutkan!
 
-[more-info-than-rustc]: ch09-03-to-panic-or-not-to-panic.html#cases-in-which-you-have-more-information-than-the-compiler
-[macros]: ch19-06-macros.html#macros
+[more-info-than-rustc]: ch09-03-to-panic-or-not-to-panic.html#kasus-di-mana-anda-memiliki-informasi-lebih-banyak-daripada-kompiler
+[macros]: ch19-06-macros.html#makro

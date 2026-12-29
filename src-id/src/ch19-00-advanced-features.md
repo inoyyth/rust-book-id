@@ -1,22 +1,27 @@
-# Advanced Features
+# Fitur Lanjutan
 
-By now, you’ve learned the most commonly used parts of the Rust programming
-language. Before we do one more project in Chapter 20, we’ll look at a few
-aspects of the language you might run into every once in a while, but may not
-use every day. You can use this chapter as a reference for when you encounter
-any unknowns. The features covered here are useful in very specific situations.
-Although you might not reach for them often, we want to make sure you have a
-grasp of all the features Rust has to offer.
+Sekarang Anda sudah mempelajari bagian-bagian yang paling sering digunakan dari
+bahasa pemrograman Rust. Sebelum kita mengerjakan satu proyek lagi di Bab 20,
+kita akan melihat beberapa aspek bahasa yang mungkin sesekali Anda temui,
+tetapi mungkin tidak digunakan setiap hari. Anda dapat menggunakan bab ini
+sebagai referensi ketika menemukan hal-hal yang belum dikenal. Fitur-fitur yang
+dibahas di sini berguna dalam situasi yang sangat spesifik. Meskipun Anda
+mungkin tidak sering menggunakannya, kami ingin memastikan Anda memahami
+semua fitur yang ditawarkan oleh Rust.
 
-In this chapter, we’ll cover:
+Dalam bab ini, kita akan membahas:
 
-* Unsafe Rust: how to opt out of some of Rust’s guarantees and take
-  responsibility for manually upholding those guarantees
-* Advanced traits: associated types, default type parameters, fully qualified
-  syntax, supertraits, and the newtype pattern in relation to traits
-* Advanced types: more about the newtype pattern, type aliases, the never type,
-  and dynamically sized types
-* Advanced functions and closures: function pointers and returning closures
-* Macros: ways to define code that defines more code at compile time
+* Unsafe Rust: cara memilih keluar dari beberapa jaminan Rust dan mengambil
+  tanggung jawab untuk menjaga jaminan tersebut secara manual
+* Trait lanjutan: associated type, parameter tipe default, sintaks terkualifikasi
+  penuh (_fully qualified syntax_), supertrait, dan pola newtype dalam kaitannya
+  dengan trait
+* Tipe lanjutan: lebih lanjut tentang pola newtype, alias tipe (_type alias_),
+  never type, dan tipe berukuran dinamis (_dynamically sized types_)
+* Fungsi lanjutan dan closure: pointer fungsi (_function pointer_) dan
+  mengembalikan closure
+* Makro: cara mendefinisikan kode yang mendefinisikan lebih banyak kode pada
+  waktu kompilasi
 
-It’s a panoply of Rust features with something for everyone! Let’s dive in!
+Ini adalah beragam fitur Rust dengan sesuatu yang berguna bagi semua orang! Mari
+kita mulai!

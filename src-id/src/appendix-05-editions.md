@@ -1,57 +1,61 @@
-## Appendix E - Editions
+## Lampiran E - Edisi
 
-In Chapter 1, you saw that `cargo new` adds a bit of metadata to your
-*Cargo.toml* file about an edition. This appendix talks about what that means!
+Di Bab 1, Anda melihat bahwa `cargo new` menambahkan sedikit metadata ke file
+*Cargo.toml* Anda tentang sebuah edisi (*edition*). Lampiran ini membahas apa
+artinya!
 
-The Rust language and compiler have a six-week release cycle, meaning users get
-a constant stream of new features. Other programming languages release larger
-changes less often; Rust releases smaller updates more frequently. After a
-while, all of these tiny changes add up. But from release to release, it can be
-difficult to look back and say, “Wow, between Rust 1.10 and Rust 1.31, Rust has
-changed a lot!”
+Bahasa dan kompiler Rust memiliki siklus rilis enam minggu, yang berarti
+pengguna mendapatkan aliran fitur baru yang konstan. Bahasa pemrograman lain
+merilis perubahan yang lebih besar lebih jarang; Rust merilis pembaruan yang
+lebih kecil lebih sering. Setelah beberapa waktu, semua perubahan kecil ini
+terakumulasi. Namun dari rilis ke rilis, mungkin sulit untuk melihat kembali dan
+berkata, “Wah, antara Rust 1.10 dan Rust 1.31, Rust telah banyak berubah!”
 
-Every two or three years, the Rust team produces a new Rust *edition*. Each
-edition brings together the features that have landed into a clear package with
-fully updated documentation and tooling. New editions ship as part of the usual
-six-week release process.
+Setiap dua atau tiga tahun, tim Rust menghasilkan *edisi* Rust baru. Setiap
+edisi menyatukan fitur-fitur yang telah masuk menjadi paket yang jelas dengan
+dokumentasi dan perkakas yang diperbarui sepenuhnya. Edisi baru dikirimkan
+sebagai bagian dari proses rilis enam minggu yang biasa.
 
-Editions serve different purposes for different people:
+Edisi melayani tujuan yang berbeda bagi orang yang berbeda:
 
-* For active Rust users, a new edition brings together incremental changes into
-  an easy-to-understand package.
-* For non-users, a new edition signals that some major advancements have
-  landed, which might make Rust worth another look.
-* For those developing Rust, a new edition provides a rallying point for the
-  project as a whole.
+* Bagi pengguna aktif Rust, edisi baru menyatukan perubahan-perubahan inkremental
+  menjadi paket yang mudah dipahami.
+* Bagi non-pengguna, edisi baru menandakan bahwa beberapa kemajuan besar telah
+  hadir, yang mungkin membuat Rust layak untuk dilirik kembali.
+* Bagi mereka yang mengembangkan Rust, edisi baru menyediakan titik temu
+  (*rallying point*) bagi proyek secara keseluruhan.
 
-At the time of this writing, three Rust editions are available: Rust 2015, Rust
-2018, and Rust 2021. This book is written using Rust 2021 edition idioms.
+Pada saat penulisan ini, tiga edisi Rust tersedia: Rust 2015, Rust 2018, dan
+Rust 2021. Buku ini ditulis menggunakan idiom edisi Rust 2021.
 
-The `edition` key in *Cargo.toml* indicates which edition the compiler should
-use for your code. If the key doesn’t exist, Rust uses `2015` as the edition
-value for backward compatibility reasons.
+Kunci `edition` di *Cargo.toml* menunjukkan edisi mana yang harus digunakan
+kompiler untuk kode Anda. Jika kunci tersebut tidak ada, Rust menggunakan `2015`
+sebagai nilai edisi demi alasan kompatibilitas mundur (*backward
+compatibility*).
 
-Each project can opt in to an edition other than the default 2015 edition.
-Editions can contain incompatible changes, such as including a new keyword that
-conflicts with identifiers in code. However, unless you opt in to those
-changes, your code will continue to compile even as you upgrade the Rust
-compiler version you use.
+Setiap proyek dapat memilih masuk (*opt in*) ke edisi selain edisi default 2015.
+Edisi dapat berisi perubahan yang tidak kompatibel, seperti menyertakan kata
+kunci baru yang berkonflik dengan pengenal dalam kode. Namun, kecuali Anda
+memilih untuk mengikuti perubahan tersebut, kode Anda akan terus dapat
+dikompilasi bahkan saat Anda memutakhirkan versi kompiler Rust yang Anda
+gunakan.
 
-All Rust compiler versions support any edition that existed prior to that
-compiler’s release, and they can link crates of any supported editions
-together. Edition changes only affect the way the compiler initially parses
-code. Therefore, if you’re using Rust 2015 and one of your dependencies uses
-Rust 2018, your project will compile and be able to use that dependency. The
-opposite situation, where your project uses Rust 2018 and a dependency uses
-Rust 2015, works as well.
+Semua versi kompiler Rust mendukung edisi apa pun yang ada sebelum rilis
+kompiler tersebut, dan kompiler dapat menautkan crate dari edisi mana pun yang
+didukung secara bersama-sama. Perubahan edisi hanya memengaruhi cara kompiler
+mem-parse kode pada awalnya. Oleh karena itu, jika Anda menggunakan Rust 2015
+dan salah satu dependensi Anda menggunakan Rust 2018, proyek Anda akan tetap
+terkompilasi dan dapat menggunakan dependensi tersebut. Situasi sebaliknya, di
+mana proyek Anda menggunakan Rust 2018 dan sebuah dependensi menggunakan Rust
+2015, juga dapat berjalan dengan baik.
 
-To be clear: most features will be available on all editions. Developers using
-any Rust edition will continue to see improvements as new stable releases are
-made. However, in some cases, mainly when new keywords are added, some new
-features might only be available in later editions. You will need to switch
-editions if you want to take advantage of such features.
+Agar jelas: sebagian besar fitur akan tersedia di semua edisi. Pengembang yang
+menggunakan edisi Rust apa pun akan terus melihat peningkatan seiring dibuatnya
+rilis stabil baru. Namun, dalam beberapa kasus, terutama saat kata kunci baru
+ditambahkan, beberapa fitur baru mungkin hanya tersedia di edisi yang lebih
+baru. Anda perlu beralih edisi jika ingin memanfaatkan fitur-fitur tersebut.
 
-For more details, the [*Edition
-Guide*](https://doc.rust-lang.org/stable/edition-guide/) is a complete book
-about editions that enumerates the differences between editions and explains
-how to automatically upgrade your code to a new edition via `cargo fix`.
+Untuk detail selengkapnya, [*Edition
+Guide*](https://doc.rust-lang.org/stable/edition-guide/) adalah buku lengkap
+tentang edisi yang merinci perbedaan antar edisi dan menjelaskan cara
+memutakhirkan kode Anda secara otomatis ke edisi baru melalui `cargo fix`.

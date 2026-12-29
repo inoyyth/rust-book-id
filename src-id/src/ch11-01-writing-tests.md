@@ -1,38 +1,41 @@
-## How to Write Tests
+## Cara Menulis Tes
 
-Tests are Rust functions that verify that the non-test code is functioning in
-the expected manner. The bodies of test functions typically perform these three
-actions:
+Tes adalah fungsi Rust yang memverifikasi bahwa kode non-tes berfungsi dengan
+cara yang diharapkan. Badan fungsi tes biasanya melakukan tiga tindakan berikut:
 
-1. Set up any needed data or state.
-2. Run the code you want to test.
-3. Assert the results are what you expect.
+1. Menyiapkan data atau status (*state*) yang diperlukan.
+2. Menjalankan kode yang ingin Anda uji.
+3. Menegaskan (*assert*) bahwa hasilnya sesuai dengan yang Anda harapkan.
 
-Let’s look at the features Rust provides specifically for writing tests that
-take these actions, which include the `test` attribute, a few macros, and the
-`should_panic` attribute.
+Mari kita lihat fitur-fitur yang disediakan Rust secara khusus untuk menulis
+tes yang melakukan tindakan tersebut, yang mencakup atribut `test`, beberapa
+makro, dan atribut `should_panic`.
 
-### The Anatomy of a Test Function
+### Anatomi Fungsi Tes
 
-At its simplest, a test in Rust is a function that’s annotated with the `test`
-attribute. Attributes are metadata about pieces of Rust code; one example is
-the `derive` attribute we used with structs in Chapter 5. To change a function
-into a test function, add `#[test]` on the line before `fn`. When you run your
-tests with the `cargo test` command, Rust builds a test runner binary that runs
-the annotated functions and reports on whether each
-test function passes or fails.
+Pada bentuknya yang paling sederhana, sebuah tes di Rust adalah fungsi yang
+dianotasi dengan atribut `test`. Atribut adalah metadata tentang bagian-bagian
+kode Rust; salah satu contohnya adalah atribut `derive` yang kita gunakan pada
+struct di Bab 5. Untuk mengubah suatu fungsi menjadi fungsi tes, tambahkan
+`#[test]` pada baris sebelum `fn`. Ketika Anda menjalankan tes Anda dengan
+perintah `cargo test`, Rust membangun sebuah binari *test runner* yang
+menjalankan fungsi-fungsi yang dianotasi tersebut dan melaporkan apakah setiap
+fungsi tes lulus atau gagal.
 
-Whenever we make a new library project with Cargo, a test module with a test
-function in it is automatically generated for us. This module gives you a
-template for writing your tests so you don’t have to look up the exact
-structure and syntax every time you start a new project. You can add as many
-additional test functions and as many test modules as you want!
+Setiap kali kita membuat proyek pustaka (*library project*) baru dengan Cargo,
+sebuah modul tes dengan satu fungsi tes di dalamnya dibuat secara otomatis
+untuk kita. Modul ini memberi Anda templat untuk menulis tes sehingga Anda
+tidak perlu mencari struktur dan sintaks pastinya setiap kali memulai proyek
+baru. Anda dapat menambahkan fungsi tes tambahan dan modul tes sebanyak yang
+Anda mau!
 
-We’ll explore some aspects of how tests work by experimenting with the template
-test before we actually test any code. Then we’ll write some real-world tests
-that call some code that we’ve written and assert that its behavior is correct.
+Kita akan menjelajahi beberapa aspek tentang cara kerja tes dengan bereksperimen
+pada tes templat sebelum kita benar-benar menguji kode apa pun. Kemudian kita
+akan menulis beberapa tes dunia nyata yang memanggil kode yang telah kita tulis
+dan menegaskan bahwa perilakunya benar.
 
-Let’s create a new library project called `adder` that will add two numbers:
+Mari kita buat proyek pustaka baru bernama `adder` yang akan menjumlahkan dua
+angka:
 
 ```console
 $ cargo new adder --lib
@@ -40,10 +43,10 @@ $ cargo new adder --lib
 $ cd adder
 ```
 
-The contents of the _src/lib.rs_ file in your `adder` library should look like
-Listing 11-1.
+Isi file _src/lib.rs_ dalam pustaka `adder` Anda akan terlihat seperti Daftar
+11-1.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 <!-- manual-regeneration
 cd listings/ch11-writing-automated-tests
@@ -59,482 +62,502 @@ cd ../../..
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-01/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-1: The test module and function generated
-automatically by `cargo new`</span>
+<span class="caption">Daftar 11-1: Modul tes dan fungsi yang dibuat secara
+otomatis oleh `cargo new`</span>
 
-For now, let’s ignore the top two lines and focus on the function. Note the
-`#[test]` annotation: this attribute indicates this is a test function, so the
-test runner knows to treat this function as a test. We might also have non-test
-functions in the `tests` module to help set up common scenarios or perform
-common operations, so we always need to indicate which functions are tests.
+Untuk saat ini, mari kita abaikan dua baris teratas dan fokus pada fungsinya.
+Perhatikan anotasi `#[test]`: atribut ini menunjukkan bahwa ini adalah fungsi
+tes, sehingga *test runner* tahu untuk memperlakukan fungsi ini sebagai tes.
+Kita mungkin juga memiliki fungsi non-tes di dalam modul `tests` untuk membantu
+menyiapkan skenario umum atau melakukan operasi umum, sehingga kita selalu
+perlu menunjukkan fungsi mana saja yang merupakan tes.
 
-The example function body uses the `assert_eq!` macro to assert that `result`,
-which contains the result of adding 2 and 2, equals 4. This assertion serves as
-an example of the format for a typical test. Let’s run it to see that this test
-passes.
+Badan fungsi contoh menggunakan makro `assert_eq!` untuk menegaskan bahwa
+`result`, yang berisi hasil penjumlahan 2 dan 2, sama dengan 4. Asersi
+(*assertion*) ini berfungsi sebagai contoh format untuk tes pada umumnya. Mari
+kita jalankan untuk melihat bahwa tes ini lulus.
 
-The `cargo test` command runs all tests in our project, as shown in Listing
-11-2.
+Perintah `cargo test` menjalankan semua tes dalam proyek kita, seperti yang
+ditunjukkan pada Daftar 11-2.
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-01/output.txt}}
 ```
 
-<span class="caption">Listing 11-2: The output from running the automatically
-generated test</span>
+<span class="caption">Daftar 11-2: Output dari menjalankan tes yang dibuat
+secara otomatis</span>
 
-Cargo compiled and ran the test. We see the line `running 1 test`. The next
-line shows the name of the generated test function, called `it_works`, and that
-the result of running that test is `ok`. The overall summary `test result: ok.`
-means that all the tests passed, and the portion that reads `1 passed; 0
-failed` totals the number of tests that passed or failed.
+Cargo mengompilasi dan menjalankan tes tersebut. Kita melihat baris `running 1
+test`. Baris berikutnya menampilkan nama fungsi tes yang dibuat, yang disebut
+`it_works`, dan hasil dari menjalankan tes tersebut adalah `ok`. Ringkasan
+keseluruhan `test result: ok.` berarti semua tes lulus, dan bagian yang
+berbunyi `1 passed; 0 failed` menjumlahkan banyaknya tes yang lulus atau gagal.
 
-It’s possible to mark a test as ignored so it doesn’t run in a particular
-instance; we’ll cover that in the [“Ignoring Some Tests Unless Specifically
-Requested”][ignoring]<!-- ignore --> section later in this chapter. Because we
-haven’t done that here, the summary shows `0 ignored`. We can also pass an
-argument to the `cargo test` command to run only tests whose name matches a
-string; this is called _filtering_ and we’ll cover that in the [“Running a
-Subset of Tests by Name”][subset]<!-- ignore --> section. We also haven’t
-filtered the tests being run, so the end of the summary shows `0 filtered out`.
+Kita juga dapat menandai suatu tes sebagai diabaikan (*ignored*) agar tidak
+dijalankan dalam kesempatan tertentu; kita akan membahasnya di bagian
+[“Mengabaikan Beberapa Tes Kecuali Diminta Secara Khusus”][ignoring]<!-- ignore
+--> nanti di bab ini. Karena kita belum melakukannya di sini, ringkasan
+menunjukkan `0 ignored`. Kita juga dapat meneruskan argumen ke perintah `cargo
+test` untuk hanya menjalankan tes yang namanya cocok dengan string tertentu;
+ini disebut _pemfilteran_ dan kita akan membahasnya di bagian [“Menjalankan
+Sebagian Tes Berdasarkan Nama”][subset]<!-- ignore -->. Kita juga belum
+memfilter tes yang dijalankan, sehingga bagian akhir ringkasan menunjukkan `0
+filtered out`.
 
-The `0 measured` statistic is for benchmark tests that measure performance.
-Benchmark tests are, as of this writing, only available in nightly Rust. See
-[the documentation about benchmark tests][bench] to learn more.
+Statistik `0 measured` adalah untuk tes benchmark yang mengukur performa. Tes
+benchmark, pada saat penulisan ini, hanya tersedia di nightly Rust. Lihat
+[dokumentasi tentang tes benchmark][bench] untuk mempelajari lebih lanjut.
 
-The next part of the test output starting at `Doc-tests adder` is for the
-results of any documentation tests. We don’t have any documentation tests yet,
-but Rust can compile any code examples that appear in our API documentation.
-This feature helps keep your docs and your code in sync! We’ll discuss how to
-write documentation tests in the [“Documentation Comments as
-Tests”][doc-comments]<!-- ignore --> section of Chapter 14. For now, we’ll
-ignore the `Doc-tests` output.
+Bagian selanjutnya dari output tes yang dimulai dari `Doc-tests adder` adalah
+untuk hasil dari setiap tes dokumentasi. Kita belum memiliki tes dokumentasi,
+tetapi Rust dapat mengompilasi contoh kode apa pun yang muncul dalam dokumentasi
+API kita. Fitur ini membantu menjaga dokumentasi dan kode Anda tetap sinkron!
+Kita akan membahas cara menulis tes dokumentasi di bagian [“Komentar Dokumentasi
+sebagai Tes”][doc-comments]<!-- ignore --> pada Bab 14. Untuk saat ini, kita
+akan mengabaikan output `Doc-tests`.
 
-Let’s start to customize the test to our own needs. First change the name of
-the `it_works` function to a different name, such as `exploration`, like so:
+Mari kita mulai menyesuaikan tes dengan kebutuhan kita sendiri. Pertama, ubah
+nama fungsi `it_works` menjadi nama lain, seperti `exploration`, seperti ini:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-01-changing-test-name/src/lib.rs}}
 ```
 
-Then run `cargo test` again. The output now shows `exploration` instead of
-`it_works`:
+Lalu jalankan `cargo test` lagi. Outputnya sekarang menampilkan `exploration`
+alih-alih `it_works`:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-01-changing-test-name/output.txt}}
 ```
 
-Now we’ll add another test, but this time we’ll make a test that fails! Tests
-fail when something in the test function panics. Each test is run in a new
-thread, and when the main thread sees that a test thread has died, the test is
-marked as failed. In Chapter 9, we talked about how the simplest way to panic
-is to call the `panic!` macro. Enter the new test as a function named
-`another`, so your _src/lib.rs_ file looks like Listing 11-3.
+Sekarang kita akan menambahkan tes lain, tetapi kali ini kita akan membuat tes
+yang gagal! Tes gagal ketika sesuatu di dalam fungsi tes mengalami panik.
+Setiap tes dijalankan dalam thread baru, dan ketika thread utama melihat bahwa
+sebuah thread tes telah mati, tes tersebut ditandai sebagai gagal. Di Bab 9,
+kita telah membahas bagaimana cara paling sederhana untuk memicu panik adalah
+dengan memanggil makro `panic!`. Masukkan tes baru sebagai fungsi bernama
+`another`, sehingga file _src/lib.rs_ Anda terlihat seperti Daftar 11-3.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,panics,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-03/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 11-3: Adding a second test that will fail because
-we call the `panic!` macro</span>
+<span class="caption">Daftar 11-3: Menambahkan tes kedua yang akan gagal karena
+kita memanggil makro `panic!`</span>
 
-Run the tests again using `cargo test`. The output should look like Listing
-11-4, which shows that our `exploration` test passed and `another` failed.
+Jalankan tes lagi menggunakan `cargo test`. Outputnya harus terlihat seperti
+Daftar 11-4, yang menunjukkan bahwa tes `exploration` kita lulus dan `another`
+gagal.
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-03/output.txt}}
 ```
 
-<span class="caption">Listing 11-4: Test results when one test passes and one
-test fails</span>
+<span class="caption">Daftar 11-4: Hasil tes ketika satu tes lulus dan satu tes
+gagal</span>
 
-Instead of `ok`, the line `test tests::another` shows `FAILED`. Two new
-sections appear between the individual results and the summary: the first
-displays the detailed reason for each test failure. In this case, we get the
-details that `another` failed because it `panicked at 'Make this test fail'` on
-line 10 in the _src/lib.rs_ file. The next section lists just the names of all
-the failing tests, which is useful when there are lots of tests and lots of
-detailed failing test output. We can use the name of a failing test to run just
-that test to more easily debug it; we’ll talk more about ways to run tests in
-the [“Controlling How Tests Are Run”][controlling-how-tests-are-run]<!-- ignore
---> section.
+Alih-alih `ok`, baris `test tests::another` menampilkan `FAILED`. Dua bagian
+baru muncul di antara hasil individual dan ringkasan: bagian pertama
+menampilkan alasan terperinci untuk setiap kegagalan tes. Dalam kasus ini,
+kita mendapatkan detail bahwa `another` gagal karena `panicked at 'Make this
+test fail'` pada baris 10 di file _src/lib.rs_. Bagian berikutnya hanya
+mencantumkan nama-nama semua tes yang gagal, yang berguna ketika terdapat
+banyak tes dan banyak output tes yang gagal secara terperinci. Kita dapat
+menggunakan nama tes yang gagal untuk menjalankan hanya tes tersebut agar lebih
+mudah melakukan debug; kita akan membahas lebih lanjut tentang cara menjalankan
+tes di bagian [“Mengontrol Bagaimana Tes Dijalankan”][controlling-how-tests-are-run]<!--
+ignore -->.
 
-The summary line displays at the end: overall, our test result is `FAILED`. We
-had one test pass and one test fail.
+Baris ringkasan ditampilkan di bagian akhir: secara keseluruhan, hasil tes kita
+adalah `FAILED`. Kita memiliki satu tes yang lulus dan satu tes yang gagal.
 
-Now that you’ve seen what the test results look like in different scenarios,
-let’s look at some macros other than `panic!` that are useful in tests.
+Setelah Anda melihat bagaimana tampilan hasil tes dalam berbagai skenario,
+mari kita lihat beberapa makro selain `panic!` yang berguna dalam tes.
 
-### Checking Results with the `assert!` Macro
+### Memeriksa Hasil dengan Makro `assert!`
 
-The `assert!` macro, provided by the standard library, is useful when you want
-to ensure that some condition in a test evaluates to `true`. We give the
-`assert!` macro an argument that evaluates to a Boolean. If the value is
-`true`, nothing happens and the test passes. If the value is `false`, the
-`assert!` macro calls `panic!` to cause the test to fail. Using the `assert!`
-macro helps us check that our code is functioning in the way we intend.
+Makro `assert!`, yang disediakan oleh pustaka standar, berguna ketika Anda ingin
+memastikan bahwa suatu kondisi dalam tes bernilai `true`. Kita memberikan
+argumen kepada makro `assert!` yang mengevaluasi ke nilai Boolean. Jika nilainya
+`true`, tidak ada yang terjadi dan tes lulus. Jika nilainya `false`, makro
+`assert!` memanggil `panic!` untuk menyebabkan tes gagal. Menggunakan makro
+`assert!` membantu kita memeriksa bahwa kode kita berfungsi sesuai dengan yang
+kita inginkan.
 
-In Chapter 5, Listing 5-15, we used a `Rectangle` struct and a `can_hold`
-method, which are repeated here in Listing 11-5. Let’s put this code in the
-_src/lib.rs_ file, then write some tests for it using the `assert!` macro.
+Di Bab 5, Daftar 5-15, kita menggunakan struct `Rectangle` dan method
+`can_hold`, yang diulang di sini pada Daftar 11-5. Mari kita masukkan kode ini
+ke dalam file _src/lib.rs_, lalu tulis beberapa tes untuknya menggunakan makro
+`assert!`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-05/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 11-5: Using the `Rectangle` struct and its
-`can_hold` method from Chapter 5</span>
+<span class="caption">Daftar 11-5: Menggunakan struct `Rectangle` dan method
+`can_hold`-nya dari Bab 5</span>
 
-The `can_hold` method returns a Boolean, which means it’s a perfect use case
-for the `assert!` macro. In Listing 11-6, we write a test that exercises the
-`can_hold` method by creating a `Rectangle` instance that has a width of 8 and
-a height of 7 and asserting that it can hold another `Rectangle` instance that
-has a width of 5 and a height of 1.
+Method `can_hold` mengembalikan nilai Boolean, yang berarti ini adalah kasus
+penggunaan yang sempurna untuk makro `assert!`. Pada Daftar 11-6, kita menulis
+tes yang menguji method `can_hold` dengan membuat instance `Rectangle` yang
+memiliki lebar 8 dan tinggi 7, serta menegaskan bahwa ia dapat menampung instance
+`Rectangle` lain yang memiliki lebar 5 dan tinggi 1.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-06/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 11-6: A test for `can_hold` that checks whether a
-larger rectangle can indeed hold a smaller rectangle</span>
+<span class="caption">Daftar 11-6: Tes untuk `can_hold` yang memeriksa apakah
+persegi panjang yang lebih besar memang dapat menampung persegi panjang yang
+lebih kecil</span>
 
-Note that we’ve added a new line inside the `tests` module: `use super::*;`.
-The `tests` module is a regular module that follows the usual visibility rules
-we covered in Chapter 7 in the [“Paths for Referring to an Item in the Module
-Tree”][paths-for-referring-to-an-item-in-the-module-tree]<!-- ignore -->
-section. Because the `tests` module is an inner module, we need to bring the
-code under test in the outer module into the scope of the inner module. We use
-a glob here so anything we define in the outer module is available to this
-`tests` module.
+Perhatikan bahwa kita telah menambahkan baris baru di dalam modul `tests`:
+`use super::*;`. Modul `tests` adalah modul biasa yang mengikuti aturan
+visibilitas biasa yang telah kita bahas di Bab 7 pada bagian [“Jalur untuk
+Merujuk ke Item di Pohon Modul”][paths-for-referring-to-an-item-in-the-module-tree]<!--
+ignore -->. Karena modul `tests` adalah modul bagian dalam (*inner module*),
+kita perlu membawa kode yang diuji di modul luar ke dalam cakupan modul bagian
+dalam. Kita menggunakan glob di sini sehingga apa pun yang kita definisikan di
+modul luar tersedia bagi modul `tests` ini.
 
-We’ve named our test `larger_can_hold_smaller`, and we’ve created the two
-`Rectangle` instances that we need. Then we called the `assert!` macro and
-passed it the result of calling `larger.can_hold(&smaller)`. This expression is
-supposed to return `true`, so our test should pass. Let’s find out!
+Kita menamai tes kita `larger_can_hold_smaller`, dan kita telah membuat dua
+instance `Rectangle` yang kita butuhkan. Kemudian kita memanggil makro
+`assert!` dan meneruskan hasil pemanggilan `larger.can_hold(&smaller)`
+kepadanya. Ekspresi ini seharusnya mengembalikan `true`, jadi tes kita harus
+lulus. Mari kita lihat!
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-06/output.txt}}
 ```
 
-It does pass! Let’s add another test, this time asserting that a smaller
-rectangle cannot hold a larger rectangle:
+Tesnya lulus! Mari kita tambahkan tes lain, kali ini menegaskan bahwa persegi
+panjang yang lebih kecil tidak dapat menampung persegi panjang yang lebih besar:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-02-adding-another-rectangle-test/src/lib.rs:here}}
 ```
 
-Because the correct result of the `can_hold` function in this case is `false`,
-we need to negate that result before we pass it to the `assert!` macro. As a
-result, our test will pass if `can_hold` returns `false`:
+Karena hasil yang benar dari fungsi `can_hold` dalam kasus ini adalah `false`,
+kita perlu menegasi hasil tersebut sebelum meneruskannya ke makro `assert!`.
+Akibatnya, tes kita akan lulus jika `can_hold` mengembalikan `false`:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-02-adding-another-rectangle-test/output.txt}}
 ```
 
-Two tests that pass! Now let’s see what happens to our test results when we
-introduce a bug in our code. We’ll change the implementation of the `can_hold`
-method by replacing the greater-than sign with a less-than sign when it
-compares the widths:
+Dua tes lulus! Sekarang mari kita lihat apa yang terjadi pada hasil tes kita
+ketika kita memasukkan bug ke dalam kode kita. Kita akan mengubah implementasi
+method `can_hold` dengan mengganti tanda lebih besar dari menjadi tanda lebih
+kecil dari saat membandingkan lebar:
 
 ```rust,not_desired_behavior,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-03-introducing-a-bug/src/lib.rs:here}}
 ```
 
-Running the tests now produces the following:
+Menjalankan tes sekarang menghasilkan output berikut:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-03-introducing-a-bug/output.txt}}
 ```
 
-Our tests caught the bug! Because `larger.width` is 8 and `smaller.width` is
-5, the comparison of the widths in `can_hold` now returns `false`: 8 is not
-less than 5.
+Tes kita menangkap bug tersebut! Karena `larger.width` adalah 8 dan
+`smaller.width` adalah 5, perbandingan lebar pada `can_hold` sekarang
+mengembalikan `false`: 8 tidak lebih kecil dari 5.
 
-### Testing Equality with the `assert_eq!` and `assert_ne!` Macros
+### Menguji Kesamaan dengan Makro `assert_eq!` dan `assert_ne!`
 
-A common way to verify functionality is to test for equality between the result
-of the code under test and the value you expect the code to return. You could
-do this using the `assert!` macro and passing it an expression using the `==`
-operator. However, this is such a common test that the standard library
-provides a pair of macros—`assert_eq!` and `assert_ne!`—to perform this test
-more conveniently. These macros compare two arguments for equality or
-inequality, respectively. They’ll also print the two values if the assertion
-fails, which makes it easier to see _why_ the test failed; conversely, the
-`assert!` macro only indicates that it got a `false` value for the `==`
-expression, without printing the values that led to the `false` value.
+Cara umum untuk memverifikasi fungsionalitas adalah dengan menguji kesamaan
+antara hasil dari kode yang diuji dan nilai yang Anda harapkan untuk
+dikembalikan oleh kode tersebut. Anda dapat melakukan ini menggunakan makro
+`assert!` dan meneruskannya ekspresi menggunakan operator `==`. Namun, ini
+adalah pengujian yang sangat umum sehingga pustaka standar menyediakan sepasang
+makro—`assert_eq!` dan `assert_ne!`—untuk melakukan tes ini dengan lebih mudah.
+Makro-makro ini masing-masing membandingkan dua argumen untuk kesamaan atau
+ketidaksamaan. Mereka juga akan mencetak kedua nilai jika asersi gagal, yang
+membuatnya lebih mudah untuk melihat _mengapa_ tes gagal; sebaliknya, makro
+`assert!` hanya menunjukkan bahwa ia mendapatkan nilai `false` untuk ekspresi
+`==`, tanpa mencetak nilai-nilai yang menyebabkan nilai `false` tersebut.
 
-In Listing 11-7, we write a function named `add_two` that adds `2` to its
-parameter, then we test this function using the `assert_eq!` macro.
+Pada Daftar 11-7, kita menulis fungsi bernama `add_two` yang menambahkan `2` ke
+parameternya, lalu kita menguji fungsi ini menggunakan makro `assert_eq!`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-07/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-7: Testing the function `add_two` using the
-`assert_eq!` macro</span>
+<span class="caption">Daftar 11-7: Menguji fungsi `add_two` menggunakan makro
+`assert_eq!`</span>
 
-Let’s check that it passes!
+Mari kita periksa apakah tes ini lulus!
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-07/output.txt}}
 ```
 
-We pass `4` as the argument to `assert_eq!`, which is equal to the result of
-calling `add_two(2)`. The line for this test is `test tests::it_adds_two ...
-ok`, and the `ok` text indicates that our test passed!
+Kita meneruskan `4` sebagai argumen ke `assert_eq!`, yang sama dengan hasil
+pemanggilan `add_two(2)`. Baris untuk tes ini adalah `test tests::it_adds_two
+... ok`, dan teks `ok` menunjukkan bahwa tes kita lulus!
 
-Let’s introduce a bug into our code to see what `assert_eq!` looks like when it
-fails. Change the implementation of the `add_two` function to instead add `3`:
+Mari kita masukkan bug ke dalam kode kita untuk melihat seperti apa tampilan
+`assert_eq!` ketika gagal. Ubah implementasi fungsi `add_two` agar malah
+menambahkan `3`:
 
 ```rust,not_desired_behavior,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-04-bug-in-add-two/src/lib.rs:here}}
 ```
 
-Run the tests again:
+Jalankan tes lagi:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-04-bug-in-add-two/output.txt}}
 ```
 
-Our test caught the bug! The `it_adds_two` test failed, and the message tells
-us that the assertion that fails was `` assertion failed: `(left == right)` ``
-and what the `left` and `right` values are. This message helps us start
-debugging: the `left` argument was `4` but the `right` argument, where we had
-`add_two(2)`, was `5`. You can imagine that this would be especially helpful
-when we have a lot of tests going on.
+Tes kita menangkap bug tersebut! Tes `it_adds_two` gagal, dan pesan memberi
+tahu kita bahwa asersi yang gagal adalah `` assertion failed: `(left == right)`
+`` serta apa nilai `left` dan `right`-nya. Pesan ini membantu kita mulai
+melakukan debug: argumen `left` adalah `4` tetapi argumen `right`, tempat kita
+menempatkan `add_two(2)`, adalah `5`. Anda dapat membayangkan bahwa ini akan
+sangat membantu ketika kita memiliki banyak tes yang berjalan.
 
-Note that in some languages and test frameworks, the parameters to equality
-assertion functions are called `expected` and `actual`, and the order in which
-we specify the arguments matters. However, in Rust, they’re called `left` and
-`right`, and the order in which we specify the value we expect and the value
-the code produces doesn’t matter. We could write the assertion in this test as
-`assert_eq!(add_two(2), 4)`, which would result in the same failure message
-that displays `` assertion failed: `(left == right)` ``.
+Perhatikan bahwa dalam beberapa bahasa pemrograman dan framework pengujian,
+parameter untuk fungsi asersi kesamaan disebut `expected` dan `actual`, dan
+urutan penulisan argumennya berpengaruh. Namun, di Rust, keduanya disebut
+`left` dan `right`, dan urutan penulisan nilai yang kita harapkan dengan nilai
+yang dihasilkan kode tidak berpengaruh. Kita dapat menulis asersi dalam tes ini
+sebagai `assert_eq!(add_two(2), 4)`, yang akan menghasilkan pesan kegagalan
+yang sama yang menampilkan `` assertion failed: `(left == right)` ``.
 
-The `assert_ne!` macro will pass if the two values we give it are not equal and
-fail if they’re equal. This macro is most useful for cases when we’re not sure
-what a value _will_ be, but we know what the value definitely _shouldn’t_ be.
-For example, if we’re testing a function that is guaranteed to change its input
-in some way, but the way in which the input is changed depends on the day of
-the week that we run our tests, the best thing to assert might be that the
-output of the function is not equal to the input.
+Makro `assert_ne!` akan lulus jika dua nilai yang kita berikan tidak sama dan
+gagal jika keduanya sama. Makro ini paling berguna untuk kasus ketika kita
+tidak yakin nilai apa yang _akan_ dihasilkan, tetapi kita tahu nilai apa yang
+pasti _tidak boleh_ dihasilkan. Misalnya, jika kita menguji fungsi yang dijamin
+mengubah inputnya dengan cara tertentu, tetapi cara input tersebut diubah
+bergantung pada hari dalam seminggu saat kita menjalankan tes, hal terbaik untuk
+ditegaskan mungkin adalah bahwa output fungsi tersebut tidak sama dengan
+inputnya.
 
-Under the surface, the `assert_eq!` and `assert_ne!` macros use the operators
-`==` and `!=`, respectively. When the assertions fail, these macros print their
-arguments using debug formatting, which means the values being compared must
-implement the `PartialEq` and `Debug` traits. All primitive types and most of
-the standard library types implement these traits. For structs and enums that
-you define yourself, you’ll need to implement `PartialEq` to assert equality of
-those types. You’ll also need to implement `Debug` to print the values when the
-assertion fails. Because both traits are derivable traits, as mentioned in
-Listing 5-12 in Chapter 5, this is usually as straightforward as adding the
-`#[derive(PartialEq, Debug)]` annotation to your struct or enum definition. See
-Appendix C, [“Derivable Traits,”][derivable-traits]<!-- ignore --> for more
-details about these and other derivable traits.
+Di balik layar, makro `assert_eq!` dan `assert_ne!` masing-masing menggunakan
+operator `==` dan `!=`. Ketika asersi gagal, makro-makro ini mencetak
+argumennya menggunakan pemformatan debug, yang berarti nilai yang dibandingkan
+harus mengimplementasikan trait `PartialEq` dan `Debug`. Semua tipe primitif
+dan sebagian besar tipe pustaka standar mengimplementasikan trait-trait ini.
+Untuk struct dan enum yang Anda definisikan sendiri, Anda perlu
+mengimplementasikan `PartialEq` untuk menegaskan kesamaan tipe-tipe tersebut.
+Anda juga perlu mengimplementasikan `Debug` untuk mencetak nilai ketika asersi
+gagal. Karena kedua trait tersebut adalah derivable trait, seperti yang
+disebutkan pada Daftar 5-12 di Bab 5, hal ini biasanya semudah menambahkan
+anotasi `#[derive(PartialEq, Debug)]` pada definisi struct atau enum Anda.
+Lihat Lampiran C, [“Derivable Trait,”][derivable-traits]<!-- ignore --> untuk
+detail lebih lanjut tentang trait ini dan derivable trait lainnya.
 
-### Adding Custom Failure Messages
+### Menambahkan Pesan Kegagalan Kustom
 
-You can also add a custom message to be printed with the failure message as
-optional arguments to the `assert!`, `assert_eq!`, and `assert_ne!` macros. Any
-arguments specified after the required arguments are passed along to the
-`format!` macro (discussed in Chapter 8 in the [“Concatenation with the `+`
-Operator or the `format!`
-Macro”][concatenation-with-the--operator-or-the-format-macro]<!-- ignore -->
-section), so you can pass a format string that contains `{}` placeholders and
-values to go in those placeholders. Custom messages are useful for documenting
-what an assertion means; when a test fails, you’ll have a better idea of what
-the problem is with the code.
+Anda juga dapat menambahkan pesan kustom untuk dicetak bersama pesan kegagalan
+sebagai argumen opsional pada makro `assert!`, `assert_eq!`, dan `assert_ne!`.
+Argumen apa pun yang ditentukan setelah argumen wajib akan diteruskan ke makro
+`format!` (yang dibahas di Bab 8 pada bagian [“Penggabungan dengan Operator `+`
+atau Makro `format!`”][concatenation-with-the--operator-or-the-format-macro]<!--
+ignore -->), sehingga Anda dapat meneruskan string format yang berisi
+placeholder `{}` dan nilai untuk mengisi placeholder tersebut. Pesan kustom
+berguna untuk mendokumentasikan arti suatu asersi; ketika tes gagal, Anda akan
+memiliki gambaran yang lebih baik tentang masalah apa yang ada pada kode.
 
-For example, let’s say we have a function that greets people by name and we
-want to test that the name we pass into the function appears in the output:
+Sebagai contoh, katakanlah kita memiliki fungsi yang menyapa orang berdasarkan
+nama dan kita ingin menguji apakah nama yang kita teruskan ke fungsi muncul di
+dalam outputnya:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-05-greeter/src/lib.rs}}
 ```
 
-The requirements for this program haven’t been agreed upon yet, and we’re
-pretty sure the `Hello` text at the beginning of the greeting will change. We
-decided we don’t want to have to update the test when the requirements change,
-so instead of checking for exact equality to the value returned from the
-`greeting` function, we’ll just assert that the output contains the text of the
-input parameter.
+Persyaratan untuk program ini belum disepakati, dan kita cukup yakin teks
+`Hello` di awal sapaan akan berubah. Kita memutuskan tidak ingin harus
+memperbarui tes ketika persyaratan berubah, sehingga alih-alih memeriksa
+kesamaan persis dengan nilai yang dikembalikan dari fungsi `greeting`, kita
+hanya akan menegaskan bahwa outputnya berisi teks dari parameter input.
 
-Now let’s introduce a bug into this code by changing `greeting` to exclude
-`name` to see what the default test failure looks like:
+Sekarang mari kita masukkan bug ke dalam kode ini dengan mengubah `greeting`
+untuk mengecualikan `name` agar kita dapat melihat seperti apa tampilan
+kegagalan tes default:
 
 ```rust,not_desired_behavior,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-06-greeter-with-bug/src/lib.rs:here}}
 ```
 
-Running this test produces the following:
+Menjalankan tes ini menghasilkan output berikut:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-06-greeter-with-bug/output.txt}}
 ```
 
-This result just indicates that the assertion failed and which line the
-assertion is on. A more useful failure message would print the value from the
-`greeting` function. Let’s add a custom failure message composed of a format
-string with a placeholder filled in with the actual value we got from the
-`greeting` function:
+Hasil ini hanya menunjukkan bahwa asersi gagal dan pada baris mana asersi
+tersebut berada. Pesan kegagalan yang lebih berguna akan mencetak nilai dari
+fungsi `greeting`. Mari kita tambahkan pesan kegagalan kustom yang terdiri dari
+string format dengan placeholder yang diisi dengan nilai aktual yang kita
+dapatkan dari fungsi `greeting`:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-07-custom-failure-message/src/lib.rs:here}}
 ```
 
-Now when we run the test, we’ll get a more informative error message:
+Sekarang ketika kita menjalankan tes, kita akan mendapatkan pesan kesalahan
+yang lebih informatif:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-07-custom-failure-message/output.txt}}
 ```
 
-We can see the value we actually got in the test output, which would help us
-debug what happened instead of what we were expecting to happen.
+Kita dapat melihat nilai yang sebenarnya kita dapatkan di output tes, yang akan
+membantu kita men-debug apa yang terjadi alih-alih apa yang kita harapkan
+terjadi.
 
-### Checking for Panics with `should_panic`
+### Memeriksa Panik dengan `should_panic`
 
-In addition to checking return values, it’s important to check that our code
-handles error conditions as we expect. For example, consider the `Guess` type
-that we created in Chapter 9, Listing 9-13. Other code that uses `Guess`
-depends on the guarantee that `Guess` instances will contain only values
-between 1 and 100. We can write a test that ensures that attempting to create a
-`Guess` instance with a value outside that range panics.
+Selain memeriksa nilai kembalian, penting juga untuk memeriksa bahwa kode kita
+menangani kondisi kesalahan seperti yang kita harapkan. Misalnya, pertimbangkan
+tipe `Guess` yang kita buat di Bab 9, Daftar 9-13. Kode lain yang menggunakan
+`Guess` bergantung pada jaminan bahwa instance `Guess` hanya akan berisi nilai
+antara 1 dan 100. Kita dapat menulis tes yang memastikan bahwa upaya membuat
+instance `Guess` dengan nilai di luar rentang tersebut akan memicu panik.
 
-We do this by adding the attribute `should_panic` to our test function. The
-test passes if the code inside the function panics; the test fails if the code
-inside the function doesn’t panic.
+Kita melakukan ini dengan menambahkan atribut `should_panic` ke fungsi tes kita.
+Tes lulus jika kode di dalam fungsi mengalami panik; tes gagal jika kode di
+dalam fungsi tidak mengalami panik.
 
-Listing 11-8 shows a test that checks that the error conditions of `Guess::new`
-happen when we expect them to.
+Daftar 11-8 menunjukkan tes yang memeriksa bahwa kondisi kesalahan pada
+`Guess::new` terjadi saat kita mengharapkannya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-08/src/lib.rs}}
 ```
 
-<span class="caption">Listing 11-8: Testing that a condition will cause a
-`panic!`</span>
+<span class="caption">Daftar 11-8: Menguji bahwa suatu kondisi akan
+menyebabkan `panic!`</span>
 
-We place the `#[should_panic]` attribute after the `#[test]` attribute and
-before the test function it applies to. Let’s look at the result when this test
-passes:
+Kita menempatkan atribut `#[should_panic]` setelah atribut `#[test]` dan sebelum
+fungsi tes yang diterapkannya. Mari kita lihat hasilnya ketika tes ini lulus:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/listing-11-08/output.txt}}
 ```
 
-Looks good! Now let’s introduce a bug in our code by removing the condition
-that the `new` function will panic if the value is greater than 100:
+Terlihat bagus! Sekarang mari kita masukkan bug ke dalam kode kita dengan
+menghapus kondisi bahwa fungsi `new` akan panik jika nilainya lebih besar dari
+100:
 
 ```rust,not_desired_behavior,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-08-guess-with-bug/src/lib.rs:here}}
 ```
 
-When we run the test in Listing 11-8, it will fail:
+Ketika kita menjalankan tes pada Daftar 11-8, tes tersebut akan gagal:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-08-guess-with-bug/output.txt}}
 ```
 
-We don’t get a very helpful message in this case, but when we look at the test
-function, we see that it’s annotated with `#[should_panic]`. The failure we got
-means that the code in the test function did not cause a panic.
+Kita tidak mendapatkan pesan yang sangat membantu dalam kasus ini, tetapi
+ketika kita melihat fungsi tesnya, kita melihat bahwa ia dianotasi dengan
+`#[should_panic]`. Kegagalan yang kita dapatkan berarti kode di dalam fungsi
+tes tidak menyebabkan panik.
 
-Tests that use `should_panic` can be imprecise. A `should_panic` test would
-pass even if the test panics for a different reason from the one we were
-expecting. To make `should_panic` tests more precise, we can add an optional
-`expected` parameter to the `should_panic` attribute. The test harness will
-make sure that the failure message contains the provided text. For example,
-consider the modified code for `Guess` in Listing 11-9 where the `new` function
-panics with different messages depending on whether the value is too small or
-too large.
+Tes yang menggunakan `should_panic` bisa menjadi kurang tepat. Tes
+`should_panic` akan lulus meskipun tes mengalami panik karena alasan yang
+berbeda dari yang kita harapkan. Untuk membuat tes `should_panic` lebih tepat,
+kita dapat menambahkan parameter opsional `expected` ke atribut `should_panic`.
+*Test harness* akan memastikan bahwa pesan kegagalan berisi teks yang
+diberikan. Misalnya, pertimbangkan kode yang dimodifikasi untuk `Guess` pada
+Daftar 11-9 di mana fungsi `new` mengalami panik dengan pesan yang berbeda
+bergantung pada apakah nilainya terlalu kecil atau terlalu besar.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/listing-11-09/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 11-9: Testing for a `panic!` with a panic message
-containing a specified substring</span>
+<span class="caption">Daftar 11-9: Menguji `panic!` dengan pesan panik yang
+berisi substring tertentu</span>
 
-This test will pass because the value we put in the `should_panic` attribute’s
-`expected` parameter is a substring of the message that the `Guess::new`
-function panics with. We could have specified the entire panic message that we
-expect, which in this case would be `Guess value must be less than or equal to
-100, got 200.` What you choose to specify depends on how much of the panic
-message is unique or dynamic and how precise you want your test to be. In this
-case, a substring of the panic message is enough to ensure that the code in the
-test function executes the `else if value > 100` case.
+Tes ini akan lulus karena nilai yang kita masukkan ke dalam parameter `expected`
+atribut `should_panic` adalah substring dari pesan yang dipicu oleh fungsi
+`Guess::new` saat panik. Kita bisa saja menentukan keseluruhan pesan panik yang
+kita harapkan, yang dalam kasus ini adalah `Guess value must be less than or
+equal to 100, got 200.` Apa yang Anda pilih untuk ditentukan bergantung pada
+seberapa banyak pesan panik tersebut yang unik atau dinamis dan seberapa tepat
+Anda ingin tes Anda. Dalam kasus ini, substring dari pesan panik sudah cukup
+untuk memastikan bahwa kode dalam fungsi tes mengeksekusi cabang `else if value
+> 100`.
 
-To see what happens when a `should_panic` test with an `expected` message
-fails, let’s again introduce a bug into our code by swapping the bodies of the
-`if value < 1` and the `else if value > 100` blocks:
+Untuk melihat apa yang terjadi ketika tes `should_panic` dengan pesan
+`expected` gagal, mari kita masukkan lagi bug ke dalam kode kita dengan menukar
+badan blok `if value < 1` dan `else if value > 100`:
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-09-guess-with-panic-msg-bug/src/lib.rs:here}}
 ```
 
-This time when we run the `should_panic` test, it will fail:
+Kali ini ketika kita menjalankan tes `should_panic`, tes tersebut akan gagal:
 
 ```console
 {{#include ../../listings/ch11-writing-automated-tests/no-listing-09-guess-with-panic-msg-bug/output.txt}}
 ```
 
-The failure message indicates that this test did indeed panic as we expected,
-but the panic message did not include the expected string `'Guess value must be
-less than or equal to 100'`. The panic message that we did get in this case was
-`Guess value must be greater than or equal to 1, got 200.` Now we can start
-figuring out where our bug is!
+Pesan kegagalan menunjukkan bahwa tes ini memang mengalami panik seperti yang
+kita harapkan, tetapi pesan paniknya tidak menyertakan string yang diharapkan
+`'Guess value must be less than or equal to 100'`. Pesan panik yang kita
+dapatkan dalam kasus ini adalah `Guess value must be greater than or equal to
+1, got 200.` Sekarang kita dapat mulai mencari tahu di mana bug kita berada!
 
-### Using `Result<T, E>` in Tests
+### Menggunakan `Result<T, E>` dalam Tes
 
-Our tests so far all panic when they fail. We can also write tests that use
-`Result<T, E>`! Here’s the test from Listing 11-1, rewritten to use `Result<T,
-E>` and return an `Err` instead of panicking:
+Sejauh ini semua tes kita mengalami panik ketika gagal. Kita juga dapat menulis
+tes yang menggunakan `Result<T, E>`! Berikut adalah tes dari Daftar 11-1, yang
+ditulis ulang untuk menggunakan `Result<T, E>` dan mengembalikan `Err` alih-alih
+mengalami panik:
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch11-writing-automated-tests/no-listing-10-result-in-tests/src/lib.rs}}
 ```
 
-The `it_works` function now has the `Result<(), String>` return type. In the
-body of the function, rather than calling the `assert_eq!` macro, we return
-`Ok(())` when the test passes and an `Err` with a `String` inside when the test
-fails.
+Fungsi `it_works` sekarang memiliki tipe kembalian `Result<(), String>`. Di
+dalam badan fungsi, alih-alih memanggil makro `assert_eq!`, kita mengembalikan
+`Ok(())` ketika tes lulus dan `Err` dengan `String` di dalamnya ketika tes
+gagal.
 
-Writing tests so they return a `Result<T, E>` enables you to use the question
-mark operator in the body of tests, which can be a convenient way to write
-tests that should fail if any operation within them returns an `Err` variant.
+Menulis tes agar mengembalikan `Result<T, E>` memungkinkan Anda menggunakan
+operator tanda tanya di dalam badan tes, yang dapat menjadi cara yang praktis
+untuk menulis tes yang seharusnya gagal jika ada operasi di dalamnya yang
+mengembalikan varian `Err`.
 
-You can’t use the `#[should_panic]` annotation on tests that use `Result<T,
-E>`. To assert that an operation returns an `Err` variant, _don’t_ use the
-question mark operator on the `Result<T, E>` value. Instead, use
-`assert!(value.is_err())`.
+Anda tidak dapat menggunakan anotasi `#[should_panic]` pada tes yang
+menggunakan `Result<T, E>`. Untuk menegaskan bahwa suatu operasi mengembalikan
+varian `Err`, _jangan_ gunakan operator tanda tanya pada nilai `Result<T, E>`.
+Sebaliknya, gunakan `assert!(value.is_err())`.
 
-Now that you know several ways to write tests, let’s look at what is happening
-when we run our tests and explore the different options we can use with `cargo
-test`.
+Setelah Anda mengetahui beberapa cara untuk menulis tes, mari kita lihat apa
+yang terjadi saat kita menjalankan tes dan menjelajahi berbagai opsi yang dapat
+kita gunakan dengan `cargo test`.
 
-[concatenation-with-the--operator-or-the-format-macro]: ch08-02-strings.html#concatenation-with-the--operator-or-the-format-macro
+[concatenation-with-the--operator-or-the-format-macro]: ch08-02-strings.html#penggabungan-dengan-operator--atau-makro-format
 [bench]: ../unstable-book/library-features/test.html
-[ignoring]: ch11-02-running-tests.html#ignoring-some-tests-unless-specifically-requested
-[subset]: ch11-02-running-tests.html#running-a-subset-of-tests-by-name
-[controlling-how-tests-are-run]: ch11-02-running-tests.html#controlling-how-tests-are-run
+[ignoring]: ch11-02-running-tests.html#mengabaikan-beberapa-tes-kecuali-diminta-secara-khusus
+[subset]: ch11-02-running-tests.html#menjalankan-sebagian-tes-berdasarkan-nama
+[controlling-how-tests-are-run]: ch11-02-running-tests.html#mengontrol-bagaimana-tes-dijalankan
 [derivable-traits]: appendix-03-derivable-traits.html
-[doc-comments]: ch14-02-publishing-to-crates-io.html#documentation-comments-as-tests
+[doc-comments]: ch14-02-publishing-to-crates-io.html#komentar-dokumentasi-sebagai-tes
 [paths-for-referring-to-an-item-in-the-module-tree]: ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html

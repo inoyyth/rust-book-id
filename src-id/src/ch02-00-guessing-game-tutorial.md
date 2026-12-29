@@ -54,11 +54,6 @@ Buka kembali file _src/main.rs_. Anda akan menulis semua kode di file ini.
 
 Bagian pertama dari program permainan tebak-tebakan akan menanyakan masukan pengguna, memproses masukan tersebut, dan memeriksa apakah masukan tersebut dalam bentuk yang diharapkan. Untuk memulai, kami akan mengizinkan pemain untuk memasukkan tebakan. Masukkan kode pada Daftar 2-1 ke dalam _src/main.rs_.
 
-The first part of the guessing game program will ask for user input, process
-that input, and check that the input is in the expected form. To start, we’ll
-allow the player to input a guess. Enter the code in Listing 2-1 into
-_src/main.rs_.
-
 <span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
@@ -440,7 +435,7 @@ Metode [`parse` pada string][parse] mengubah string menjadi tipe lain. Di sini, 
 
 Selain itu, anotasi `u32` dalam program contoh ini dan perbandingan dengan `secret_number` Rust akan menyimpulkan bahwa `secret_number` seharusnya `u32`. Jadi sekarang perbandingannya adalah antara dua nilai dengan tipe yang sama!
 
-Metode `parse` ini hanya akan bekerja pada karakter yang secara logis dapat diubah menjadi angka sehingga dapat dengan mudah menyebabkan kesalahan. Jika, misalnya, string berisi `A👍%`, tidak akan ada cara untuk mengubahnya menjadi angka. Karena mungkin gagal, metode `parse` mengembalikan sebuah tipe `Result`, seperti halnya metode `read_line` (dibahas sebelumnya di [“Menangani Potensi Kegagalan dengan `Result`”](#handling-potential-failure-with-result)). Kami akan memperlakukan `Result` dengan cara yang sama dengan menggunakan metode `expect`. Jika `parse` mengembalikan `Err` varian `Result` karena tidak dapat membuat nomor dari string, panggilan `expect` akan menghentikan permainan dan mencetak pesan yang kami berikan. Jika `parse` berhasil mengubah string menjadi angka, itu akan mengembalikan varian `Ok` dari `Result`, dan `expect` akan mengembalikan nomor yang kita inginkan dari nilai `Ok`.
+Metode `parse` ini hanya akan bekerja pada karakter yang secara logis dapat diubah menjadi angka sehingga dapat dengan mudah menyebabkan kesalahan. Jika, misalnya, string berisi `A👍%`, tidak akan ada cara untuk mengubahnya menjadi angka. Karena mungkin gagal, metode `parse` mengembalikan sebuah tipe `Result`, seperti halnya metode `read_line` (dibahas sebelumnya di [“Menangani Potensi Kegagalan dengan `Result`”](#menangani-potensi-kegagalan-dengan-result)). Kami akan memperlakukan `Result` dengan cara yang sama dengan menggunakan metode `expect`. Jika `parse` mengembalikan `Err` varian `Result` karena tidak dapat membuat nomor dari string, panggilan `expect` akan menghentikan permainan dan mencetak pesan yang kami berikan. Jika `parse` berhasil mengubah string menjadi angka, itu akan mengembalikan varian `Ok` dari `Result`, dan `expect` akan mengembalikan nomor yang kita inginkan dari nilai `Ok`.
 
 Mari kita jalankan programnya sekarang:
 
@@ -479,7 +474,7 @@ Kata kunci `loop` membuat perulangan tak terbatas. Kami akan menambahkan perulan
 
 Seperti yang Anda lihat, kami telah memindahkan semuanya dari tebakan input prompt ke dalam satu perulangan. Pastikan untuk membuat indentasi baris di dalam loop masing-masing empat spasi lagi dan jalankan program lagi. Program sekarang akan meminta tebakan lain selamanya, yang sebenarnya menimbulkan masalah baru. Sepertinya pengguna tidak bisa berhenti!
 
-Pengguna selalu dapat menginterupsi program dengan menggunakan pintasan keyboard <span class="keystroke">ctrl-c</span>. Tapi ada cara lain untuk menghindari monster yang tak pernah puas ini, seperti yang disebutkan dalam diskusi `parse` di [“Membandingkan Tebakan dengan Angka Rahasia”](#comparing-the-guess-to-the-secret-number): jika pengguna memasukkan jawaban non-angka, program akan macet. Kami dapat memanfaatkan itu untuk memungkinkan pengguna keluar, seperti yang ditunjukkan di sini:
+Pengguna selalu dapat menginterupsi program dengan menggunakan pintasan keyboard <span class="keystroke">ctrl-c</span>. Tapi ada cara lain untuk menghindari monster yang tak pernah puas ini, seperti yang disebutkan dalam diskusi `parse` di [“Membandingkan Tebakan dengan Angka Rahasia”](#membandingkan-tebakan-dengan-angka-rahasia): jika pengguna memasukkan jawaban non-angka, program akan macet. Kami dapat memanfaatkan itu untuk memungkinkan pengguna keluar, seperti yang ditunjukkan di sini:
 
 <!-- manual-regeneration
 cd listings/ch02-guessing-game-tutorial/no-listing-04-looping/
@@ -598,7 +593,7 @@ Pada titik ini, Anda telah berhasil membuat game tebak-tebakan. Selamat!
 Proyek ini adalah cara praktis untuk memperkenalkan Anda pada banyak konsep Rust baru: `let`, `match`, fungsi, penggunaan crate eksternal, dan banyak lagi. Dalam beberapa bab berikutnya, Anda akan mempelajari konsep-konsep ini secara lebih mendetail. Bab 3 mencakup konsep yang dimiliki sebagian besar bahasa pemrograman, seperti variabel, tipe data, dan fungsi, dan menunjukkan cara menggunakannya di Rust. Bab 4 mengeksplorasi kepemilikan, sebuah fitur yang membuat Rust berbeda dari bahasa lain. Bab 5 membahas struct dan sintaks metode, dan Bab 6 menjelaskan cara kerja enum.
 
 [prelude]: ../std/prelude/index.html
-[variables-and-mutability]: ch03-01-variables-and-mutability.html#variables-and-mutability
+[variables-and-mutability]: ch03-01-variables-and-mutability.html#variabel-dan-mutabilitas
 [comments]: ch03-04-comments.html
 [string]: ../std/string/struct.String.html
 [iostdin]: ../std/io/struct.Stdin.html
@@ -613,6 +608,6 @@ Proyek ini adalah cara praktis untuk memperkenalkan Anda pada banyak konsep Rust
 [doccargo]: http://doc.crates.io
 [doccratesio]: http://doc.crates.io/crates-io.html
 [match]: ch06-02-match.html
-[shadowing]: ch03-01-variables-and-mutability.html#shadowing
+[shadowing]: ch03-01-variables-and-mutability.html#shadowing-pembayangan
 [parse]: ../std/primitive.str.html#method.parse
-[integers]: ch03-02-data-types.html#integer-types
+[integers]: ch03-02-data-types.html#tipe-integer

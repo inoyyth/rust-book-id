@@ -1,53 +1,60 @@
-# Smart Pointers
+# Smart Pointer
 
-A *pointer* is a general concept for a variable that contains an address in
-memory. This address refers to, or “points at,” some other data. The most
-common kind of pointer in Rust is a reference, which you learned about in
-Chapter 4. References are indicated by the `&` symbol and borrow the value they
-point to. They don’t have any special capabilities other than referring to
-data, and have no overhead.
+*Pointer* adalah konsep umum untuk variabel yang menyimpan sebuah alamat di
+memori. Alamat ini merujuk pada, atau “menunjuk ke,” suatu data lain. Jenis
+pointer yang paling umum di Rust adalah reference, yang telah Anda pelajari di
+Bab 4. Reference ditandai dengan simbol `&` dan meminjam (_borrow_) nilai yang
+ditunjuknya. Reference tidak memiliki kemampuan khusus selain merujuk ke data,
+dan tidak memiliki overhead.
 
-*Smart pointers*, on the other hand, are data structures that act like a
-pointer but also have additional metadata and capabilities. The concept of
-smart pointers isn’t unique to Rust: smart pointers originated in C++ and exist
-in other languages as well. Rust has a variety of smart pointers defined in the
-standard library that provide functionality beyond that provided by references.
-To explore the general concept, we’ll look at a couple of different examples of
-smart pointers, including a *reference counting* smart pointer type. This
-pointer enables you to allow data to have multiple owners by keeping track of
-the number of owners and, when no owners remain, cleaning up the data.
+Di sisi lain, *smart pointer* adalah struktur data yang bertindak seperti
+pointer tetapi juga memiliki metadata dan kemampuan tambahan. Konsep smart
+pointer tidaklah unik untuk Rust: smart pointer berasal dari C++ dan juga ada
+di bahasa pemrograman lain. Rust memiliki beragam smart pointer yang
+didefinisikan di pustaka standar yang menyediakan fungsionalitas di luar apa
+yang disediakan oleh reference. Untuk mengeksplorasi konsep umumnya, kita akan
+melihat beberapa contoh smart pointer yang berbeda, termasuk tipe smart pointer
+*reference counting*. Pointer ini memungkinkan data memiliki banyak pemilik
+(_multiple owners_) dengan melacak jumlah pemilik dan, ketika tidak ada pemilik
+yang tersisa, membersihkan data tersebut.
 
-Rust, with its concept of ownership and borrowing, has an additional difference
-between references and smart pointers: while references only borrow data, in
-many cases, smart pointers *own* the data they point to.
+Rust, dengan konsep ownership dan borrowing-nya, memiliki perbedaan tambahan
+antara reference dan smart pointer: sementara reference hanya meminjam data,
+dalam banyak kasus, smart pointer *memiliki* (_own_) data yang ditunjuknya.
 
-Though we didn’t call them as such at the time, we’ve already encountered a few
-smart pointers in this book, including `String` and `Vec<T>` in Chapter 8. Both
-these types count as smart pointers because they own some memory and allow you
-to manipulate it. They also have metadata and extra capabilities or guarantees.
-`String`, for example, stores its capacity as metadata and has the extra
-ability to ensure its data will always be valid UTF-8.
+Meskipun saat itu kita tidak menyebutnya demikian, kita sebenarnya telah
+menemui beberapa smart pointer dalam buku ini, termasuk `String` dan `Vec<T>` di
+Bab 8. Kedua tipe ini terhitung sebagai smart pointer karena keduanya memiliki
+sejumlah memori dan memungkinkan Anda memanipulasinya. Keduanya juga memiliki
+metadata serta kemampuan atau jaminan ekstra. `String`, misalnya, menyimpan
+kapasitasnya sebagai metadata dan memiliki kemampuan ekstra untuk memastikan
+datanya akan selalu berupa UTF-8 yang valid.
 
-Smart pointers are usually implemented using structs. Unlike an ordinary
-struct, smart pointers implement the `Deref` and `Drop` traits. The `Deref`
-trait allows an instance of the smart pointer struct to behave like a reference
-so you can write your code to work with either references or smart pointers.
-The `Drop` trait allows you to customize the code that’s run when an instance
-of the smart pointer goes out of scope. In this chapter, we’ll discuss both
-traits and demonstrate why they’re important to smart pointers.
+Smart pointer biasanya diimplementasikan menggunakan struct. Berbeda dengan
+struct biasa, smart pointer mengimplementasikan trait `Deref` dan `Drop`. Trait
+`Deref` memungkinkan sebuah instance dari struct smart pointer berperilaku
+seperti reference sehingga Anda dapat menulis kode yang bekerja baik dengan
+reference maupun smart pointer. Trait `Drop` memungkinkan Anda menyesuaikan
+kode yang dijalankan ketika sebuah instance dari smart pointer keluar dari
+cakupan. Dalam bab ini, kami akan membahas kedua trait tersebut dan
+mendemonstrasikan mengapa keduanya penting bagi smart pointer.
 
-Given that the smart pointer pattern is a general design pattern used
-frequently in Rust, this chapter won’t cover every existing smart pointer. Many
-libraries have their own smart pointers, and you can even write your own. We’ll
-cover the most common smart pointers in the standard library:
+Mengingat pola smart pointer adalah pola desain umum yang sering digunakan di
+Rust, bab ini tidak akan membahas setiap smart pointer yang ada. Banyak library
+memiliki smart pointer-nya sendiri, dan Anda bahkan dapat menulis smart pointer
+Anda sendiri. Kami akan membahas smart pointer yang paling umum di pustaka
+standar:
 
-* `Box<T>` for allocating values on the heap
-* `Rc<T>`, a reference counting type that enables multiple ownership
-* `Ref<T>` and `RefMut<T>`, accessed through `RefCell<T>`, a type that enforces
-  the borrowing rules at runtime instead of compile time
+* `Box<T>` untuk mengalokasikan nilai di heap
+* `Rc<T>`, tipe reference counting yang memungkinkan kepemilikan ganda
+  (_multiple ownership_)
+* `Ref<T>` dan `RefMut<T>`, yang diakses melalui `RefCell<T>`, tipe yang
+  menegakkan aturan borrowing saat runtime alih-alih pada waktu kompilasi
 
-In addition, we’ll cover the *interior mutability* pattern where an immutable
-type exposes an API for mutating an interior value. We’ll also discuss
-*reference cycles*: how they can leak memory and how to prevent them.
+Selain itu, kami akan membahas pola *mutabilitas interior* (_interior
+mutability_) di mana tipe yang tidak dapat diubah (_immutable_) mengekspos API
+untuk mengubah nilai di dalamnya. Kami juga akan membahas *siklus reference*
+(_reference cycles_): bagaimana hal itu dapat membocorkan memori dan bagaimana
+cara mencegahnya.
 
-Let’s dive in!
+Mari kita mulai!

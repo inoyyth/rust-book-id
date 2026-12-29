@@ -1,17 +1,19 @@
-## Extending Cargo with Custom Commands
+## Memperpanjang Cargo dengan Perintah Khusus
 
-Cargo is designed so you can extend it with new subcommands without having to
-modify Cargo. If a binary in your `$PATH` is named `cargo-something`, you can
-run it as if it was a Cargo subcommand by running `cargo something`. Custom
-commands like this are also listed when you run `cargo --list`. Being able to
-use `cargo install` to install extensions and then run them just like the
-built-in Cargo tools is a super convenient benefit of Cargo’s design!
+Cargo dirancang agar Anda dapat memperluasnya dengan subperintah baru tanpa
+harus memodifikasi Cargo. Jika sebuah binari di `$PATH` Anda bernama
+`cargo-something`, Anda dapat menjalankannya seolah-olah itu adalah subperintah
+Cargo dengan menjalankan `cargo something`. Perintah khusus seperti ini juga
+tercantum saat Anda menjalankan `cargo --list`. Dapat menggunakan `cargo
+install` untuk menginstal ekstensi lalu menjalankannya sama seperti alat bawaan
+Cargo adalah manfaat yang sangat praktis dari desain Cargo!
 
-## Summary
+## Ringkasan
 
-Sharing code with Cargo and [crates.io](https://crates.io/)<!-- ignore --> is
-part of what makes the Rust ecosystem useful for many different tasks. Rust’s
-standard library is small and stable, but crates are easy to share, use, and
-improve on a timeline different from that of the language. Don’t be shy about
-sharing code that’s useful to you on [crates.io](https://crates.io/)<!-- ignore
--->; it’s likely that it will be useful to someone else as well!
+Berbagi kode dengan Cargo dan [crates.io](https://crates.io/)<!-- ignore -->
+adalah bagian dari hal yang membuat ekosistem Rust berguna untuk berbagai tugas.
+Pustaka standar Rust berukuran kecil dan stabil, tetapi crate mudah dibagikan,
+digunakan, dan ditingkatkan pada lini masa yang berbeda dari bahasanya. Jangan
+ragu untuk membagikan kode yang berguna bagi Anda di
+[crates.io](https://crates.io/)<!-- ignore -->; kemungkinan besar kode tersebut
+akan berguna bagi orang lain juga!

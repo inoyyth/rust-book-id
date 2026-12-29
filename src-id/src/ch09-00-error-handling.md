@@ -1,24 +1,28 @@
-# Error Handling
+# Penanganan Kesalahan
 
-Errors are a fact of life in software, so Rust has a number of features for
-handling situations in which something goes wrong. In many cases, Rust requires
-you to acknowledge the possibility of an error and take some action before your
-code will compile. This requirement makes your program more robust by ensuring
-that you’ll discover errors and handle them appropriately before you’ve
-deployed your code to production!
+Kesalahan adalah kenyataan hidup dalam perangkat lunak, sehingga Rust memiliki
+sejumlah fitur untuk menangani situasi ketika sesuatu berjalan tidak semestinya.
+Dalam banyak kasus, Rust mengharuskan Anda mengakui kemungkinan adanya
+kesalahan dan mengambil tindakan sebelum kode Anda dapat dikompilasi.
+Persyaratan ini membuat program Anda lebih tangguh dengan memastikan bahwa Anda
+akan menemukan kesalahan dan menanganinya secara tepat sebelum menerapkan kode
+Anda ke produksi!
 
-Rust groups errors into two major categories: *recoverable* and *unrecoverable*
-errors. For a recoverable error, such as a *file not found* error, we most
-likely just want to report the problem to the user and retry the operation.
-Unrecoverable errors are always symptoms of bugs, like trying to access a
-location beyond the end of an array, and so we want to immediately stop the
+Rust mengelompokkan kesalahan ke dalam dua kategori utama: kesalahan *yang dapat
+dipulihkan* (*recoverable*) dan kesalahan *yang tidak dapat dipulihkan*
+(*unrecoverable*). Untuk kesalahan yang dapat dipulihkan, seperti kesalahan
+*file tidak ditemukan*, kemungkinan besar kita hanya ingin melaporkan masalahnya
+kepada pengguna dan mencoba lagi operasinya. Kesalahan yang tidak dapat
+dipulihkan selalu merupakan gejala dari bug, seperti mencoba mengakses lokasi
+di luar batas akhir sebuah array, sehingga kita ingin segera menghentikan
 program.
 
-Most languages don’t distinguish between these two kinds of errors and handle
-both in the same way, using mechanisms such as exceptions. Rust doesn’t have
-exceptions. Instead, it has the type `Result<T, E>` for recoverable errors and
-the `panic!` macro that stops execution when the program encounters an
-unrecoverable error. This chapter covers calling `panic!` first and then talks
-about returning `Result<T, E>` values. Additionally, we’ll explore
-considerations when deciding whether to try to recover from an error or to stop
-execution.
+Sebagian besar bahasa pemrograman tidak membedakan kedua jenis kesalahan ini dan
+menangani keduanya dengan cara yang sama, menggunakan mekanisme seperti
+eksepsi (*exception*). Rust tidak memiliki eksepsi. Sebagai gantinya, Rust
+memiliki tipe `Result<T, E>` untuk kesalahan yang dapat dipulihkan dan makro
+`panic!` yang menghentikan eksekusi ketika program menemui kesalahan yang tidak
+dapat dipulihkan. Bab ini membahas pemanggilan `panic!` terlebih dahulu,
+kemudian membahas pengembalian nilai `Result<T, E>`. Selain itu, kita akan
+mengeksplorasi pertimbangan saat memutuskan apakah akan mencoba memulihkan diri
+dari suatu kesalahan atau menghentikan eksekusi.

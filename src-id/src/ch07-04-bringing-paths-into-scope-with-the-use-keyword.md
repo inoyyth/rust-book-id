@@ -1,183 +1,191 @@
-## Bringing Paths into Scope with the `use` Keyword
+## Membawa Jalur ke Cakupan dengan Kata Kunci `use`
 
-Having to write out the paths to call functions can feel inconvenient and
-repetitive. In Listing 7-7, whether we chose the absolute or relative path to
-the `add_to_waitlist` function, every time we wanted to call `add_to_waitlist`
-we had to specify `front_of_house` and `hosting` too. Fortunately, there’s a
-way to simplify this process: we can create a shortcut to a path with the `use`
-keyword once, and then use the shorter name everywhere else in the scope.
+Harus menuliskan jalur lengkap untuk memanggil fungsi dapat terasa merepotkan
+dan berulang. Pada Daftar 7-7, baik kita memilih jalur absolut maupun jalur
+relatif ke fungsi `add_to_waitlist`, setiap kali kita ingin memanggil
+`add_to_waitlist`, kita juga harus menuliskan `front_of_house` dan `hosting`.
+Untungnya, ada cara untuk menyederhanakan proses ini: kita dapat membuat jalan
+pintas ke suatu jalur dengan kata kunci `use` sekali saja, lalu menggunakan
+nama yang lebih pendek di mana saja di dalam cakupan tersebut.
 
-In Listing 7-11, we bring the `crate::front_of_house::hosting` module into the
-scope of the `eat_at_restaurant` function so we only have to specify
-`hosting::add_to_waitlist` to call the `add_to_waitlist` function in
+Pada Daftar 7-11, kita membawa modul `crate::front_of_house::hosting` ke dalam
+cakupan fungsi `eat_at_restaurant` sehingga kita hanya perlu menuliskan
+`hosting::add_to_waitlist` untuk memanggil fungsi `add_to_waitlist` di dalam
 `eat_at_restaurant`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,test_harness
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-11/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-11: Bringing a module into scope with
+<span class="caption">Daftar 7-11: Membawa modul ke dalam cakupan dengan
 `use`</span>
 
-Adding `use` and a path in a scope is similar to creating a symbolic link in
-the filesystem. By adding `use crate::front_of_house::hosting` in the crate
-root, `hosting` is now a valid name in that scope, just as though the `hosting`
-module had been defined in the crate root. Paths brought into scope with `use`
-also check privacy, like any other paths.
+Menambahkan `use` dan sebuah jalur dalam suatu cakupan mirip dengan membuat
+tautan simbolik (*symbolic link*) di sistem file. Dengan menambahkan
+`use crate::front_of_house::hosting` di crate root, `hosting` sekarang menjadi
+nama yang valid di cakupan tersebut, seolah-olah modul `hosting` telah
+didefinisikan di crate root. Jalur yang dibawa ke dalam cakupan dengan `use`
+juga memeriksa privasi, sama seperti jalur lainnya.
 
-Note that `use` only creates the shortcut for the particular scope in which the
-`use` occurs. Listing 7-12 moves the `eat_at_restaurant` function into a new
-child module named `customer`, which is then a different scope than the `use`
-statement, so the function body won’t compile:
+Perhatikan bahwa `use` hanya membuat jalan pintas untuk cakupan tertentu tempat
+`use` tersebut berada. Daftar 7-12 memindahkan fungsi `eat_at_restaurant` ke
+dalam modul anak baru bernama `customer`, yang merupakan cakupan yang berbeda
+dari pernyataan `use`, sehingga tubuh fungsi tersebut tidak akan terkompilasi:
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,test_harness,does_not_compile,ignore
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-12/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-12: A `use` statement only applies in the scope
-it’s in</span>
+<span class="caption">Daftar 7-12: Pernyataan `use` hanya berlaku di cakupan
+tempat ia berada</span>
 
-The compiler error shows that the shortcut no longer applies within the
-`customer` module:
+Kesalahan kompiler menunjukkan bahwa jalan pintas tersebut tidak lagi berlaku
+di dalam modul `customer`:
 
 ```console
 {{#include ../../listings/ch07-managing-growing-projects/listing-07-12/output.txt}}
 ```
 
-Notice there’s also a warning that the `use` is no longer used in its scope! To
-fix this problem, move the `use` within the `customer` module too, or reference
-the shortcut in the parent module with `super::hosting` within the child
-`customer` module.
+Perhatikan bahwa ada juga peringatan bahwa `use` tersebut tidak lagi digunakan
+dalam cakupannya! Untuk memperbaiki masalah ini, pindahkan `use` ke dalam modul
+`customer` juga, atau rujuk jalan pintas di modul induk dengan `super::hosting`
+di dalam modul anak `customer`.
 
-### Creating Idiomatic `use` Paths
+### Membuat Jalur `use` yang Idiomatik
 
-In Listing 7-11, you might have wondered why we specified `use
-crate::front_of_house::hosting` and then called `hosting::add_to_waitlist` in
-`eat_at_restaurant` rather than specifying the `use` path all the way out to
-the `add_to_waitlist` function to achieve the same result, as in Listing 7-13.
+Pada Daftar 7-11, Anda mungkin bertanya-tanya mengapa kita menuliskan
+`use crate::front_of_house::hosting` lalu memanggil `hosting::add_to_waitlist`
+di dalam `eat_at_restaurant` alih-alih menuliskan jalur `use` hingga ke fungsi
+`add_to_waitlist` untuk mencapai hasil yang sama, seperti pada Daftar 7-13.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,test_harness
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-13/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-13: Bringing the `add_to_waitlist` function
-into scope with `use`, which is unidiomatic</span>
+<span class="caption">Daftar 7-13: Membawa fungsi `add_to_waitlist` ke dalam
+cakupan dengan `use`, yang tidak idiomatik</span>
 
-Although both Listing 7-11 and 7-13 accomplish the same task, Listing 7-11 is
-the idiomatic way to bring a function into scope with `use`. Bringing the
-function’s parent module into scope with `use` means we have to specify the
-parent module when calling the function. Specifying the parent module when
-calling the function makes it clear that the function isn’t locally defined
-while still minimizing repetition of the full path. The code in Listing 7-13 is
-unclear as to where `add_to_waitlist` is defined.
+Meskipun Daftar 7-11 dan Daftar 7-13 sama-sama menyelesaikan tugas yang sama,
+Daftar 7-11 adalah cara yang idiomatik untuk membawa fungsi ke dalam cakupan
+dengan `use`. Membawa modul induk fungsi ke dalam cakupan dengan `use` berarti
+kita harus menyebutkan modul induk saat memanggil fungsi tersebut. Menyebutkan
+modul induk saat memanggil fungsi membuat jelas bahwa fungsi tersebut tidak
+didefinisikan secara lokal sambil tetap meminimalkan pengulangan jalur lengkap.
+Kode pada Daftar 7-13 tidak jelas mengenai di mana `add_to_waitlist`
+didefinisikan.
 
-On the other hand, when bringing in structs, enums, and other items with `use`,
-it’s idiomatic to specify the full path. Listing 7-14 shows the idiomatic way
-to bring the standard library’s `HashMap` struct into the scope of a binary
-crate.
+Di sisi lain, saat membawa struct, enum, dan item lain ke dalam cakupan dengan
+`use`, menentukan jalur lengkap adalah cara yang idiomatik. Daftar 7-14
+menunjukkan cara idiomatik untuk membawa struct `HashMap` dari pustaka standar
+ke dalam cakupan sebuah binary crate.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-14/src/main.rs}}
 ```
 
-<span class="caption">Listing 7-14: Bringing `HashMap` into scope in an
-idiomatic way</span>
+<span class="caption">Daftar 7-14: Membawa `HashMap` ke dalam cakupan dengan
+cara yang idiomatik</span>
 
-There’s no strong reason behind this idiom: it’s just the convention that has
-emerged, and folks have gotten used to reading and writing Rust code this way.
+Tidak ada alasan kuat di balik idiom ini: ini hanyalah konvensi yang telah
+berkembang, dan orang-orang sudah terbiasa membaca dan menulis kode Rust
+dengan cara ini.
 
-The exception to this idiom is if we’re bringing two items with the same name
-into scope with `use` statements, because Rust doesn’t allow that. Listing 7-15
-shows how to bring two `Result` types into scope that have the same name but
-different parent modules and how to refer to them.
+Pengecualian untuk idiom ini adalah jika kita membawa dua item dengan nama yang
+sama ke dalam cakupan dengan pernyataan `use`, karena Rust tidak mengizinkan
+hal itu. Daftar 7-15 menunjukkan cara membawa dua tipe `Result` ke dalam cakupan
+yang memiliki nama sama tetapi modul induk yang berbeda, serta cara merujuknya.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-15/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 7-15: Bringing two types with the same name into
-the same scope requires using their parent modules.</span>
+<span class="caption">Daftar 7-15: Membawa dua tipe dengan nama yang sama ke
+dalam cakupan yang sama mengharuskan penggunaan modul induknya.</span>
 
-As you can see, using the parent modules distinguishes the two `Result` types.
-If instead we specified `use std::fmt::Result` and `use std::io::Result`, we’d
-have two `Result` types in the same scope and Rust wouldn’t know which one we
-meant when we used `Result`.
+Seperti yang dapat Anda lihat, menggunakan modul induk membedakan kedua tipe
+`Result` tersebut. Jika sebaliknya kita menuliskan `use std::fmt::Result` dan
+`use std::io::Result`, kita akan memiliki dua tipe `Result` di cakupan yang
+sama dan Rust tidak akan tahu mana yang kita maksud saat kita menggunakan
+`Result`.
 
-### Providing New Names with the `as` Keyword
+### Memberikan Nama Baru dengan Kata Kunci `as`
 
-There’s another solution to the problem of bringing two types of the same name
-into the same scope with `use`: after the path, we can specify `as` and a new
-local name, or _alias_, for the type. Listing 7-16 shows another way to write
-the code in Listing 7-15 by renaming one of the two `Result` types using `as`.
+Ada solusi lain untuk masalah membawa dua tipe dengan nama yang sama ke dalam
+cakupan yang sama dengan `use`: setelah jalur, kita dapat menentukan `as` dan
+nama lokal baru, atau _alias_, untuk tipe tersebut. Daftar 7-16 menunjukkan cara
+lain untuk menulis kode pada Daftar 7-15 dengan mengganti nama salah satu dari
+dua tipe `Result` menggunakan `as`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-16/src/lib.rs:here}}
 ```
 
-<span class="caption">Listing 7-16: Renaming a type when it’s brought into
-scope with the `as` keyword</span>
+<span class="caption">Daftar 7-16: Mengganti nama tipe saat dibawa ke dalam
+cakupan dengan kata kunci `as`</span>
 
-In the second `use` statement, we chose the new name `IoResult` for the
-`std::io::Result` type, which won’t conflict with the `Result` from `std::fmt`
-that we’ve also brought into scope. Listing 7-15 and Listing 7-16 are
-considered idiomatic, so the choice is up to you!
+Pada pernyataan `use` kedua, kita memilih nama baru `IoResult` untuk tipe
+`std::io::Result`, yang tidak akan berkonflik dengan `Result` dari `std::fmt`
+yang juga telah kita bawa ke dalam cakupan. Daftar 7-15 dan Daftar 7-16
+sama-sama dianggap idiomatik, jadi pilihannya terserah Anda!
 
-### Re-exporting Names with `pub use`
+### Mengekspor Ulang Nama dengan `pub use`
 
-When we bring a name into scope with the `use` keyword, the name available in
-the new scope is private. To enable the code that calls our code to refer to
-that name as if it had been defined in that code’s scope, we can combine `pub`
-and `use`. This technique is called _re-exporting_ because we’re bringing
-an item into scope but also making that item available for others to bring into
-their scope.
+Ketika kita membawa sebuah nama ke dalam cakupan dengan kata kunci `use`, nama
+yang tersedia di cakupan baru tersebut bersifat privat. Agar kode yang memanggil
+kode kita dapat merujuk ke nama tersebut seolah-olah nama itu telah didefinisikan
+di cakupan kode tersebut, kita dapat menggabungkan `pub` dan `use`. Teknik ini
+disebut _pengeksporan ulang_ (*re-exporting*) karena kita membawa suatu item ke
+dalam cakupan sekaligus membuat item tersebut tersedia bagi pihak lain untuk
+dibawa ke dalam cakupan mereka.
 
-Listing 7-17 shows the code in Listing 7-11 with `use` in the root module
-changed to `pub use`.
+Daftar 7-17 menunjukkan kode pada Daftar 7-11 dengan `use` di modul akar diubah
+menjadi `pub use`.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground,test_harness
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-17/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-17: Making a name available for any code to use
-from a new scope with `pub use`</span>
+<span class="caption">Daftar 7-17: Membuat nama tersedia untuk digunakan oleh
+kode mana pun dari cakupan baru dengan `pub use`</span>
 
-Before this change, external code would have to call the `add_to_waitlist`
-function by using the path
-`restaurant::front_of_house::hosting::add_to_waitlist()`. Now that this `pub
-use` has re-exported the `hosting` module from the root module, external code
-can now use the path `restaurant::hosting::add_to_waitlist()` instead.
+Sebelum perubahan ini, kode eksternal harus memanggil fungsi `add_to_waitlist`
+menggunakan jalur `restaurant::front_of_house::hosting::add_to_waitlist()`.
+Sekarang setelah `pub use` ini mengekspor ulang modul `hosting` dari modul akar,
+kode eksternal dapat menggunakan jalur `restaurant::hosting::add_to_waitlist()`
+sebagai gantinya.
 
-Re-exporting is useful when the internal structure of your code is different
-from how programmers calling your code would think about the domain. For
-example, in this restaurant metaphor, the people running the restaurant think
-about “front of house” and “back of house.” But customers visiting a restaurant
-probably won’t think about the parts of the restaurant in those terms. With
-`pub use`, we can write our code with one structure but expose a different
-structure. Doing so makes our library well organized for programmers working on
-the library and programmers calling the library. We’ll look at another example
-of `pub use` and how it affects your crate’s documentation in the [“Exporting a
-Convenient Public API with `pub use`”][ch14-pub-use]<!-- ignore --> section of
-Chapter 14.
+Pengeksporan ulang berguna ketika struktur internal kode Anda berbeda dari cara
+pemrogram yang memanggil kode Anda memikirkan domain tersebut. Sebagai contoh,
+dalam metafora restoran ini, orang-orang yang menjalankan restoran berpikir
+tentang “front of house” dan “back of house.” Namun, pelanggan yang mengunjungi
+restoran mungkin tidak akan memikirkan bagian-bagian restoran dalam istilah
+tersebut. Dengan `pub use`, kita dapat menulis kode kita dengan satu struktur
+tetapi mengekspos struktur yang berbeda. Melakukan hal tersebut membuat library
+kita terorganisasi dengan baik bagi pemrogram yang mengerjakan library maupun
+pemrogram yang memanggil library. Kita akan melihat contoh lain dari `pub use`
+dan bagaimana pengaruhnya terhadap dokumentasi crate Anda di bagian
+[“Mengekspor API Publik yang Nyaman dengan `pub use`”][ch14-pub-use]<!-- ignore -->
+di Bab 14.
 
-### Using External Packages
+### Menggunakan Package Eksternal
 
-In Chapter 2, we programmed a guessing game project that used an external
-package called `rand` to get random numbers. To use `rand` in our project, we
-added this line to _Cargo.toml_:
+Di Bab 2, kita memprogram proyek game tebak-tebakan yang menggunakan package
+eksternal bernama `rand` untuk mendapatkan angka acak. Untuk menggunakan `rand`
+di proyek kita, kita menambahkan baris ini ke _Cargo.toml_:
 
 <!-- When updating the version of `rand` used, also update the version of
 `rand` used in these files so they all match:
@@ -185,125 +193,131 @@ added this line to _Cargo.toml_:
 * ch14-03-cargo-workspaces.md
 -->
 
-<span class="filename">Filename: Cargo.toml</span>
+<span class="filename">Nama file: Cargo.toml</span>
 
 ```toml
 {{#include ../../listings/ch02-guessing-game-tutorial/listing-02-02/Cargo.toml:9:}}
 ```
 
-Adding `rand` as a dependency in _Cargo.toml_ tells Cargo to download the
-`rand` package and any dependencies from [crates.io](https://crates.io/) and
-make `rand` available to our project.
+Menambahkan `rand` sebagai dependensi di _Cargo.toml_ memberi tahu Cargo untuk
+mengunduh package `rand` beserta dependensinya dari
+[crates.io](https://crates.io/) dan membuat `rand` tersedia bagi proyek kita.
 
-Then, to bring `rand` definitions into the scope of our package, we added a
-`use` line starting with the name of the crate, `rand`, and listed the items
-we wanted to bring into scope. Recall that in the [“Generating a Random
-Number”][rand]<!-- ignore --> section in Chapter 2, we brought the `Rng` trait
-into scope and called the `rand::thread_rng` function:
+Kemudian, untuk membawa definisi `rand` ke dalam cakupan package kita, kita
+menambahkan baris `use` yang dimulai dengan nama crate, `rand`, dan
+mencantumkan item yang ingin kita bawa ke dalam cakupan. Ingat kembali bahwa di
+bagian [“Menghasilkan Angka Acak”][rand]<!-- ignore --> di Bab 2, kita membawa
+trait `Rng` ke dalam cakupan dan memanggil fungsi `rand::thread_rng`:
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch02-guessing-game-tutorial/listing-02-03/src/main.rs:ch07-04}}
 ```
 
-Members of the Rust community have made many packages available at
-[crates.io](https://crates.io/), and pulling any of them into your package
-involves these same steps: listing them in your package’s _Cargo.toml_ file and
-using `use` to bring items from their crates into scope.
+Anggota komunitas Rust telah menyediakan banyak package di
+[crates.io](https://crates.io/), dan mengambil salah satu dari mereka ke dalam
+package Anda melibatkan langkah-langkah yang sama: mencantumkannya di file
+_Cargo.toml_ package Anda dan menggunakan `use` untuk membawa item dari
+crate-nya ke dalam cakupan.
 
-Note that the standard `std` library is also a crate that’s external to our
-package. Because the standard library is shipped with the Rust language, we
-don’t need to change _Cargo.toml_ to include `std`. But we do need to refer to
-it with `use` to bring items from there into our package’s scope. For example,
-with `HashMap` we would use this line:
+Perhatikan bahwa pustaka standar `std` juga merupakan crate yang bersifat
+eksternal terhadap package kita. Karena pustaka standar disertakan bersama
+bahasa Rust, kita tidak perlu mengubah _Cargo.toml_ untuk menyertakan `std`.
+Namun, kita tetap perlu merujuknya dengan `use` untuk membawa item dari sana ke
+dalam cakupan package kita. Misalnya, dengan `HashMap` kita akan menggunakan
+baris ini:
 
 ```rust
 use std::collections::HashMap;
 ```
 
-This is an absolute path starting with `std`, the name of the standard library
-crate.
+Ini adalah jalur absolut yang dimulai dengan `std`, nama crate pustaka standar.
 
-### Using Nested Paths to Clean Up Large `use` Lists
+### Menggunakan Jalur Bersarang untuk Membersihkan Daftar `use` yang Panjang
 
-If we’re using multiple items defined in the same crate or same module,
-listing each item on its own line can take up a lot of vertical space in our
-files. For example, these two `use` statements we had in the Guessing Game in
-Listing 2-4 bring items from `std` into scope:
+Jika kita menggunakan beberapa item yang didefinisikan dalam crate atau modul
+yang sama, mencantumkan setiap item di barisnya sendiri dapat memakan banyak
+ruang vertikal di file kita. Misalnya, dua pernyataan `use` yang kita miliki di
+Game Tebak-tebakan pada Daftar 2-4 membawa item dari `std` ke dalam cakupan:
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/no-listing-01-use-std-unnested/src/main.rs:here}}
 ```
 
-Instead, we can use nested paths to bring the same items into scope in one
-line. We do this by specifying the common part of the path, followed by two
-colons, and then curly brackets around a list of the parts of the paths that
-differ, as shown in Listing 7-18.
+Sebagai gantinya, kita dapat menggunakan jalur bersarang (*nested paths*) untuk
+membawa item yang sama ke dalam cakupan dalam satu baris. Kita melakukannya
+dengan menentukan bagian jalur yang sama, diikuti oleh dua titik dua, dan
+kemudian kurung kurawal di sekitar daftar bagian jalur yang berbeda, seperti
+yang ditunjukkan pada Daftar 7-18.
 
-<span class="filename">Filename: src/main.rs</span>
+<span class="filename">Nama file: src/main.rs</span>
 
 ```rust,ignore
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-18/src/main.rs:here}}
 ```
 
-<span class="caption">Listing 7-18: Specifying a nested path to bring multiple
-items with the same prefix into scope</span>
+<span class="caption">Daftar 7-18: Menentukan jalur bersarang untuk membawa
+beberapa item dengan awalan yang sama ke dalam cakupan</span>
 
-In bigger programs, bringing many items into scope from the same crate or
-module using nested paths can reduce the number of separate `use` statements
-needed by a lot!
+Dalam program yang lebih besar, membawa banyak item ke dalam cakupan dari crate
+atau modul yang sama menggunakan jalur bersarang dapat mengurangi jumlah
+pernyataan `use` terpisah yang diperlukan secara signifikan!
 
-We can use a nested path at any level in a path, which is useful when combining
-two `use` statements that share a subpath. For example, Listing 7-19 shows two
-`use` statements: one that brings `std::io` into scope and one that brings
-`std::io::Write` into scope.
+Kita dapat menggunakan jalur bersarang di tingkat mana pun dalam suatu jalur,
+yang berguna saat menggabungkan dua pernyataan `use` yang berbagi subjalur.
+Sebagai contoh, Daftar 7-19 menunjukkan dua pernyataan `use`: satu yang membawa
+`std::io` ke dalam cakupan dan satu lagi yang membawa `std::io::Write` ke dalam
+cakupan.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-19/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-19: Two `use` statements where one is a subpath
-of the other</span>
+<span class="caption">Daftar 7-19: Dua pernyataan `use` di mana salah satunya
+merupakan subjalur dari yang lain</span>
 
-The common part of these two paths is `std::io`, and that’s the complete first
-path. To merge these two paths into one `use` statement, we can use `self` in
-the nested path, as shown in Listing 7-20.
+Bagian yang sama dari kedua jalur ini adalah `std::io`, dan itu adalah jalur
+pertama yang lengkap. Untuk menggabungkan kedua jalur ini menjadi satu
+pernyataan `use`, kita dapat menggunakan `self` dalam jalur bersarang, seperti
+yang ditunjukkan pada Daftar 7-20.
 
-<span class="filename">Filename: src/lib.rs</span>
+<span class="filename">Nama file: src/lib.rs</span>
 
 ```rust,noplayground
 {{#rustdoc_include ../../listings/ch07-managing-growing-projects/listing-07-20/src/lib.rs}}
 ```
 
-<span class="caption">Listing 7-20: Combining the paths in Listing 7-19 into
-one `use` statement</span>
+<span class="caption">Daftar 7-20: Menggabungkan jalur pada Daftar 7-19 menjadi
+satu pernyataan `use`</span>
 
-This line brings `std::io` and `std::io::Write` into scope.
+Baris ini membawa `std::io` dan `std::io::Write` ke dalam cakupan.
 
-### The Glob Operator
+### Operator Glob
 
-If we want to bring _all_ public items defined in a path into scope, we can
-specify that path followed by the `*` glob operator:
+Jika kita ingin membawa _semua_ item publik yang didefinisikan dalam suatu jalur
+ke dalam cakupan, kita dapat menentukan jalur tersebut diikuti dengan operator
+glob `*`:
 
 ```rust
 use std::collections::*;
 ```
 
-This `use` statement brings all public items defined in `std::collections` into
-the current scope. Be careful when using the glob operator! Glob can make it
-harder to tell what names are in scope and where a name used in your program
-was defined.
+Pernyataan `use` ini membawa semua item publik yang didefinisikan dalam
+`std::collections` ke dalam cakupan saat ini. Berhati-hatilah saat menggunakan
+operator glob! Glob dapat membuat lebih sulit untuk mengetahui nama apa saja
+yang berada di dalam cakupan dan di mana suatu nama yang digunakan dalam program
+Anda didefinisikan.
 
-The glob operator is often used when testing to bring everything under test
-into the `tests` module; we’ll talk about that in the [“How to Write
-Tests”][writing-tests]<!-- ignore --> section in Chapter 11. The glob operator
-is also sometimes used as part of the prelude pattern: see [the standard
-library documentation](../std/prelude/index.html#other-preludes)<!-- ignore -->
-for more information on that pattern.
+Operator glob sering digunakan saat melakukan pengujian untuk membawa segala
+sesuatu yang sedang diuji ke dalam modul `tests`; kita akan membahas hal itu di
+bagian [“Cara Menulis Tes”][writing-tests]<!-- ignore --> di Bab 11. Operator
+glob juga terkadang digunakan sebagai bagian dari pola prelude: lihat
+[dokumentasi pustaka standar](../std/prelude/index.html#other-preludes)<!-- ignore -->
+untuk informasi lebih lanjut mengenai pola tersebut.
 
-[ch14-pub-use]: ch14-02-publishing-to-crates-io.html#exporting-a-convenient-public-api-with-pub-use
-[rand]: ch02-00-guessing-game-tutorial.html#generating-a-random-number
-[writing-tests]: ch11-01-writing-tests.html#how-to-write-tests
+[ch14-pub-use]: ch14-02-publishing-to-crates-io.html#mengekspor-api-publik-yang-nyaman-dengan-pub-use
+[rand]: ch02-00-guessing-game-tutorial.html#menghasilkan-nomor-acak
+[writing-tests]: ch11-01-writing-tests.html#cara-menulis-tes
